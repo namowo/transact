@@ -4,21 +4,48 @@ Everything a definition names is resolved through the dataset catalog in
 `fields.py`; anything unknown is rejected with a `DefinitionError` before a
 query is built. Every query is restricted to the studies the viewer may
 download (see `visible_study_ids`).
+
+Each query has two parts, combined with UNION ALL:
+
+* the *live* part reads the data tables: the viewer's own laboratory's
+  studies, and published studies that have no frozen version yet;
+* the *frozen* part reads every other published study from its frozen
+  published version (`app.services.study_publication`), so changes a
+  laboratory makes to a published study only go public once they passed
+  the quality check. The study's details and laboratory are joined live.
 """
 
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
-from sqlalchemy import Select, and_, distinct, func, or_, select
+from sqlalchemy import (
+    Boolean,
+    Select,
+    String,
+    and_,
+    cast,
+    distinct,
+    exists,
+    func,
+    join,
+    not_,
+    or_,
+    select,
+    union,
+    union_all,
+)
 from sqlalchemy.orm import aliased
 from sqlalchemy.sql.elements import ColumnElement
+from sqlalchemy.types import NullType
 
 from app.models.study import Study
 from app.models.user import User
 from app.schemas.data_model import DataModelDefinition, DataModelFilter, FilterOp
+from app.models.study_publication import PublishedRow, StudyPublication
 from app.services.data_export.fields import Dataset, Field, Table, get_dataset
+from app.services.study_publication import LIVE_FIELD_KEYS, studies_dataset
 
 OPERATORS: dict[str, list[FilterOp]] = {
     "string": ["contains", "eq", "neq", "in", "not_in", "is_null", "not_null"],
@@ -36,17 +63,44 @@ class DefinitionError(ValueError):
     filter value doesn't fit its field."""
 
 
+def _public(study) -> ColumnElement:
+    return and_(study.published.is_(True), study.quality_check_passed.is_(True))
+
+
+def _own(study, user: Optional[User]) -> ColumnElement:
+    if user is None or user.laboratory_id is None:
+        return False
+    return study.laboratory_id == user.laboratory_id
+
+
+def _frozen(study) -> ColumnElement:
+    return exists().where(StudyPublication.study_id == study.id)
+
+
 def visible_study_ids(user: Optional[User]) -> Select:
     """Studies whose data `user` may download: published studies that passed
     quality check, plus - for signed-in users - every study of their own
     laboratory. Superusers get nothing extra; their powers cover the
     platform, not other laboratories' research data."""
     study = aliased(Study)
-    public = and_(study.published.is_(True), study.quality_check_passed.is_(True))
-    condition = public
-    if user is not None and user.laboratory_id is not None:
-        condition = or_(public, study.laboratory_id == user.laboratory_id)
-    return select(study.id).where(condition)
+    return select(study.id).where(or_(_public(study), _own(study, user)))
+
+
+def live_study_ids(user: Optional[User]) -> Select:
+    """The visible studies read from the data tables: the viewer's own, and
+    published ones without a frozen version."""
+    study = aliased(Study)
+    return select(study.id).where(
+        or_(_own(study, user), and_(_public(study), not_(_frozen(study))))
+    )
+
+
+def frozen_study_ids(user: Optional[User]) -> Select:
+    """The visible studies read from their frozen published version."""
+    study = aliased(Study)
+    return select(study.id).where(
+        _public(study), _frozen(study), not_(_own(study, user))
+    )
 
 
 def resolve_dataset(definition: DataModelDefinition) -> Dataset:
@@ -106,13 +160,22 @@ def _as_list(field: Field, value: Any) -> list[Any]:
     return [_coerce(field, item) for item in value]
 
 
-def compile_filter(dataset: Dataset, flt: DataModelFilter) -> ColumnElement:
+ExprOf = Callable[[Field], ColumnElement]
+
+
+def _live_expr(field: Field) -> ColumnElement:
+    return field.expr
+
+
+def compile_filter(
+    dataset: Dataset, flt: DataModelFilter, expr_of: ExprOf = _live_expr
+) -> ColumnElement:
     field = _field(dataset, flt.field)
     if flt.op not in OPERATORS[field.type]:
         raise DefinitionError(
             f"Operator '{flt.op}' is not available for '{field.key}' ({field.type})."
         )
-    expr = field.expr
+    expr = expr_of(field)
     op = flt.op
     if op == "is_null":
         return expr.is_(None)
@@ -197,8 +260,59 @@ def normalize_definition(definition: DataModelDefinition) -> DataModelDefinition
     )
 
 
+class _Frozen:
+    """The frozen part of a query over `dataset`: its published rows, with
+    the study's details and laboratory joined live."""
+
+    def __init__(self, dataset: Dataset):
+        self.dataset = dataset
+        self.row = aliased(PublishedRow)
+        self.studies = studies_dataset()
+
+    def expr(self, field: Field) -> ColumnElement:
+        if field.key in LIVE_FIELD_KEYS:
+            return self.studies.get(field.key).expr
+        raw = self.row.values[field.key].astext
+        if field.type in ("string", "category"):
+            return raw
+        if field.type == "boolean":
+            return cast(raw, Boolean)
+        target = field.expr.type
+        if isinstance(target, NullType):
+            target = String()
+        return cast(raw, target)
+
+    def from_clause(self):
+        studies = self.studies
+        return join(
+            self.row,
+            studies.from_clause(studies.tables),
+            studies.study_id == self.row.study_id,
+        )
+
+    @property
+    def study_id(self) -> ColumnElement:
+        return self.row.study_id
+
+    @property
+    def row_id(self) -> ColumnElement:
+        return self.row.row_id
+
+    def where(self, definition: DataModelDefinition, user: Optional[User]) -> list:
+        conditions = [
+            self.row.dataset == self.dataset.key,
+            self.row.study_id.in_(frozen_study_ids(user)),
+        ]
+        if definition.study_ids is not None:
+            conditions.append(self.row.study_id.in_(definition.study_ids))
+        conditions.extend(
+            compile_filter(self.dataset, flt, self.expr) for flt in definition.filters
+        )
+        return conditions
+
+
 def _where(dataset: Dataset, definition: DataModelDefinition, user: Optional[User]):
-    conditions = [dataset.study_id.in_(visible_study_ids(user))]
+    conditions = [dataset.study_id.in_(live_study_ids(user))]
     if definition.study_ids is not None:
         conditions.append(dataset.study_id.in_(definition.study_ids))
     conditions.extend(compile_filter(dataset, flt) for flt in definition.filters)
@@ -229,11 +343,6 @@ def build_select(
     columns in order."""
     dataset = resolve_dataset(definition)
     columns = resolve_columns(dataset, definition)
-    stmt = (
-        select(*(f.expr.label(f"c{i}") for i, f in enumerate(columns)))
-        .select_from(_from(dataset, definition))
-        .where(*_where(dataset, definition, user))
-    )
     # Default sorts only apply when their fields' tables are joined.
     joined = {t.key for t in resolve_tables(dataset, definition)}
     sorts = [(s.field, s.dir) for s in definition.sort] or [
@@ -241,37 +350,59 @@ def build_select(
         for key in dataset.default_sort
         if dataset.get(key) is not None and dataset.get(key).table in joined
     ]
+    sort_fields = [_field(dataset, key) for key, _ in sorts]
+    frozen = _Frozen(dataset)
+
+    def part(expr_of: ExprOf, row_id, from_, where) -> Select:
+        return (
+            select(
+                *(expr_of(f).label(f"c{i}") for i, f in enumerate(columns)),
+                *(expr_of(f).label(f"s{i}") for i, f in enumerate(sort_fields)),
+                cast(row_id, String).label("row_id"),
+            )
+            .select_from(from_)
+            .where(*where)
+        )
+
+    rows = union_all(
+        part(_live_expr, dataset.row_id, _from(dataset, definition), _where(dataset, definition, user)),
+        part(frozen.expr, frozen.row_id, frozen.from_clause(), frozen.where(definition, user)),
+    ).subquery("rows")
     order = []
-    for key, direction in sorts:
-        expr = _field(dataset, key).expr
+    for i, (_, direction) in enumerate(sorts):
+        expr = rows.c[f"s{i}"]
         order.append(expr.desc().nulls_last() if direction == "desc" else expr.asc().nulls_last())
     # A unique tie-breaker keeps the row order stable between downloads.
-    order.append(dataset.row_id)
-    stmt = stmt.order_by(*order)
+    order.append(rows.c.row_id)
+    stmt = select(*(rows.c[f"c{i}"] for i in range(len(columns)))).order_by(*order)
     if limit is not None:
         stmt = stmt.limit(limit)
     return stmt, columns
 
 
+def _study_ids_union(definition: DataModelDefinition, user: Optional[User], combine):
+    dataset = resolve_dataset(definition)
+    frozen = _Frozen(dataset)
+    return combine(
+        select(dataset.study_id.label("study_id"))
+        .select_from(_from(dataset, definition))
+        .where(*_where(dataset, definition, user)),
+        select(frozen.study_id.label("study_id"))
+        .select_from(frozen.from_clause())
+        .where(*frozen.where(definition, user)),
+    ).subquery("rows")
+
+
 def build_counts(definition: DataModelDefinition, user: Optional[User]) -> Select:
     """Number of rows and of distinct studies the definition returns."""
-    dataset = resolve_dataset(definition)
-    return (
-        select(func.count(), func.count(distinct(dataset.study_id)))
-        .select_from(_from(dataset, definition))
-        .where(*_where(dataset, definition, user))
-    )
+    rows = _study_ids_union(definition, user, union_all)
+    return select(func.count(), func.count(distinct(rows.c.study_id))).select_from(rows)
 
 
 def build_study_ids(definition: DataModelDefinition, user: Optional[User]) -> Select:
     """The ids of the studies the definition's rows come from."""
-    dataset = resolve_dataset(definition)
-    return (
-        select(dataset.study_id)
-        .select_from(_from(dataset, definition))
-        .where(*_where(dataset, definition, user))
-        .distinct()
-    )
+    rows = _study_ids_union(definition, user, union)
+    return select(rows.c.study_id)
 
 
 def build_values(
@@ -279,15 +410,22 @@ def build_values(
 ) -> Select:
     """Distinct values of a field across the viewer's visible studies, for
     filter pickers."""
-    value = field.expr.label("value")
-    return (
-        select(value)
+    frozen = _Frozen(dataset)
+    live_value = field.expr
+    frozen_value = frozen.expr(field)
+    values = union(
+        select(live_value.label("value"))
         .select_from(dataset.from_clause(dataset.resolve_tables([field.table])))
-        .where(dataset.study_id.in_(visible_study_ids(user)), field.expr.is_not(None))
-        .group_by(value)
-        .order_by(value)
-        .limit(limit)
-    )
+        .where(dataset.study_id.in_(live_study_ids(user)), live_value.is_not(None)),
+        select(frozen_value.label("value"))
+        .select_from(frozen.from_clause())
+        .where(
+            frozen.row.dataset == dataset.key,
+            frozen.study_id.in_(frozen_study_ids(user)),
+            frozen_value.is_not(None),
+        ),
+    ).subquery("values")
+    return select(values.c.value).order_by(values.c.value).limit(limit)
 
 
 __all__ = [
@@ -298,6 +436,8 @@ __all__ = [
     "build_study_ids",
     "build_values",
     "compile_filter",
+    "frozen_study_ids",
+    "live_study_ids",
     "normalize_definition",
     "resolve_tables",
     "validate_definition",

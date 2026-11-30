@@ -4,7 +4,7 @@ import { useForm } from 'vee-validate'
 import * as yup from 'yup'
 import ItemCategoryFields from '@/components/scenarios/ItemCategoryFields.vue'
 import { useConfirm } from '@/composables/useConfirm'
-import { useStudyReadOnly } from '@/composables/useStudyAccess'
+import { useStudyReadOnly, useStudyVersion } from '@/composables/useStudyAccess'
 import { createItem, deleteItem, listItems, updateItem } from '@/api/items'
 import ScenarioBadges from '@/components/data/ScenarioBadges.vue'
 import ScenarioMultiSelect from '@/components/data/ScenarioMultiSelect.vue'
@@ -26,6 +26,7 @@ const emit = defineEmits<{ 'update:count': [count: number] }>()
 
 const confirm = useConfirm()
 const readOnly = useStudyReadOnly()
+const version = useStudyVersion()
 
 // Items are a shared catalog - this tab only shows the items this study has
 // explicitly added to itself, not every item in the whole catalog. Within
@@ -65,7 +66,7 @@ async function load() {
   loading.value = true
   loadError.value = ''
   try {
-    allItems.value = await listItems()
+    allItems.value = await listItems(props.studyId, version.value)
   } catch {
     loadError.value = 'Could not load items. Please try again.'
   } finally {

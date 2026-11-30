@@ -4,13 +4,14 @@ import type {
   ContactInput,
   ConditionDuringContact,
   ConditionDuringContactInput,
+  StudyVersion,
 } from './types'
 
 // With a study, only the contacts recorded for it: those of its scenarios'
 // contact templates, plus any involving the study's individuals.
-export function listContacts(studyId?: string) {
+export function listContacts(studyId?: string, version: StudyVersion = 'current') {
   return apiClient
-    .get<Contact[]>('/contacts', { params: studyId ? { study_id: studyId } : {} })
+    .get<Contact[]>('/contacts', { params: studyId ? { study_id: studyId, version } : {} })
     .then((r) => r.data)
 }
 

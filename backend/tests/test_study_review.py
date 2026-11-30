@@ -4,6 +4,7 @@ passing (see app.models.study_review)."""
 import pytest
 import pytest_asyncio
 from httpx import AsyncClient
+from sqlalchemy import select
 
 from app.core.permission_catalog import SystemGroup
 from app.core.security import create_access_token
@@ -206,3 +207,175 @@ async def test_other_laboratories_cannot_submit(client, db_session, study):
     stranger = await _make_user(db_session, other, email="stranger@example.com")
     resp = await _login(client, stranger).post(_url(study, "/submit"))
     assert resp.status_code == 404
+
+
+async def test_laboratories_cannot_publish_or_pass_their_own_studies(client, study, regular_user):
+    _login(client, regular_user)
+    resp = await client.patch(
+        f"/api/v1/studies/{study.id}", json={"published": True, "quality_check_passed": True}
+    )
+    assert resp.status_code == 200
+    assert resp.json()["published"] is False and not resp.json()["quality_check_passed"]
+
+    resp = await client.post(
+        "/api/v1/studies",
+        json={
+            "title": "New",
+            "laboratory_id": str(study.laboratory_id),
+            "published": True,
+            "quality_check_passed": True,
+        },
+    )
+    assert resp.status_code == 201, resp.text
+    assert not resp.json()["published"] and not resp.json()["quality_check_passed"]
+
+
+async def test_only_studies_in_review_can_pass(client, study, regular_user, checker):
+    # Not submitted yet: quality checkers don't get to see it.
+    resp = await _login(client, checker).post(f"/api/v1/studies/{study.id}/quality-check")
+    assert resp.status_code == 404
+
+    await _login(client, regular_user).post(_url(study, "/submit"))
+    await _login(client, checker).post(_url(study, "/request-changes"))
+    resp = await client.post(f"/api/v1/studies/{study.id}/quality-check")
+    assert resp.status_code == 409
+
+    # The laboratory can't pass its own study.
+    await _login(client, regular_user).post(_url(study, "/submit"))
+    resp = await client.post(f"/api/v1/studies/{study.id}/quality-check")
+    assert resp.status_code == 403
+
+
+async def _pass(client, study, regular_user, checker) -> None:
+    await _login(client, regular_user).post(_url(study, "/submit"))
+    resp = await _login(client, checker).post(f"/api/v1/studies/{study.id}/quality-check")
+    assert resp.status_code == 200, resp.text
+
+
+async def test_passed_studies_lock_their_data_but_not_their_details(
+    client, study, regular_user, data_entrant, checker
+):
+    await _pass(client, study, regular_user, checker)
+
+    # Corrections to the details are minor: allowed, public at once, logged.
+    _login(client, regular_user)
+    resp = await client.patch(
+        f"/api/v1/studies/{study.id}",
+        json={"title": "Reviewed study (corrected)", "doi": "10.1/x", "add_data_to_repository": None},
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["title"] == "Reviewed study (corrected)"
+    review = (await client.get(_url(study))).json()
+    assert review["status"] == "passed" and review["published"] is True
+    edit = review["minor_edits"][0]
+    assert edit["edited_by"]["id"] == str(regular_user.id)
+    assert {c["key"]: (c["old"], c["new"]) for c in edit["changes"]} == {
+        "title": ("Reviewed study", "Reviewed study (corrected)"),
+        "doi": (None, "10.1/x"),
+    }
+    # Saving unchanged details logs nothing - as the form does, with the
+    # purpose flags (unset on this study).
+    resp = await client.patch(
+        f"/api/v1/studies/{study.id}",
+        json={
+            "title": "Reviewed study (corrected)",
+            "plan_a_transfer_experiment": False,
+            "add_data_to_repository": False,
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    assert len((await client.get(_url(study))).json()["minor_edits"]) == 1
+
+    # Anything else is major and needs a new version.
+    resp = await client.patch(f"/api/v1/studies/{study.id}", json={"plan_a_transfer_experiment": True})
+    assert resp.status_code == 409
+    assert "new version" in resp.json()["detail"]
+    resp = await client.put(
+        f"/api/v1/studies/{study.id}/planning-checklist/progress", json={"checked": [], "notes": {}}
+    )
+    assert resp.status_code == 409
+    resp = await client.get(f"/api/v1/studies/{study.id}/planning-checklist")
+    assert resp.json()["can_check"] is False
+    resp = await client.delete(f"/api/v1/studies/{study.id}")
+    assert resp.status_code == 409
+    resp = await _login(client, data_entrant).post(
+        "/api/v1/samples", json={"study_id": str(study.id)}
+    )
+    assert resp.status_code == 409
+
+
+async def test_a_new_version_keeps_the_checked_one_public(
+    client, db_session, study, regular_user, data_entrant, checker, no_mails
+):
+    from app.models.study_publication import PublishedRow, StudyPublication
+
+    resp = await _login(client, regular_user).post(_url(study, "/unlock"))
+    assert resp.status_code == 409  # Nothing to unlock yet.
+
+    await _pass(client, study, regular_user, checker)
+    # Passing froze the checked version for download.
+    publication = await db_session.get(StudyPublication, study.id)
+    assert publication is not None and publication.round_number == 1
+    frozen = (
+        await db_session.execute(
+            select(PublishedRow.values).where(
+                PublishedRow.study_id == study.id, PublishedRow.dataset == "individuals"
+            )
+        )
+    ).scalars().all()
+    assert [row["individual.age"] for row in frozen] == [30]
+
+    # Quality checkers can't start a new version - it's up to the laboratory.
+    resp = await client.post(_url(study, "/unlock"))
+    assert resp.status_code == 403
+
+    resp = await _login(client, regular_user).post(_url(study, "/unlock"))
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["status"] == "draft"
+    assert resp.json()["published"] is True
+    assert resp.json()["rounds"][-1]["decision"] == "passed"
+    study_json = (await client.get(f"/api/v1/studies/{study.id}")).json()
+    assert study_json["published"] is True and study_json["quality_check_passed"] is True
+
+    # The data can be changed again; the frozen version stays as it was.
+    await db_session.refresh(study)
+    individual = (await db_session.execute(select(Individual).where(Individual.study_id == study.id))).scalar_one()
+    resp = await _login(client, data_entrant).patch(
+        f"/api/v1/individuals/{individual.id}", json={"age": 31}
+    )
+    assert resp.status_code == 200, resp.text
+    frozen = (
+        await db_session.execute(
+            select(PublishedRow.values).where(
+                PublishedRow.study_id == study.id, PublishedRow.dataset == "individuals"
+            )
+        )
+    ).scalars().all()
+    assert [row["individual.age"] for row in frozen] == [30]
+
+    # Resubmitting opens the next round; passing it replaces the frozen version.
+    resp = await _login(client, regular_user).post(_url(study, "/submit"))
+    assert [r["number"] for r in resp.json()["rounds"]] == [1, 2]
+    _login(client, checker)
+    diff = (await client.get(_url(study, "/diff"), params={"from_round": 1, "to_round": 2})).json()
+    assert next(s for s in diff["sections"] if s["key"] == "individuals")["changed"] == 1
+    resp = await client.post(f"/api/v1/studies/{study.id}/quality-check")
+    assert resp.status_code == 200, resp.text
+    db_session.expire_all()
+    await db_session.refresh(study)
+    frozen = (
+        await db_session.execute(
+            select(PublishedRow.values).where(
+                PublishedRow.study_id == study.id, PublishedRow.dataset == "individuals"
+            )
+        )
+    ).scalars().all()
+    assert [row["individual.age"] for row in frozen] == [31]
+    assert (await db_session.get(StudyPublication, study.id)).round_number == 2
+
+
+async def test_hidden_studies_answer_not_found(client, study, checker):
+    # Draft studies are hidden from quality checkers - a real 404, not 204.
+    resp = await _login(client, checker).get(f"/api/v1/studies/{study.id}/planning-checklist")
+    assert resp.status_code == 404
+    assert resp.json()["detail"] == "Study not found."

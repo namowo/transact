@@ -19,7 +19,7 @@ import {
 } from './sampleLabel'
 import { sampleApi, sampleSetApi, samplingMethodApi, extractionMethodApi } from '@/api/methods'
 import { useAuthStore } from '@/stores/auth'
-import { useStudyReadOnly } from '@/composables/useStudyAccess'
+import { useStudyReadOnly, useStudyVersion } from '@/composables/useStudyAccess'
 import type {
   Contact,
   ContactTemplate,
@@ -53,6 +53,7 @@ const emit = defineEmits<{
 }>()
 
 const readOnly = useStudyReadOnly()
+const version = useStudyVersion()
 
 const auth = useAuthStore()
 
@@ -121,8 +122,8 @@ async function load() {
   loadError.value = ''
   try {
     const [sampleResults, sampleSetResults] = await Promise.all([
-      sampleApi.list({ study_id: props.studyId }),
-      sampleSetApi.list(),
+      sampleApi.list({ study_id: props.studyId, version: version.value }),
+      sampleSetApi.list({ study_id: props.studyId, version: version.value }),
     ])
     allSamples.value = sampleResults
     sampleSets.value = sampleSetResults

@@ -1,12 +1,15 @@
 import { computed, onMounted, ref } from 'vue'
 import { listIndividuals } from '@/api/individuals'
 import type { Individual } from '@/api/types'
+import { useStudyVersion } from '@/composables/useStudyAccess'
 
 // Individuals without a given name are labeled by creation order (not their
 // database id, which is an implementation detail) plus whatever traits are
 // known, e.g. "Individual 3 (m, 34y)".
 export function useIndividualOptions(studyId: string) {
   const individuals = ref<Individual[]>([])
+  // Inside the study page's published version, that version's individuals.
+  const version = useStudyVersion()
   const loading = ref(false)
 
   function individualPosition(individual: Individual): number {
@@ -29,7 +32,7 @@ export function useIndividualOptions(studyId: string) {
   async function load() {
     loading.value = true
     try {
-      individuals.value = await listIndividuals(studyId)
+      individuals.value = await listIndividuals(studyId, version.value)
     } finally {
       loading.value = false
     }

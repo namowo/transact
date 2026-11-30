@@ -62,10 +62,9 @@ class CRUDResult(CRUDBase[Result, ResultCreate, ResultUpdate]):
     async def update(self, db: AsyncSession, id: UUID, obj_in: ResultUpdate) -> Result:
         result = await self.get(db, id)
         update_data = obj_in.model_dump(
-            exclude={"pcrs"}, exclude_none=True, exclude_unset=True
+            exclude={"pcrs"}, exclude_unset=True
         )
-        for field, value in update_data.items():
-            setattr(result, field, value)
+        self.apply_changes(result, update_data)
 
         if obj_in.pcrs is not None:
             result.pcrs = _pcrs_from(obj_in.pcrs)

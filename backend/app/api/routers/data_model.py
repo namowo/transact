@@ -20,6 +20,7 @@ from app.models.data_model import DataModel
 from app.models.sample import Sample
 from app.models.scenario import study_scenario
 from app.models.study import Study
+from app.models.study_publication import PublishedRow
 from app.models.user import User
 from app.schemas.data_model import (
     Catalog,
@@ -45,6 +46,7 @@ from app.services.data_export.query import (
     build_values,
     normalize_definition,
     validate_definition,
+    frozen_study_ids,
     visible_study_ids,
 )
 from app.services.data_export.writers import (
@@ -270,6 +272,21 @@ async def get_downloadable_studies(
         .where(Study.id.in_(visible_study_ids(user)))
         .order_by(Study.year.desc().nulls_last(), Study.title)
     )
+    # Studies read from their frozen published version count that version.
+    frozen_counts = {
+        study_id: values
+        for study_id, values in await db.execute(
+            select(PublishedRow.study_id, PublishedRow.values).where(
+                PublishedRow.dataset == "studies",
+                PublishedRow.study_id.in_(frozen_study_ids(user)),
+            )
+        )
+    }
+
+    def count(study_id, key: str, live: Optional[int]) -> int:
+        frozen = frozen_counts.get(study_id, {}).get(key)
+        return int(frozen) if frozen is not None else (live or 0)
+
     return [
         DownloadableStudy(
             id=study.id,
@@ -281,8 +298,8 @@ async def get_downloadable_studies(
             ],
             journal=study.journal,
             doi=study.doi,
-            scenario_count=scenarios or 0,
-            sample_count=samples or 0,
+            scenario_count=count(study.id, "count.scenarios", scenarios),
+            sample_count=count(study.id, "count.samples", samples),
             published=bool(study.published and study.quality_check_passed),
         )
         for study, scenarios, samples in result.all()

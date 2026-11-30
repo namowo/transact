@@ -12,6 +12,12 @@ published study. Changing a study - or the records that hang off it
 
 Nothing else - including managing users or laboratories - grants access to
 another laboratory's research data.
+
+Once a study passed its quality check it is *locked*: its data can't be
+changed until its laboratory starts a new version
+(POST /studies/{id}/review/unlock), which has to pass the quality check
+again before it replaces the published one. Corrections to the study's
+details stay possible (minor edits, see app.services.study_publication).
 """
 
 from typing import Iterable, Optional
@@ -28,6 +34,11 @@ from app.models.user import User
 
 EDIT_FORBIDDEN_MESSAGE = "You can only edit studies belonging to your own laboratory."
 DATA_FORBIDDEN_MESSAGE = "You are not allowed to enter data for this study."
+LOCKED_MESSAGE = (
+    "This study passed its quality check and is locked. You can still correct "
+    "its details (title, authors, ...); to change anything else, start a new "
+    "version - it has to pass the quality check before it goes public."
+)
 
 
 def acts_for_laboratory(
@@ -51,8 +62,18 @@ def _is_member(user: Optional[User], laboratory_id: Optional[UUID]) -> bool:
     )
 
 
+def is_locked(review_status: Optional[str]) -> bool:
+    """Whether a study with this review status is locked against changes."""
+    return review_status == "passed"
+
+
+def _locked() -> HTTPException:
+    return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=LOCKED_MESSAGE)
+
+
 def can_edit_study(study: Study, user: Optional[User]) -> bool:
-    """Whether `user` may edit the study itself (title, design, ...)."""
+    """Whether `user` works on the study (edits it, answers its review).
+    Says nothing about the lock - see `assert_can_edit_study`."""
     return _is_member(user, study.laboratory_id) or acts_for_laboratory(
         user, study.laboratory
     )
@@ -94,11 +115,20 @@ def can_create_study_for(user: User, laboratory: Optional[Laboratory]) -> bool:
     return _is_member(user, laboratory.id) or acts_for_laboratory(user, laboratory)
 
 
-def assert_can_edit_study(study: Study, user: User) -> None:
+def assert_can_edit_study(study: Study, user: User, *, allow_locked: bool = False) -> None:
+    """Raise 403 unless `user` may edit the study, 409 while it is locked
+    (unless `allow_locked`, for callers that check the lock themselves)."""
     if not can_edit_study(study, user):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail=EDIT_FORBIDDEN_MESSAGE
         )
+    if not allow_locked and is_locked(study.review_status):
+        raise _locked()
+
+
+def assert_not_locked(study: Study) -> None:
+    if is_locked(study.review_status):
+        raise _locked()
 
 
 def assert_manages_methods(user: User, laboratory_id: Optional[UUID]) -> None:
@@ -118,7 +148,8 @@ def assert_manages_methods(user: User, laboratory_id: Optional[UUID]) -> None:
 async def assert_can_edit_studies(
     db: AsyncSession, user: User, study_ids: Iterable[Optional[UUID]]
 ) -> None:
-    """Raise 403 unless `user` may enter data for every study in `study_ids`.
+    """Raise 403 unless `user` may enter data for every study in `study_ids`,
+    409 if one of them is locked.
 
     `None` entries (records not attached to a study) are ignored.
     """
@@ -126,11 +157,12 @@ async def assert_can_edit_studies(
     if not ids:
         return
     result = await db.execute(
-        select(Study.laboratory_id, Laboratory.allow_admin_data_entry)
+        select(Study.laboratory_id, Laboratory.allow_admin_data_entry, Study.review_status)
         .outerjoin(Laboratory, Laboratory.id == Study.laboratory_id)
         .where(Study.id.in_(ids))
     )
-    for laboratory_id, allow_admin_data_entry in result.all():
+    rows = result.all()
+    for laboratory_id, allow_admin_data_entry, _ in rows:
         if _is_member(user, laboratory_id) and user.can(Permission.ENTER_DATA):
             continue
         if allow_admin_data_entry and user.can(Permission.EDIT_ALL_LABORATORY_DATA):
@@ -138,6 +170,8 @@ async def assert_can_edit_studies(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail=DATA_FORBIDDEN_MESSAGE
         )
+    if any(is_locked(review_status) for *_, review_status in rows):
+        raise _locked()
 
 
 # --- Resolving which studies a record belongs to --------------------------

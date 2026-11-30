@@ -17,15 +17,20 @@ from app.core.permission_catalog import Permission
 from app.core.permissions import (
     assert_can_edit_studies,
     assert_can_edit_study,
+    assert_not_locked,
     can_create_study_for,
     can_edit_study,
+    can_review_study,
     can_view_study,
+    is_locked,
 )
+from app.core.read_access import can_read_study_data
 from app.crud.laboratory import crud_laboratory
 from app.crud.exceptions import NotFoundError
 from app.crud.study import crud_study as crud
 from app.crud.user import crud_user
 from app.services import study_review
+from app.services.study_publication import classify_update, log_minor_edit
 from app.services.mail.messages import send_study_quality_checked_mail
 from app.models.user import User
 from app.services.data_export.writers import attachment_headers, iter_file
@@ -55,6 +60,15 @@ router = APIRouter()
 _can_view = can_view_study
 
 
+def _read(study, user: Optional[User]) -> ReadSchema:
+    """The study as `user` may see it: without its live data while a new
+    version is being prepared that they aren't working on."""
+    read = ReadSchema.model_validate(study)
+    if can_read_study_data(study, user):
+        return read
+    return read.model_copy(update={"scenarios": [], "samples": [], "data_visible": False})
+
+
 async def _assert_can_create_for(
     db: AsyncSession, user: User, laboratory_id: Optional[UUID]
 ) -> None:
@@ -62,7 +76,7 @@ async def _assert_can_create_for(
     if laboratory_id is not None:
         try:
             laboratory = await crud_laboratory.get(db, laboratory_id)
-        except NotFoundError:
+        except HTTPException:  # Unknown laboratory.
             laboratory = None
     if not can_create_study_for(user, laboratory):
         raise HTTPException(
@@ -77,7 +91,7 @@ async def get_all(
     user: Optional[User] = Depends(current_optional_user),
 ):
     studies = await crud.get_all(db)
-    return [study for study in studies if _can_view(study, user)]
+    return [_read(study, user) for study in studies if _can_view(study, user)]
 
 
 @router.get("/{id}", response_model=ReadSchema)
@@ -89,7 +103,7 @@ async def get_by_id(
     study = await crud.get(db, id)
     if not _can_view(study, user):
         raise NotFoundError(status_code=status.HTTP_404_NOT_FOUND, message="Study not found.")
-    return study
+    return _read(study, user)
 
 
 @router.post(
@@ -120,8 +134,11 @@ async def update(
     db: AsyncSession = Depends(get_async_session),
     user: User = Depends(current_active_user),
 ):
+    """Change the study's details. On a published study, corrections to its
+    details (title, authors, ...) go public right away and are logged for
+    quality checkers; anything else needs a new version while it's locked."""
     study = await crud.get(db, id)
-    assert_can_edit_study(study, user)
+    assert_can_edit_study(study, user, allow_locked=True)
     # Moving a study to another laboratory is up to laboratory managers, and
     # only into a laboratory they could create the study in.
     if obj_in.laboratory_id is not None and obj_in.laboratory_id != study.laboratory_id:
@@ -129,6 +146,10 @@ async def update(
             obj_in = obj_in.model_copy(update={"laboratory_id": None})
         else:
             await _assert_can_create_for(db, user, obj_in.laboratory_id)
+    minor, major = classify_update(study, obj_in)
+    if major:
+        assert_not_locked(study)
+    log_minor_edit(db, study, user, minor)
     return await crud.update(db, id, obj_in)
 
 
@@ -152,9 +173,17 @@ async def pass_quality_check(
     db: AsyncSession = Depends(get_async_session),
     user: User = Depends(current_quality_checker),
 ):
+    """Pass the quality check of a study in review, which publishes and
+    locks it. Every comment of the review has to be resolved first."""
     study = await crud.get(db, id)
+    if not _can_view(study, user):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Study not found.")
+    if not can_review_study(study, user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only quality checkers can do this, once the study was submitted.",
+        )
     already_passed = study.quality_check_passed
-    # Every comment of the review has to be resolved first.
     await study_review.assert_can_pass(db, study)
     await study_review.mark_passed(db, study, user)
     study = await crud.pass_quality_check(db, study, user)
@@ -180,8 +209,9 @@ async def download_planning_sheet(
     """The planning checklist as .xlsx, with sheets to plan the study's
     individuals and items. Upload it again to add them to the study."""
     study = await crud.get(db, id)
-    if not _can_view(study, user):
-        raise NotFoundError(status_code=status.HTTP_404_NOT_FOUND, message="Study not found.")
+    # It lists the study's individuals and items: its live data.
+    if not can_read_study_data(study, user):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Study not found.")
     workbook = await build_planning_sheet(db, study)
     return StreamingResponse(
         iter_file(workbook),
@@ -257,7 +287,7 @@ async def get_planning_checklist(
         checked=checked,
         notes=notes,
         can_edit=can_edit_checklist(user, study.laboratory_id),
-        can_check=can_edit_study(study, user),
+        can_check=can_edit_study(study, user) and not is_locked(study.review_status),
     )
 
 

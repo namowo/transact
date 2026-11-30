@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Literal, Optional
 
 from uuid import UUID
 
@@ -6,7 +6,8 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import permissions as P
-from app.core.deps import current_data_editor, get_async_session
+from app.core.deps import current_data_editor, current_optional_user, get_async_session
+from app.services.study_publication import published_view
 from app.models.user import User
 from app.crud.item import crud_item as crud
 from app.schemas.item import (
@@ -21,7 +22,16 @@ router = APIRouter()
 
 
 @router.get("", response_model=List[ReadSchema])
-async def get_all(db: AsyncSession = Depends(get_async_session)):
+async def get_all(
+    study_id: Optional[UUID] = None,
+    version: Literal["current", "published"] = "current",
+    db: AsyncSession = Depends(get_async_session),
+    user: Optional[User] = Depends(current_optional_user),
+):
+    """The item catalog; with version=published, the items of `study_id` as
+    in its published version."""
+    if version == "published":
+        return await published_view(db, user, study_id, "items")
     return await crud.get_all(db)
 
 

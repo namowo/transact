@@ -7,6 +7,13 @@ or on a single record - and either request changes, which hands the study
 back to the laboratory, or pass it. Resubmitting opens the next round, so
 checkers can compare snapshots to see what the laboratory changed.
 
+Passing publishes the study, freezes that version for download
+(`app.models.study_publication`) and locks its data (`app.core.permissions`).
+The laboratory may still correct the study's details (minor edits, logged).
+To change its data it starts a new version: the study goes back to draft,
+to be resubmitted as the next round, while the checked version stays public
+until the new one passes.
+
 Top-level comments track the demanded changes: the laboratory marks them
 addressed, a quality checker resolves them (or reopens them). Replies carry
 the discussion and have no status of their own.

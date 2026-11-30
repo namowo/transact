@@ -20,8 +20,10 @@ from app.models.study_review import (
     StudyReviewComment,
     StudyReviewRound,
 )
+from app.models.study_publication import StudyMinorEdit
 from app.models.user import User
 from app.schemas.study_review import ReviewProgress
+from app.services import study_publication
 from app.services.study_snapshot import diff_snapshots, take_snapshot
 
 # Comments that still block passing the quality check.
@@ -145,6 +147,8 @@ async def request_changes(db: AsyncSession, study: Study, user: User) -> None:
 
 
 async def assert_can_pass(db: AsyncSession, study: Study) -> None:
+    if study.review_status != ReviewStatus.IN_REVIEW.value:
+        raise _conflict("Only studies in review can pass the quality check.")
     unresolved = await db.scalar(
         select(func.count())
         .select_from(StudyReviewComment)
@@ -161,9 +165,37 @@ async def assert_can_pass(db: AsyncSession, study: Study) -> None:
 
 
 async def mark_passed(db: AsyncSession, study: Study, user: User) -> None:
-    """Close the open round as passed. Committed by the caller."""
+    """Close the open round as passed and freeze the study's data as its
+    published version. Committed by the caller."""
+    current = await latest_round(db, study.id)
     await _decide(db, study, user, ReviewStatus.PASSED.value)
     study.review_status = ReviewStatus.PASSED.value
+    await study_publication.freeze(db, study.id, current.number if current else None)
+
+
+async def unlock(db: AsyncSession, study: Study) -> None:
+    """Start a new version of a study that passed its quality check, so its
+    laboratory can change its data again. The checked version stays
+    published - frozen for download - until the new one passes. The study
+    goes back to draft, to be resubmitted as the next round."""
+    if study.review_status != ReviewStatus.PASSED.value:
+        raise _conflict("Only studies that passed the quality check can be unlocked.")
+    # Studies published before versions (or their page views) were frozen
+    # get frozen now: while locked, their data is still the checked one.
+    current = await latest_round(db, study.id)
+    await study_publication.ensure_views(db, study, current.number if current else None)
+    study.review_status = ReviewStatus.DRAFT.value
+    await _commit(db)
+
+
+async def list_minor_edits(db: AsyncSession, study_id: UUID) -> list[StudyMinorEdit]:
+    """Changes to the details of the published study, newest first."""
+    result = await db.execute(
+        select(StudyMinorEdit)
+        .where(StudyMinorEdit.study_id == study_id)
+        .order_by(StudyMinorEdit.edited_at.desc())
+    )
+    return list(result.scalars().all())
 
 
 # --- Comments ---------------------------------------------------------------

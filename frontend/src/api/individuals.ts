@@ -1,9 +1,9 @@
 import apiClient from './client'
-import type { Individual, IndividualInput } from './types'
+import type { Individual, IndividualInput, StudyVersion } from './types'
 
-export function listIndividuals(studyId: string) {
+export function listIndividuals(studyId: string, version: StudyVersion = 'current') {
   return apiClient
-    .get<Individual[]>('/individuals', { params: { study_id: studyId } })
+    .get<Individual[]>('/individuals', { params: { study_id: studyId, version } })
     .then((r) => r.data)
 }
 

@@ -56,7 +56,7 @@ class CRUDExtractionMethod(CRUDBase[ExtractionMethod, ExtractionMethodCreate, Ex
         id,
         obj_in: ExtractionMethodUpdate,
         exclude: dict = {},
-        exclude_none: bool = True,
+        exclude_none: bool = False,
         exclude_unset: bool = True,
         user: Optional[User] = None,
     ) -> ExtractionMethod:
@@ -67,8 +67,7 @@ class CRUDExtractionMethod(CRUDBase[ExtractionMethod, ExtractionMethodCreate, Ex
             exclude_none=exclude_none,
             exclude_unset=exclude_unset,
         )
-        for field, value in update_data.items():
-            setattr(instance, field, value)
+        self.apply_changes(instance, update_data)
 
         # The nested list is replaced wholesale on every save - the form
         # always submits the full set of rows, there's no partial edit.
