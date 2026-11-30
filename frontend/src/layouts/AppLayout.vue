@@ -333,7 +333,9 @@ const footerLinks = [
       </template>
     </UDashboardSidebar>
 
-    <UDashboardPanel id="app-content">
+    <!-- Reserve the scrollbar's space so content doesn't shift sideways when
+         moving between short and long pages. -->
+    <UDashboardPanel id="app-content" :ui="{ body: '[scrollbar-gutter:stable]' }">
       <template #header>
         <UDashboardNavbar
           :title="pageTitle"
