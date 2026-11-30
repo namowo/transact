@@ -41,6 +41,8 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   const canQualityCheck = computed(() => can('studies.quality_check'))
+  // Adds and edits methods: the own laboratory's, or (methods.manage) all.
+  const canManageMethods = computed(() => canAny('methods.manage', 'lab.manage_methods'))
   // Manages the members of their own laboratory.
   const isLabAdmin = computed(() => can('lab.manage_members'))
   // Sees the admin area: anything platform-wide to manage.
@@ -184,6 +186,7 @@ export const useAuthStore = defineStore('auth', () => {
     config,
     isAuthenticated,
     can,
+    canManageMethods,
     canAny,
     isAdmin,
     canQualityCheck,

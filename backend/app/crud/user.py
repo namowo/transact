@@ -43,6 +43,8 @@ class CRUDUser(CRUDBase[User, UserCreate, UserUpdate]):
             is_verified=is_verified,
         )
         db.add(new_user)
+        if obj_in.laboratory_id is not None:
+            await user_groups.join_member_group(db, new_user, obj_in.laboratory_id)
         if administrator:
             await user_groups.add_to_system_group(db, new_user, SystemGroup.ADMINISTRATOR)
         try:
@@ -186,6 +188,9 @@ class CRUDUser(CRUDBase[User, UserCreate, UserUpdate]):
             await db.refresh(new_user, attribute_names=["groups", "laboratory"])
             # Commits.
             await user_groups.set_user_groups(db, actor, new_user, obj_in.group_ids)
+            if new_user.laboratory_id is not None:
+                await user_groups.join_member_group(db, new_user, new_user.laboratory_id)
+                await db.commit()
         except SQLAlchemyError as e:
             await db.rollback()
             raise DatabaseCommitError(message=str(e))
@@ -230,6 +235,8 @@ class CRUDUser(CRUDBase[User, UserCreate, UserUpdate]):
     ) -> User:
         if laboratory_id != user.laboratory_id:
             await user_groups.leave_laboratory_groups(db, user)
+            if laboratory_id is not None:
+                await user_groups.join_member_group(db, user, laboratory_id)
         user.laboratory_id = laboratory_id
         try:
             await db.commit()

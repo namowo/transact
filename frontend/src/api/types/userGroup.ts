@@ -14,6 +14,7 @@ export type Permission =
   | 'lab.manage_members'
   | 'lab.manage_groups'
   | 'lab.manage_settings'
+  | 'lab.manage_methods'
 
 // "global" permissions act on the whole platform, "laboratory" ones on the
 // holder's own laboratory. Laboratory groups may only hold the latter.
@@ -35,6 +36,8 @@ export interface UserGroupBrief {
   system_key: SystemGroupKey | null
   // Set for groups belonging to a laboratory; null for platform-wide groups.
   laboratory_id: string | null
+  // The laboratory's member group: new members join it automatically.
+  is_default: boolean
 }
 
 export interface UserGroup extends UserGroupBrief {

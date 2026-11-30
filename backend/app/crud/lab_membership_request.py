@@ -126,6 +126,7 @@ class CRUDLabMembershipRequest(
         request.reviewed_at = datetime.now(timezone.utc).replace(tzinfo=None)
 
         request.user.laboratory_id = request.laboratory_id
+        await user_groups.join_member_group(db, request.user, request.laboratory_id)
 
         if is_new_lab:
             request.laboratory.approval_status = LaboratoryApprovalStatus.approved

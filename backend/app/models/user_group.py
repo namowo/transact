@@ -55,6 +55,11 @@ class UserGroup(Base):
         ForeignKey("laboratory.id", ondelete="CASCADE"),
         index=True,
     )
+    # The laboratory's member group: everyone joining the laboratory is added
+    # to it (see app.crud.user_group.join_member_group). Can't be deleted.
+    is_default: Mapped[bool] = mapped_column(
+        nullable=False, server_default=text("false")
+    )
     permissions: Mapped[list[str]] = mapped_column(
         JSONB, nullable=False, server_default=text("'[]'::jsonb")
     )

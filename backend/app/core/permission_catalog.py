@@ -36,6 +36,7 @@ class Permission(str, Enum):
     MANAGE_LAB_MEMBERS = "lab.manage_members"
     MANAGE_LAB_GROUPS = "lab.manage_groups"
     MANAGE_LAB_SETTINGS = "lab.manage_settings"
+    MANAGE_LAB_METHODS = "lab.manage_methods"
 
 
 Scope = Literal["global", "laboratory"]
@@ -107,8 +108,8 @@ PERMISSIONS: tuple[PermissionInfo, ...] = (
     PermissionInfo(
         Permission.MANAGE_METHODS,
         "Manage methods",
-        "Create, edit and delete laboratory methods (extraction, PCR, CE, "
-        "sampling, ...).",
+        "Create, edit and delete the methods of every laboratory (extraction, "
+        "PCR, CE, sampling, ...).",
         "global",
     ),
     PermissionInfo(
@@ -135,6 +136,13 @@ PERMISSIONS: tuple[PermissionInfo, ...] = (
         Permission.MANAGE_LAB_GROUPS,
         "Manage laboratory groups",
         "Create and edit the laboratory's own groups.",
+        "laboratory",
+    ),
+    PermissionInfo(
+        Permission.MANAGE_LAB_METHODS,
+        "Manage laboratory methods",
+        "Add, edit and delete the laboratory's methods (extraction, PCR, CE, "
+        "sampling, ...).",
         "laboratory",
     ),
     PermissionInfo(
@@ -191,6 +199,7 @@ SYSTEM_GROUPS: dict[SystemGroup, SystemGroupInfo] = {
                 Permission.MANAGE_LAB_MEMBERS,
                 Permission.MANAGE_LAB_GROUPS,
                 Permission.MANAGE_LAB_SETTINGS,
+                Permission.MANAGE_LAB_METHODS,
                 Permission.EDIT_CATALOG,
             }
         ),

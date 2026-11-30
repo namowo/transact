@@ -6,6 +6,8 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import current_method_manager, get_async_session
+from app.core.permissions import assert_manages_methods
+from app.models.user import User
 from app.crud.sampling_method import crud_sampling_method as crud
 from app.schemas.sampling_method import (
     SamplingMethodRead as ReadSchema,
@@ -26,31 +28,34 @@ async def get_by_id(id: UUID, db: AsyncSession = Depends(get_async_session)):
     return await crud.get(db, id)
 
 
-@router.post(
-    "",
-    response_model=ReadSchema,
-    dependencies=[Depends(current_method_manager)],
-    status_code=status.HTTP_201_CREATED,
-)
-async def create(obj_in: CreateSchema, db: AsyncSession = Depends(get_async_session)):
+@router.post("", response_model=ReadSchema, status_code=status.HTTP_201_CREATED)
+async def create(
+    obj_in: CreateSchema,
+    db: AsyncSession = Depends(get_async_session),
+    user: User = Depends(current_method_manager),
+):
+    assert_manages_methods(user, obj_in.laboratory_id)
     return await crud.create(db, obj_in)
 
 
-@router.patch(
-    "/{id}",
-    response_model=ReadSchema,
-    dependencies=[Depends(current_method_manager)],
-)
+@router.patch("/{id}", response_model=ReadSchema)
 async def update(
-    id: UUID, obj_in: UpdateSchema, db: AsyncSession = Depends(get_async_session)
+    id: UUID,
+    obj_in: UpdateSchema,
+    db: AsyncSession = Depends(get_async_session),
+    user: User = Depends(current_method_manager),
 ):
+    assert_manages_methods(user, (await crud.get(db, id)).laboratory_id)
+    if "laboratory_id" in obj_in.model_fields_set:
+        assert_manages_methods(user, obj_in.laboratory_id)
     return await crud.update(db, id, obj_in)
 
 
-@router.delete(
-    "/{id}",
-    status_code=status.HTTP_204_NO_CONTENT,
-    dependencies=[Depends(current_method_manager)],
-)
-async def delete(id: UUID, db: AsyncSession = Depends(get_async_session)):
+@router.delete("/{id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete(
+    id: UUID,
+    db: AsyncSession = Depends(get_async_session),
+    user: User = Depends(current_method_manager),
+):
+    assert_manages_methods(user, (await crud.get(db, id)).laboratory_id)
     await crud.delete(db, id)

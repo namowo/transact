@@ -53,7 +53,9 @@ async def test_admin_invites_user_who_accepts(
     assert body["invitation_pending"] is True
     assert body["is_verified"] is False
     assert body["laboratory_id"] == str(laboratory.id)
-    assert [g["id"] for g in body["groups"]] == [str(data_entry_group.id)]
+    # The chosen group, plus the laboratory's member group everyone joins.
+    assert str(data_entry_group.id) in [g["id"] for g in body["groups"]]
+    assert [g["is_default"] for g in body["groups"]].count(True) == 1
     [(email, token)] = sent_invitations
     assert email == "invitee@example.com"
 
