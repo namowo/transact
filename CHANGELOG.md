@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.1.0](https://github.com/namowo/transact/compare/v2.0.1...v2.1.0) (2026-11-30)
+
+
+### Features
+
+* published study versions, minor and major edits, and read access to study data ([#56](https://github.com/namowo/transact/issues/56)) ([3bb5ee0](https://github.com/namowo/transact/commit/3bb5ee006ac630cb0b9e2b390bed3add53e1e1b3))
+* reorganise the sidebar into fixed sections ([#52](https://github.com/namowo/transact/issues/52)) ([67da69e](https://github.com/namowo/transact/commit/67da69eab3d8ed041bdbcf3468c512e7e1e9478e))
+* searchable documentation written in Markdown ([#51](https://github.com/namowo/transact/issues/51)) ([0c91fe6](https://github.com/namowo/transact/commit/0c91fe62b215248f4789acc9af71dd7fa2f70cb8))
+
+
+### Bug Fixes
+
+* keep page width stable when switching between short and long pages ([#53](https://github.com/namowo/transact/issues/53)) ([0e3e3c6](https://github.com/namowo/transact/commit/0e3e3c6aa1cf450f8e5e02b1b93c5c10dcda8721))
+* let laboratories enter data and manage their own methods ([#50](https://github.com/namowo/transact/issues/50)) ([1da4c4c](https://github.com/namowo/transact/commit/1da4c4c8be01d5e63a41e97d585527f90df9eb6b))
+* only highlight Dashboard in the sidebar when on the dashboard ([#54](https://github.com/namowo/transact/issues/54)) ([3ae2125](https://github.com/namowo/transact/commit/3ae2125d98571d22ec476ca7c3632dbed2c9dd6f))
+* only offer the study's scenarios in the planning sheet ([#55](https://github.com/namowo/transact/issues/55)) ([4c704ae](https://github.com/namowo/transact/commit/4c704aeec9095e83523ce370f5e6df1d77c307a7))
+* reorganise profile into Security page, API key docs and required fields ([#48](https://github.com/namowo/transact/issues/48)) ([94a623f](https://github.com/namowo/transact/commit/94a623f44d84e56333a007972d0575efcda9ca1c))
+
 ## [2.0.1](https://github.com/namowo/transact/compare/v2.0.0...v2.0.1) (2026-11-26)
 
 
