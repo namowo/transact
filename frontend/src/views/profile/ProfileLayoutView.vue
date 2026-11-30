@@ -1,18 +1,22 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import type { NavigationMenuItem } from '@nuxt/ui'
 
-const menuItems: NavigationMenuItem[] = [
+const route = useRoute()
+
+const menuItems = computed<NavigationMenuItem[]>(() => [
   { label: 'Profile', icon: 'i-lucide-user', to: { name: 'profile' }, exact: true },
-  { label: 'Email & password', icon: 'i-lucide-key-round', to: { name: 'profile-sign-in' } },
   {
-    label: 'Two-factor authentication',
+    label: 'Security',
     icon: 'i-lucide-shield-check',
-    to: { name: 'profile-two-factor' },
+    to: { name: 'profile-security' },
+    // Passkeys has no menu entry of its own; it is reached from Security.
+    active: route.name === 'profile-security' || route.name === 'profile-passkeys',
   },
-  { label: 'Passkeys', icon: 'i-lucide-fingerprint', to: { name: 'profile-passkeys' } },
   { label: 'API keys', icon: 'i-lucide-code', to: { name: 'profile-api-keys' } },
   { label: 'Notifications', icon: 'i-lucide-bell', to: { name: 'profile-notifications' } },
-]
+])
 </script>
 
 <template>

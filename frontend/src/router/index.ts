@@ -324,17 +324,13 @@ const router = createRouter({
               meta: { requiresAuth: true },
             },
             {
-              path: 'sign-in',
-              name: 'profile-sign-in',
-              component: () => import('@/views/profile/ProfileSignInView.vue'),
-              meta: { requiresAuth: true, breadcrumb: 'Email & password' },
+              path: 'security',
+              name: 'profile-security',
+              component: () => import('@/views/profile/ProfileSecurityView.vue'),
+              meta: { requiresAuth: true, breadcrumb: 'Security' },
             },
-            {
-              path: 'two-factor',
-              name: 'profile-two-factor',
-              component: () => import('@/views/profile/ProfileTwoFactorView.vue'),
-              meta: { requiresAuth: true, breadcrumb: 'Two-factor authentication' },
-            },
+            { path: 'sign-in', redirect: { name: 'profile' } },
+            { path: 'two-factor', redirect: { name: 'profile-security' } },
             {
               path: 'passkeys',
               name: 'profile-passkeys',
