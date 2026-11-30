@@ -70,9 +70,9 @@ const onboarding: TourDefinition = {
       icon: 'i-lucide-file-text',
       target: target('nav-docs'),
       side: 'right',
-      title: 'Documentation',
+      title: 'Help',
       description:
-        'The introduction, a getting-started guide and the FAQ are always one click away.',
+        'The documentation and FAQ are here, and in the page footer. Found a bug? Report it here too.',
     },
     {
       id: 'notifications',

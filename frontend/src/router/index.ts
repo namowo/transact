@@ -352,10 +352,28 @@ const router = createRouter({
           ],
         },
         {
-          path: 'docs/:slug?',
-          name: 'docs',
-          component: () => import('@/views/docs/DocsView.vue'),
+          path: 'docs',
+          component: () => import('@/views/docs/DocsLayoutView.vue'),
           meta: { breadcrumb: 'Documentation' },
+          children: [
+            // Pages are the Markdown files in src/docs.
+            {
+              path: '',
+              name: 'docs',
+              component: () => import('@/views/docs/DocsPageView.vue'),
+            },
+            // Earlier addresses.
+            { path: 'introduction', redirect: { name: 'docs' } },
+            {
+              path: 'getting-started',
+              redirect: { name: 'docs-page', params: { slug: 'new-laboratory' } },
+            },
+            {
+              path: ':slug',
+              name: 'docs-page',
+              component: () => import('@/views/docs/DocsPageView.vue'),
+            },
+          ],
         },
       ],
     },

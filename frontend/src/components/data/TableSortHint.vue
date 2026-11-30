@@ -1,15 +1,7 @@
 <script setup lang="ts">
 // Shows the multi-sort modifier key of the viewer's operating system; if it
 // can't be told, both keys are named.
-type Platform = 'mac' | 'other' | 'unknown'
-
-function detectPlatform(): Platform {
-  if (typeof navigator === 'undefined') return 'unknown'
-  const nav = navigator as Navigator & { userAgentData?: { platform?: string } }
-  const platform = nav.userAgentData?.platform || nav.platform || nav.userAgent || ''
-  if (!platform) return 'unknown'
-  return /mac|iphone|ipad|ipod/i.test(platform) ? 'mac' : 'other'
-}
+import { detectPlatform } from '@/composables/usePlatform'
 
 const platform = detectPlatform()
 </script>

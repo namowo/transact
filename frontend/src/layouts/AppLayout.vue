@@ -8,8 +8,8 @@ import GlobalProgressBar from '@/components/GlobalProgressBar.vue'
 import TourGuide from '@/components/tour/TourGuide.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useTourStore } from '@/stores/tour'
-import { defaultDocSlug, docPages } from '@/data/docs'
 import { usePendingRequests } from '@/composables/usePendingRequests'
+import { currentDocLabel } from '@/docs/currentPage'
 
 const router = useRouter()
 const route = useRoute()
@@ -130,22 +130,12 @@ const navGroups = computed<NavigationMenuItem[][]>(() =>
               ]
             : []),
         ],
-        docPages.map((page) => ({
-          label: page.title,
-          icon: 'i-lucide-file-text',
-          to: { name: 'docs', params: { slug: page.slug } },
-        })),
       ]
     : [
         [
           { label: 'Studies', icon: 'i-lucide-book-open', to: { name: 'studies-all' } },
           { label: 'Data download', icon: 'i-lucide-download', to: { name: 'data-models' } },
         ],
-        docPages.map((page) => ({
-          label: page.title,
-          icon: 'i-lucide-file-text',
-          to: { name: 'docs', params: { slug: page.slug } },
-        })),
       ],
 )
 
@@ -183,10 +173,10 @@ const breadcrumbItems = computed(() => {
     .filter((r) => r.meta.breadcrumb)
     .map((r) => ({ label: r.meta.breadcrumb as string, name: r.name as string | undefined }))
 
-  if (route.name === 'docs') {
-    const slug = (route.params.slug as string | undefined) ?? defaultDocSlug
-    const page = docPages.find((p) => p.slug === slug)
-    if (page) items[items.length - 1] = { label: page.title, name: 'docs' }
+  if (route.name === 'docs-page') {
+    // "Documentation" links back to the overview.
+    items[items.length - 1]!.name = 'docs'
+    if (currentDocLabel.value) items.push({ label: currentDocLabel.value, name: undefined })
   }
 
   if (route.name === 'dashboard' && !auth.isAuthenticated) {
@@ -206,6 +196,7 @@ const breadcrumbItems = computed(() => {
 const pageTitle = computed(() => breadcrumbItems.value.at(-1)?.label || undefined)
 
 const secondaryNavGroup = [
+  { label: 'Documentation', icon: 'i-lucide-file-text', to: { name: 'docs' } },
   {
     label: 'Report a bug',
     icon: 'i-lucide-message-circle',
@@ -217,6 +208,10 @@ const secondaryNavGroup = [
 const appVersion = __APP_VERSION__
 
 const footerLinks = [
+  {
+    label: 'Documentation',
+    to: { name: 'docs' },
+  },
   {
     label: 'Site Print',
     to: { name: 'site-print' },
@@ -262,7 +257,6 @@ const footerLinks = [
           tooltip
           popover
           :class="index > 0 && 'mt-4'"
-          :data-tour="index === navGroups.length - 1 ? 'nav-docs' : undefined"
         />
 
         <UNavigationMenu
@@ -272,6 +266,7 @@ const footerLinks = [
           tooltip
           popover
           class="mt-auto"
+          data-tour="nav-docs"
         />
       </template>
 

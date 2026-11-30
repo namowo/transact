@@ -23,6 +23,7 @@
     "@tanstack/vue-table": "^8.21.3",
     "@vueuse/core": "^15.0.0",
     "axios": "^1.18.1",
+    "marked": "^18.2.0",
     "pinia": "^4.0.2",
     "qrcode": "^1.5.4",
     "vee-validate": "^4.15.1",
