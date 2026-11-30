@@ -58,11 +58,11 @@ export interface IndividualGroup {
 // "all individuals that look alike" can be selected as a unit.
 function groupKey(individual: Individual): string {
   return [
-    individual.sex_id,
+    individual.sexId,
     individual.age,
-    individual.dna_shedding_propensity_category_id,
-    individual.skin_disease_category_id,
-    individual.determination_of_shedding_propensity_category_id,
+    individual.dnaSheddingPropensityCategoryId,
+    individual.skinDiseaseCategoryId,
+    individual.determinationOfSheddingPropensityCategoryId,
   ]
     .map((value) => value ?? '')
     .join('::')
@@ -80,8 +80,8 @@ export function groupIndividuals(individuals: Individual[]): IndividualGroup[] {
         key,
         sexName: individual.sex?.name ?? null,
         age: individual.age ?? null,
-        dnaSheddingPropensityCategoryName: individual.dna_shedding_propensity_category?.name ?? null,
-        skinDiseaseCategoryName: individual.skin_disease_category?.name ?? null,
+        dnaSheddingPropensityCategoryName: individual.dnaSheddingPropensityCategory?.name ?? null,
+        skinDiseaseCategoryName: individual.skinDiseaseCategory?.name ?? null,
         members: [individual],
       })
     }

@@ -2,23 +2,23 @@ import type { NamedCategory } from './categories'
 
 export interface Item {
   id: string
-  item_category_id?: string | null
-  item_category?: NamedCategory | null
-  item_subcategory_id?: string | null
-  item_subcategory?: NamedCategory | null
+  itemCategoryId?: string | null
+  itemCategory?: NamedCategory | null
+  itemSubcategoryId?: string | null
+  itemSubcategory?: NamedCategory | null
   description?: string | null
-  picture_path?: string | null
+  picturePath?: string | null
   studies?: { id: string }[]
-  scenario_ids?: string[]
+  scenarioIds?: string[]
 }
 
 export interface ItemInput {
-  item_category_id?: string | null
-  item_subcategory_id?: string | null
+  itemCategoryId?: string | null
+  itemSubcategoryId?: string | null
   description?: string | null
-  picture_path?: string | null
-  study_ids?: string[]
-  scenario_ids?: string[]
+  picturePath?: string | null
+  studyIds?: string[]
+  scenarioIds?: string[]
 }
 
 export interface ItemGroup {

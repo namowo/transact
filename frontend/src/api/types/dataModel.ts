@@ -38,7 +38,7 @@ export interface CatalogDataset {
   key: string
   label: string
   description: string
-  default_sort: string[]
+  defaultSort: string[]
   tables: CatalogTable[]
   fields: CatalogField[]
 }
@@ -69,7 +69,7 @@ export interface DataModelDefinition {
   columns: string[]
   filters: DataModelFilter[]
   // null: all studies available to the viewer.
-  study_ids: string[] | null
+  studyIds: string[] | null
   sort: DataModelSort[]
 }
 
@@ -81,18 +81,18 @@ export interface DataModel {
   name: string
   description?: string | null
   definition: DataModelDefinition
-  is_public: boolean
+  isPublic: boolean
   source: DataModelSource
-  owner_name?: string | null
-  created_at?: string | null
-  updated_at?: string | null
+  ownerName?: string | null
+  createdAt?: string | null
+  updatedAt?: string | null
 }
 
 export interface DataModelSave {
   name: string
   description?: string | null
   definition: DataModelDefinition
-  is_public?: boolean
+  isPublic?: boolean
 }
 
 export interface PreviewColumn {
@@ -105,20 +105,20 @@ export interface PreviewColumn {
 export interface DataModelPreview {
   columns: PreviewColumn[]
   rows: unknown[][]
-  total_rows: number
-  study_count: number
+  totalRows: number
+  studyCount: number
 }
 
 export interface DownloadableStudy {
   id: string
   title: string
   year?: string | null
-  laboratory_name?: string | null
+  laboratoryName?: string | null
   authors: string[]
   journal?: string | null
   doi?: string | null
-  scenario_count: number
-  sample_count: number
+  scenarioCount: number
+  sampleCount: number
   // false for the viewer's own lab's unpublished or unchecked studies.
   published: boolean
 }

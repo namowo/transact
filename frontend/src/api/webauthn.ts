@@ -9,7 +9,7 @@ export function verifyRegistration(credential: unknown, deviceName?: string) {
   return apiClient
     .post<WebAuthnCredential>('/auth/webauthn/register/verify', {
       credential,
-      device_name: deviceName,
+      deviceName,
     })
     .then((r) => r.data)
 }

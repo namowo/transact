@@ -4,7 +4,7 @@ import type { Scenario, ScenarioInput } from './types'
 // With a study, only the scenarios linked to that study.
 export function listScenarios(studyId?: string) {
   return apiClient
-    .get<Scenario[]>('/scenarios', { params: studyId ? { study_id: studyId } : {} })
+    .get<Scenario[]>('/scenarios', { params: studyId ? { studyId } : {} })
     .then((r) => r.data)
 }
 

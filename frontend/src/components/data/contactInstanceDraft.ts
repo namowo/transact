@@ -38,7 +38,7 @@ function saveSlotSurfaceInstanceDraft(
   template: SurfaceTemplate | null,
   existingSurfaces: Surface[],
 ): Promise<Surface | null> {
-  if (template?.item_id) return createRequiredSurfaceInstance(draft, template, existingSurfaces)
+  if (template?.itemId) return createRequiredSurfaceInstance(draft, template, existingSurfaces)
   return saveSurfaceInstanceDraft(draft, template, existingSurfaces)
 }
 
@@ -53,21 +53,21 @@ export async function saveContactInstanceDraft(
 ): Promise<Contact> {
   const donorSurface = await saveSlotSurfaceInstanceDraft(
     draft.donorSurface,
-    contactTemplate.donor_surface_template ?? null,
+    contactTemplate.donorSurfaceTemplate ?? null,
     existingSurfaces,
   )
   const recipientSurface = await saveSlotSurfaceInstanceDraft(
     draft.recipientSurface,
-    contactTemplate.recipient_surface_template ?? null,
+    contactTemplate.recipientSurfaceTemplate ?? null,
     existingSurfaces,
   )
 
   return createContact({
-    contact_template_id: contactTemplate.id,
-    donor_surface_id: donorSurface?.id ?? null,
-    recipient_surface_id: recipientSurface?.id ?? null,
+    contactTemplateId: contactTemplate.id,
+    donorSurfaceId: donorSurface?.id ?? null,
+    recipientSurfaceId: recipientSurface?.id ?? null,
     name: draft.name,
-    previous_contact_id: draft.previousContactId,
+    previousContactId: draft.previousContactId,
   })
 }
 
@@ -87,8 +87,8 @@ export async function saveContactInstanceBatch(
   const itemSide = individualSide === 'donor' ? 'recipient' : 'donor'
   const itemSurfaceTemplate =
     (itemSide === 'donor'
-      ? contactTemplate.donor_surface_template
-      : contactTemplate.recipient_surface_template) ?? null
+      ? contactTemplate.donorSurfaceTemplate
+      : contactTemplate.recipientSurfaceTemplate) ?? null
   const itemSurfaceDraft = itemSide === 'donor' ? draft.donorSurface : draft.recipientSurface
 
   const itemSurface = await createRequiredSurfaceInstance(
@@ -99,8 +99,8 @@ export async function saveContactInstanceBatch(
 
   const individualSurfaceTemplate =
     (individualSide === 'donor'
-      ? contactTemplate.donor_surface_template
-      : contactTemplate.recipient_surface_template) ?? null
+      ? contactTemplate.donorSurfaceTemplate
+      : contactTemplate.recipientSurfaceTemplate) ?? null
 
   const contacts: Contact[] = []
   const usedPredecessors = new Set<string>()
@@ -118,11 +118,11 @@ export async function saveContactInstanceBatch(
     if (predecessor) usedPredecessors.add(predecessor.id)
     contacts.push(
       await createContact({
-        contact_template_id: contactTemplate.id,
-        donor_surface_id: donorSurfaceId ?? null,
-        recipient_surface_id: recipientSurfaceId ?? null,
+        contactTemplateId: contactTemplate.id,
+        donorSurfaceId: donorSurfaceId ?? null,
+        recipientSurfaceId: recipientSurfaceId ?? null,
         // Chain each contact onto its predecessor with the same individual.
-        previous_contact_id: predecessor?.id ?? null,
+        previousContactId: predecessor?.id ?? null,
       }),
     )
   }

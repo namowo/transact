@@ -59,9 +59,9 @@ const auth = useAuthStore()
 const studySurfaces = computed<Surface[]>(() => {
   const bySurfaceId = new Map<string, Surface>()
   for (const contact of props.contacts) {
-    if (contact.donor_surface) bySurfaceId.set(contact.donor_surface.id, contact.donor_surface)
-    if (contact.recipient_surface)
-      bySurfaceId.set(contact.recipient_surface.id, contact.recipient_surface)
+    if (contact.donorSurface) bySurfaceId.set(contact.donorSurface.id, contact.donorSurface)
+    if (contact.recipientSurface)
+      bySurfaceId.set(contact.recipientSurface.id, contact.recipientSurface)
   }
   return Array.from(bySurfaceId.values())
 })
@@ -74,7 +74,7 @@ const loadError = ref('')
 
 const samples = computed(() =>
   allSamples.value.filter(
-    (sample) => sample.surface_id != null && studySurfaceIds.value.has(sample.surface_id),
+    (sample) => sample.surfaceId != null && studySurfaceIds.value.has(sample.surfaceId),
   ),
 )
 
@@ -102,12 +102,12 @@ const orderedSamples = computed(() =>
       ...sample,
       // Plain text fields so the columns can sort and filter on them.
       scenarioNames: sampleScenarioNames(sample).join(', '),
-      contactLabel: contactLabelFor(sample.contact_id),
+      contactLabel: contactLabelFor(sample.contactId),
       surfaceLabel: surfaceLabel(sample.surface),
-      sampleSetLabel: sample.sample_set_id
-        ? sampleSetLabel(sampleSets.value.find((set) => set.id === sample.sample_set_id))
+      sampleSetLabel: sample.sampleSetId
+        ? sampleSetLabel(sampleSets.value.find((set) => set.id === sample.sampleSetId))
         : null,
-      samplingMethodLabel: samplingMethodLabel(sample.sampling_method),
+      samplingMethodLabel: samplingMethodLabel(sample.samplingMethod),
     })),
     multiSortMeta.value,
   ),
@@ -121,7 +121,7 @@ async function load() {
   loadError.value = ''
   try {
     const [sampleResults, sampleSetResults] = await Promise.all([
-      sampleApi.list({ study_id: props.studyId }),
+      sampleApi.list({ studyId: props.studyId }),
       sampleSetApi.list(),
     ])
     allSamples.value = sampleResults
@@ -145,20 +145,20 @@ const view = useTableView(orderedSamples, {
     'name',
     'scenarioNames',
     'samplingMethodLabel',
-    'extraction_method.extraction_protocol',
-    'elution_volume',
+    'extractionMethod.extractionProtocol',
+    'elutionVolume',
     'area',
   ],
   filters: {
     scenario: { field: 'scenarioNames' },
-    extraction: { field: 'extraction_method.extraction_protocol' },
-    elution_volume: { field: 'elution_volume' },
+    extraction: { field: 'extractionMethod.extractionProtocol' },
+    elutionVolume: { field: 'elutionVolume' },
     area: { field: 'area' },
   },
   sorting,
 })
 
-const EXTRACTION = 'extraction_method.extraction_protocol'
+const EXTRACTION = 'extractionMethod.extractionProtocol'
 
 const columns = computed<TableColumn<SampleRow>[]>(() => [
   {
@@ -189,12 +189,12 @@ const columns = computed<TableColumn<SampleRow>[]>(() => [
   },
   {
     id: EXTRACTION,
-    accessorFn: (row) => row.extraction_method?.extraction_protocol,
+    accessorFn: (row) => row.extractionMethod?.extractionProtocol,
     header: sortHeader('Extraction method', { multi: true }),
   },
   {
-    id: 'elution_volume',
-    accessorKey: 'elution_volume',
+    id: 'elutionVolume',
+    accessorKey: 'elutionVolume',
     header: sortHeader('Elution volume', { multi: true }),
   },
   { id: 'area', accessorKey: 'area', header: sortHeader('Area', { multi: true }) },
@@ -228,27 +228,27 @@ onMounted(async () => {
 function emptyForm(): SampleInput {
   return {
     name: null,
-    study_id: props.studyId,
-    sample_set_id: null,
-    surface_id: null,
-    sampling_method_id: null,
-    extraction_method_id: null,
-    elution_volume: null,
+    studyId: props.studyId,
+    sampleSetId: null,
+    surfaceId: null,
+    samplingMethodId: null,
+    extractionMethodId: null,
+    elutionVolume: null,
     area: null,
-    experience_level_of_sampler_id: null,
+    experienceLevelOfSamplerId: null,
   }
 }
 
 const schema = yup.object({
   name: yup.string().nullable().defined(),
-  study_id: yup.string().nullable().defined(),
-  sample_set_id: yup.string().nullable().defined(),
-  surface_id: yup.string().nullable().defined(),
-  sampling_method_id: yup.string().nullable().defined(),
-  extraction_method_id: yup.string().nullable().defined(),
-  elution_volume: yup.number().nullable().min(0, 'Elution volume must be zero or greater.'),
+  studyId: yup.string().nullable().defined(),
+  sampleSetId: yup.string().nullable().defined(),
+  surfaceId: yup.string().nullable().defined(),
+  samplingMethodId: yup.string().nullable().defined(),
+  extractionMethodId: yup.string().nullable().defined(),
+  elutionVolume: yup.number().nullable().min(0, 'Elution volume must be zero or greater.'),
   area: yup.number().nullable().min(0, 'Area must be zero or greater.'),
-  experience_level_of_sampler_id: yup.string().nullable().defined(),
+  experienceLevelOfSamplerId: yup.string().nullable().defined(),
 })
 
 const { defineField, errors, handleSubmit, resetForm } = useForm<SampleInput>({
@@ -257,11 +257,11 @@ const { defineField, errors, handleSubmit, resetForm } = useForm<SampleInput>({
 })
 
 const [name] = defineField('name')
-const [surfaceId] = defineField('surface_id')
-const [sampleSetId] = defineField('sample_set_id')
-const [samplingMethodId] = defineField('sampling_method_id')
-const [extractionMethodId] = defineField('extraction_method_id')
-const [elutionVolume] = defineField('elution_volume')
+const [surfaceId] = defineField('surfaceId')
+const [sampleSetId] = defineField('sampleSetId')
+const [samplingMethodId] = defineField('samplingMethodId')
+const [extractionMethodId] = defineField('extractionMethodId')
+const [elutionVolume] = defineField('elutionVolume')
 const [area] = defineField('area')
 
 // Create mode: the selected contact sides ("<contact id>|<side>"), one sample each.
@@ -271,7 +271,7 @@ function contactLabelFor(contactId: string | null | undefined): string {
   const index = props.contacts.findIndex((contact) => contact.id === contactId)
   if (index === -1) return '—'
   const contact = props.contacts[index]!
-  const template = props.contactTemplates.find((t) => t.id === contact.contact_template_id)
+  const template = props.contactTemplates.find((t) => t.id === contact.contactTemplateId)
   const base = contact.name || `Contact ${index + 1}`
   return template ? `${base} (${templateName(template)})` : base
 }
@@ -309,7 +309,7 @@ function applyNameTemplate(template: string, index: number): string {
 const normalizeName = (value: string | null | undefined) => (value ?? '').trim().toLowerCase()
 
 const studySampleNames = computed(() =>
-  allSamples.value.filter((sample) => sample.study_id === props.studyId),
+  allSamples.value.filter((sample) => sample.studyId === props.studyId),
 )
 
 function nameTaken(name: string | null | undefined, ignoreId: string | null = null): boolean {
@@ -377,14 +377,14 @@ function openEditDialog(row: Sample) {
   resetForm({
     values: {
       name: row.name ?? null,
-      study_id: row.study_id ?? props.studyId,
-      sample_set_id: row.sample_set_id ?? null,
-      surface_id: row.surface_id ?? null,
-      sampling_method_id: row.sampling_method_id ?? null,
-      extraction_method_id: row.extraction_method_id ?? null,
-      elution_volume: row.elution_volume ?? null,
+      studyId: row.studyId ?? props.studyId,
+      sampleSetId: row.sampleSetId ?? null,
+      surfaceId: row.surfaceId ?? null,
+      samplingMethodId: row.samplingMethodId ?? null,
+      extractionMethodId: row.extractionMethodId ?? null,
+      elutionVolume: row.elutionVolume ?? null,
       area: row.area ?? null,
-      experience_level_of_sampler_id: row.experience_level_of_sampler_id ?? null,
+      experienceLevelOfSamplerId: row.experienceLevelOfSamplerId ?? null,
     },
   })
   surfaceIds.value = []
@@ -476,7 +476,7 @@ function goToDetailsStep(formValues: SampleInput) {
   const existing = new Map(detailRows.value.map((row) => [row.key, row]))
   const rows: DetailRow[] = []
   surfaceIds.value.forEach((key) => {
-    const [contactId, side] = key.split('|') as [string, 'donor_surface' | 'recipient_surface']
+    const [contactId, side] = key.split('|') as [string, 'donorSurface' | 'recipientSurface']
     const surface = props.contacts.find((contact) => contact.id === contactId)?.[side]
     if (!surface) return
     rows.push(
@@ -506,10 +506,10 @@ async function createSamples() {
       detailRows.value.map(({ contactId, surfaceId, name, elutionVolume, area }) =>
         sampleApi.create({
           ...sharedValues.value!,
-          contact_id: contactId,
-          surface_id: surfaceId,
+          contactId,
+          surfaceId,
           name: name?.trim() || null,
-          elution_volume: numberOrNull(elutionVolume),
+          elutionVolume: numberOrNull(elutionVolume),
           area: numberOrNull(area),
         }),
       ),
@@ -585,24 +585,24 @@ function confirmCsvDownload() {
 // Scenarios of the contact the sample belongs to (via its template); samples
 // without a contact fall back to the scenarios of their surface.
 function sampleScenarioNames(sample: Sample): string[] {
-  const contact = props.contacts.find((c) => c.id === sample.contact_id)
+  const contact = props.contacts.find((c) => c.id === sample.contactId)
   if (contact) {
     return props.scenarios
-      .filter((s) => s.contact_templates.some((t) => t.id === contact.contact_template_id))
+      .filter((s) => s.contactTemplates.some((t) => t.id === contact.contactTemplateId))
       .map((s) => s.name)
   }
-  return props.surfaceScenarios[sample.surface_id ?? ''] ?? []
+  return props.surfaceScenarios[sample.surfaceId ?? ''] ?? []
 }
 
 function downloadCsv() {
   const rows = orderedSamples.value.map((sample) => [
     sample.id,
     sampleScenarioNames(sample).join('; '),
-    contactLabelFor(sample.contact_id),
+    contactLabelFor(sample.contactId),
     surfaceLabel(sample.surface),
     sample.sampleSetLabel ?? '—',
     sample.name,
-    sample.elution_volume,
+    sample.elutionVolume,
     sample.area,
   ])
   const date = new Date().toISOString().slice(0, 10)
@@ -654,7 +654,7 @@ async function importCsv() {
     const changes: {
       sample: Sample
       name: string | null
-      elution_volume: number | null
+      elutionVolume: number | null
       area: number | null
     }[] = []
     const problems: string[] = []
@@ -675,7 +675,7 @@ async function importCsv() {
       const name = nameCol === -1 ? (sample.name ?? null) : (cells[nameCol] ?? '').trim() || null
       const volume =
         volumeCol === -1
-          ? (sample.elution_volume ?? null)
+          ? (sample.elutionVolume ?? null)
           : parseNumber(cells[volumeCol] ?? '', decimal)
       const area =
         areaCol === -1 ? (sample.area ?? null) : parseNumber(cells[areaCol] ?? '', decimal)
@@ -700,10 +700,10 @@ async function importCsv() {
       }
       if (
         name !== (sample.name ?? null) ||
-        volume !== (sample.elution_volume ?? null) ||
+        volume !== (sample.elutionVolume ?? null) ||
         area !== (sample.area ?? null)
       ) {
-        changes.push({ sample, name, elution_volume: volume, area })
+        changes.push({ sample, name, elutionVolume: volume, area })
       }
     })
 
@@ -736,17 +736,17 @@ async function importCsv() {
     }
 
     const updated = await Promise.all(
-      changes.map(({ sample, name, elution_volume, area }) =>
+      changes.map(({ sample, name, elutionVolume, area }) =>
         sampleApi.update(sample.id, {
           name,
-          study_id: sample.study_id ?? null,
-          sample_set_id: sample.sample_set_id ?? null,
-          contact_id: sample.contact_id ?? null,
-          surface_id: sample.surface_id ?? null,
-          sampling_method_id: sample.sampling_method_id ?? null,
-          extraction_method_id: sample.extraction_method_id ?? null,
-          experience_level_of_sampler_id: sample.experience_level_of_sampler_id ?? null,
-          elution_volume,
+          studyId: sample.studyId ?? null,
+          sampleSetId: sample.sampleSetId ?? null,
+          contactId: sample.contactId ?? null,
+          surfaceId: sample.surfaceId ?? null,
+          samplingMethodId: sample.samplingMethodId ?? null,
+          extractionMethodId: sample.extractionMethodId ?? null,
+          experienceLevelOfSamplerId: sample.experienceLevelOfSamplerId ?? null,
+          elutionVolume,
           area,
         }),
       ),
@@ -779,7 +779,7 @@ const savingSampleIds = ref<Set<string>>(new Set())
 
 async function saveSampleField(
   row: Sample,
-  patch: Partial<Pick<SampleInput, 'name' | 'elution_volume' | 'area'>>,
+  patch: Partial<Pick<SampleInput, 'name' | 'elutionVolume' | 'area'>>,
 ) {
   const next = { ...row, ...patch }
   if (patch.name !== undefined && nameTaken(patch.name, row.id)) {
@@ -787,24 +787,20 @@ async function saveSampleField(
     return
   }
   loadError.value = ''
-  if (
-    next.name === row.name &&
-    next.elution_volume === row.elution_volume &&
-    next.area === row.area
-  )
+  if (next.name === row.name && next.elutionVolume === row.elutionVolume && next.area === row.area)
     return
   savingSampleIds.value = new Set(savingSampleIds.value).add(row.id)
   try {
     const updated = await sampleApi.update(row.id, {
       name: next.name ?? null,
-      study_id: row.study_id ?? null,
-      sample_set_id: row.sample_set_id ?? null,
-      contact_id: row.contact_id ?? null,
-      surface_id: row.surface_id ?? null,
-      sampling_method_id: row.sampling_method_id ?? null,
-      extraction_method_id: row.extraction_method_id ?? null,
-      experience_level_of_sampler_id: row.experience_level_of_sampler_id ?? null,
-      elution_volume: next.elution_volume ?? null,
+      studyId: row.studyId ?? null,
+      sampleSetId: row.sampleSetId ?? null,
+      contactId: row.contactId ?? null,
+      surfaceId: row.surfaceId ?? null,
+      samplingMethodId: row.samplingMethodId ?? null,
+      extractionMethodId: row.extractionMethodId ?? null,
+      experienceLevelOfSamplerId: row.experienceLevelOfSamplerId ?? null,
+      elutionVolume: next.elutionVolume ?? null,
       area: next.area ?? null,
     })
     allSamples.value = allSamples.value.map((item) => (item.id === updated.id ? updated : item))
@@ -837,7 +833,7 @@ async function createSampleSet(name: string) {
 // Pre-fills the sample set field with the user's own laboratory name so
 // it's never left pointing at someone else's set by accident, while still
 // letting them pick or create a different one.
-const defaultSampleSetName = computed(() => auth.user?.laboratory?.laboratory_name ?? null)
+const defaultSampleSetName = computed(() => auth.user?.laboratory?.laboratoryName ?? null)
 
 async function ensureDefaultSampleSet(): Promise<string | null> {
   const name = defaultSampleSetName.value
@@ -953,7 +949,7 @@ function onSampleSetCreated(created: { id: string; name?: string | null }) {
             </UFormField>
             <UFormField label="Elution volume">
               <UInput
-                v-model="view.filters.elution_volume"
+                v-model="view.filters.elutionVolume"
                 placeholder="Search by elution volume"
                 class="w-full"
               />
@@ -1008,25 +1004,25 @@ function onSampleSetCreated(created: { id: string; name?: string | null }) {
             ><ScenarioBadges :names="sampleScenarioNames(row.original)"
           /></template>
           <template #[`${EXTRACTION}-cell`]="{ row }">{{
-            extractionMethodLabel(row.original.extraction_method)
+            extractionMethodLabel(row.original.extractionMethod)
           }}</template>
-          <template #elution_volume-cell="{ row: { original: data } }">
+          <template #elutionVolume-cell="{ row: { original: data } }">
             <UInputNumber
               :min="0"
               :step="0.1"
               :step-snapping="false"
               :format-options="{ maximumFractionDigits: 6 }"
               v-if="editMode"
-              :model-value="data.elution_volume ?? undefined"
+              :model-value="data.elutionVolume ?? undefined"
               orientation="vertical"
               class="w-full min-w-32"
               @update:model-value="
                 (value: number | null) =>
-                  saveSampleField(data, { elution_volume: numberOrNull(value) })
+                  saveSampleField(data, { elutionVolume: numberOrNull(value) })
               "
             />
             <template v-else>{{
-              data.elution_volume != null ? auth.formatNumber(data.elution_volume) : '—'
+              data.elutionVolume != null ? auth.formatNumber(data.elutionVolume) : '—'
             }}</template>
           </template>
           <template #area-cell="{ row: { original: data } }">
@@ -1105,7 +1101,7 @@ function onSampleSetCreated(created: { id: string; name?: string | null }) {
               label="Surface"
               :options="studySurfaces"
               :option-label="surfaceLabel"
-              :error="errors.surface_id"
+              :error="errors.surfaceId"
             />
             <UFormField
               label="Internal name"
@@ -1198,7 +1194,7 @@ function onSampleSetCreated(created: { id: string; name?: string | null }) {
             </UFormField>
           </template>
           <template v-else>
-            <UFormField label="Elution volume" :error="errors.elution_volume">
+            <UFormField label="Elution volume" :error="errors.elutionVolume">
               <UFieldGroup>
                 <UInputNumber
                   :min="0"

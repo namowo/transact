@@ -52,7 +52,7 @@ const saveNewOption = handleSubmit(async (values) => {
   try {
     const created = await skinDiseaseCategoryApi.create({
       name: values.name.trim(),
-      influence_on_shedding_propensity: values.influence,
+      influenceOnSheddingPropensity: values.influence,
       literature: values.literature.trim() || null,
     })
     options.value = [...options.value, created]

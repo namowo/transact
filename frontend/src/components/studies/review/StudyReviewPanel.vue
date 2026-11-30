@@ -155,7 +155,7 @@ const groups = computed(() => {
 })
 
 function emptyDraft(): CommentDraft {
-  return { section: 'general', target_id: null, target_label: null, field_label: null, body: '' }
+  return { section: 'general', targetId: null, targetLabel: null, fieldLabel: null, body: '' }
 }
 const composing = ref(false)
 const draft = ref<CommentDraft>(emptyDraft())
@@ -175,7 +175,7 @@ const tabItems = computed<TabsItem[]>(() => [
   { label: 'Changes', value: 'changes', icon: 'i-lucide-git-compare' },
 ])
 
-function commentOn(target: { section: string; target_id: string; target_label: string; field_label: string | null }) {
+function commentOn(target: { section: string; targetId: string; targetLabel: string; fieldLabel: string | null }) {
   draft.value = { ...emptyDraft(), ...target }
   composing.value = true
   tab.value = 'comments'
@@ -205,7 +205,7 @@ function commentOn(target: { section: string; target_id: string; target_label: s
         </div>
 
         <UAlert
-          v-if="review.status === 'draft' && review.can_respond"
+          v-if="review.status === 'draft' && review.canRespond"
           color="neutral"
           variant="subtle"
           icon="i-lucide-send"
@@ -214,7 +214,7 @@ function commentOn(target: { section: string; target_id: string; target_label: s
           :actions="[{ label: 'Submit for quality check', icon: 'i-lucide-send', loading: acting === 'submit', onClick: submit }]"
         />
         <UAlert
-          v-else-if="review.status === 'changes_requested' && review.can_respond"
+          v-else-if="review.status === 'changes_requested' && review.canRespond"
           color="warning"
           variant="subtle"
           icon="i-lucide-message-square-warning"
@@ -223,7 +223,7 @@ function commentOn(target: { section: string; target_id: string; target_label: s
           :actions="[{ label: 'Resubmit', icon: 'i-lucide-send', loading: acting === 'submit', onClick: submit }]"
         />
         <UAlert
-          v-else-if="review.status === 'in_review' && review.can_respond && !review.can_review"
+          v-else-if="review.status === 'in_review' && review.canRespond && !review.canReview"
           color="info"
           variant="subtle"
           icon="i-lucide-search-check"
@@ -231,7 +231,7 @@ function commentOn(target: { section: string; target_id: string; target_label: s
           description="A quality checker is reviewing the study. You can still reply to comments."
         />
         <UAlert
-          v-else-if="review.status === 'changes_requested' && review.can_review"
+          v-else-if="review.status === 'changes_requested' && review.canReview"
           color="warning"
           variant="subtle"
           icon="i-lucide-hourglass"
@@ -247,7 +247,7 @@ function commentOn(target: { section: string; target_id: string; target_label: s
           description="The study is published."
         />
 
-        <div v-if="review.status === 'in_review' && review.can_review" class="flex flex-wrap gap-2">
+        <div v-if="review.status === 'in_review' && review.canReview" class="flex flex-wrap gap-2">
           <UButton
             label="Request changes"
             icon="i-lucide-undo-2"
@@ -292,7 +292,7 @@ function commentOn(target: { section: string; target_id: string; target_label: s
           />
           <div v-else class="flex flex-wrap items-center gap-2">
             <UButton
-              v-if="review.can_review"
+              v-if="review.canReview"
               label="New comment"
               icon="i-lucide-message-square-plus"
               size="sm"
@@ -304,7 +304,7 @@ function commentOn(target: { section: string; target_id: string; target_label: s
 
           <p v-if="!review.comments.length" class="text-sm text-muted py-6 text-center">
             No comments yet.
-            <template v-if="review.can_review">Add comments for anything the laboratory should change.</template>
+            <template v-if="review.canReview">Add comments for anything the laboratory should change.</template>
           </p>
           <p v-else-if="!groups.length" class="text-sm text-muted py-6 text-center">No comments match the filter.</p>
 
@@ -315,8 +315,8 @@ function commentOn(target: { section: string; target_id: string; target_label: s
               :key="comment.id"
               :study-id="studyId"
               :comment="comment"
-              :can-review="review.can_review"
-              :can-respond="review.can_respond"
+              :can-review="review.canReview"
+              :can-respond="review.canRespond"
               @changed="onCommentChanged"
             />
           </section>
@@ -326,7 +326,7 @@ function commentOn(target: { section: string; target_id: string; target_label: s
           v-else
           :study-id="studyId"
           :rounds="review.rounds"
-          :can-comment="review.can_review"
+          :can-comment="review.canReview"
           @comment="commentOn"
         />
       </template>

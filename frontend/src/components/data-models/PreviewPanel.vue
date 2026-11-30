@@ -52,9 +52,9 @@ const dataPages = usePagination(data)
 const summary = computed(() => {
   const preview = props.preview
   if (!preview) return null
-  const rows = preview.total_rows.toLocaleString()
-  const studies = preview.study_count
-  return `${rows} ${preview.total_rows === 1 ? 'row' : 'rows'} from ${studies} ${studies === 1 ? 'study' : 'studies'}`
+  const rows = preview.totalRows.toLocaleString()
+  const studies = preview.studyCount
+  return `${rows} ${preview.totalRows === 1 ? 'row' : 'rows'} from ${studies} ${studies === 1 ? 'study' : 'studies'}`
 })
 
 function refresh() {
@@ -84,7 +84,7 @@ function show() {
       />
       <span v-if="summary" class="text-sm font-medium">{{ summary }}</span>
       <span
-        v-if="preview && open && preview.total_rows > preview.rows.length"
+        v-if="preview && open && preview.totalRows > preview.rows.length"
         class="text-sm text-muted"
       >
         · first {{ preview.rows.length }} shown
@@ -123,7 +123,7 @@ function show() {
         :description="error"
       />
       <UEmpty
-        v-else-if="preview && !preview.total_rows"
+        v-else-if="preview && !preview.totalRows"
         icon="i-lucide-table"
         title="No rows match"
         description="Try removing filters or including more studies. Only published, quality-checked studies - and your laboratory's own, when signed in - are available."

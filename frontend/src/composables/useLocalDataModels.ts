@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { keysToCamel } from '@/api/caseConversion'
 import type { DataModel, DataModelSave } from '@/api/types'
 
 // Guests have no account to save data models to, so theirs are kept in
@@ -8,7 +9,10 @@ export const LOCAL_ID_PREFIX = 'local-'
 
 function read(): DataModel[] {
   try {
-    const parsed = JSON.parse(localStorage.getItem(LOCAL_DATA_MODELS_KEY) ?? '[]')
+    // Models saved before the switch to camelCase have snake_case keys.
+    const parsed = keysToCamel<DataModel[]>(
+      JSON.parse(localStorage.getItem(LOCAL_DATA_MODELS_KEY) ?? '[]'),
+    )
     return Array.isArray(parsed)
       ? parsed.filter((m) => typeof m?.id === 'string' && m?.definition)
       : []
@@ -52,10 +56,10 @@ export function useLocalDataModels() {
       name: payload.name,
       description: payload.description ?? null,
       definition: payload.definition,
-      is_public: false,
+      isPublic: false,
       source: 'local',
-      created_at: now,
-      updated_at: now,
+      createdAt: now,
+      updatedAt: now,
     }
     models.value = [...models.value, model]
     persist()
@@ -68,9 +72,9 @@ export function useLocalDataModels() {
     const updated: DataModel = {
       ...existing,
       ...payload,
-      is_public: false,
+      isPublic: false,
       source: 'local',
-      updated_at: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     }
     models.value = models.value.map((m) => (m.id === id ? updated : m))
     persist()

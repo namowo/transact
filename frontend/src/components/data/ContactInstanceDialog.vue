@@ -61,7 +61,7 @@ const chosenScenario = computed(
 )
 
 function scenarioTemplateIds(scenario: Scenario): Set<string> {
-  return new Set(scenario.contact_templates.map((template) => template.id))
+  return new Set(scenario.contactTemplates.map((template) => template.id))
 }
 
 const scenarioItems = computed(() =>
@@ -90,7 +90,7 @@ const scopedTemplates = computed<ContactTemplate[]>(() => {
 const scopedContacts = computed<Contact[]>(() => {
   const ids = new Set(scopedTemplates.value.map((template) => template.id))
   return (props.contacts ?? []).filter(
-    (contact) => contact.contact_template_id != null && ids.has(contact.contact_template_id),
+    (contact) => contact.contactTemplateId != null && ids.has(contact.contactTemplateId),
   )
 })
 
@@ -109,8 +109,8 @@ function continueWithScenario() {
 // other is an item slot. If both sides are individuals, each pairing has to
 // be picked by hand; if both are items, there's nothing to batch over.
 function individualSideOf(template: ContactTemplate): 'donor' | 'recipient' | null {
-  const donorIsIndividual = !template.donor_surface_template?.item_id
-  const recipientIsIndividual = !template.recipient_surface_template?.item_id
+  const donorIsIndividual = !template.donorSurfaceTemplate?.itemId
+  const recipientIsIndividual = !template.recipientSurfaceTemplate?.itemId
   if (donorIsIndividual && !recipientIsIndividual) return 'donor'
   if (recipientIsIndividual && !donorIsIndividual) return 'recipient'
   return null
@@ -130,9 +130,9 @@ const filteredTemplates = computed(() => {
   return scopedTemplates.value.filter((template) => {
     const haystack = [
       templateName(template),
-      surfaceLabel(template.donor_surface_template),
-      surfaceLabel(template.recipient_surface_template),
-      template.activity_category?.name ?? '',
+      surfaceLabel(template.donorSurfaceTemplate),
+      surfaceLabel(template.recipientSurfaceTemplate),
+      template.activityCategory?.name ?? '',
     ]
       .join(' ')
       .toLowerCase()
@@ -166,8 +166,8 @@ const itemSide = computed<'donor' | 'recipient' | null>(() =>
 const itemSurfaceTemplate = computed(() => {
   if (!selectedTemplate.value || !itemSide.value) return null
   return itemSide.value === 'donor'
-    ? (selectedTemplate.value.donor_surface_template ?? null)
-    : (selectedTemplate.value.recipient_surface_template ?? null)
+    ? (selectedTemplate.value.donorSurfaceTemplate ?? null)
+    : (selectedTemplate.value.recipientSurfaceTemplate ?? null)
 })
 
 const itemSurfaceDraft = computed({
@@ -183,8 +183,8 @@ const itemSurfaceDraft = computed({
 const allExistingSurfaces = computed<Surface[]>(() => {
   const byId = new Map<string, Surface>()
   for (const contact of scopedContacts.value) {
-    if (contact.donor_surface) byId.set(contact.donor_surface.id, contact.donor_surface)
-    if (contact.recipient_surface) byId.set(contact.recipient_surface.id, contact.recipient_surface)
+    if (contact.donorSurface) byId.set(contact.donorSurface.id, contact.donorSurface)
+    if (contact.recipientSurface) byId.set(contact.recipientSurface.id, contact.recipientSurface)
   }
   return [...byId.values()]
 })
@@ -192,30 +192,30 @@ const allExistingSurfaces = computed<Surface[]>(() => {
 // Surfaces offered for reuse on a given slot - only those of the same kind
 // (item vs individual) as the slot's template, since a surface's shape is
 // fixed by the template it instantiated.
-function existingSurfacesFor(template: { item_id?: string | null } | null | undefined): Surface[] {
+function existingSurfacesFor(template: { itemId?: string | null } | null | undefined): Surface[] {
   if (!template) return []
-  const wantsItem = !!template.item_id
-  return allExistingSurfaces.value.filter((s) => !!s.surface_template?.item_id === wantsItem)
+  const wantsItem = !!template.itemId
+  return allExistingSurfaces.value.filter((s) => !!s.surfaceTemplate?.itemId === wantsItem)
 }
 
 const donorExistingSurfaces = computed(() =>
-  existingSurfacesFor(selectedTemplate.value?.donor_surface_template),
+  existingSurfacesFor(selectedTemplate.value?.donorSurfaceTemplate),
 )
 const recipientExistingSurfaces = computed(() =>
-  existingSurfacesFor(selectedTemplate.value?.recipient_surface_template),
+  existingSurfacesFor(selectedTemplate.value?.recipientSurfaceTemplate),
 )
 // Actual contacts of the template this one follows, offered as predecessor.
 const predecessorContacts = computed<Contact[]>(() => {
-  const previousId = selectedTemplate.value?.previous_contact_template_id
+  const previousId = selectedTemplate.value?.previousContactTemplateId
   if (!previousId) return []
-  const followed = new Set(scopedContacts.value.map((c) => c.previous_contact_id))
+  const followed = new Set(scopedContacts.value.map((c) => c.previousContactId))
   return scopedContacts.value.filter(
-    (c) => c.contact_template_id === previousId && !followed.has(c.id),
+    (c) => c.contactTemplateId === previousId && !followed.has(c.id),
   )
 })
 
 const predecessorTemplate = computed(() => {
-  const previousId = selectedTemplate.value?.previous_contact_template_id
+  const previousId = selectedTemplate.value?.previousContactTemplateId
   return props.contactTemplates.find((t) => t.id === previousId) ?? null
 })
 
@@ -347,25 +347,25 @@ async function save() {
               <template #donor-cell="{ row: { original: data } }">
                 <span class="flex items-center gap-1.5">
                   <UIcon
-                    v-if="surfaceIcon(data.donor_surface_template)"
-                    :name="surfaceIcon(data.donor_surface_template)!"
+                    v-if="surfaceIcon(data.donorSurfaceTemplate)"
+                    :name="surfaceIcon(data.donorSurfaceTemplate)!"
                     class="shrink-0"
                   />
-                  {{ surfaceDetail(data.donor_surface_template) }}
+                  {{ surfaceDetail(data.donorSurfaceTemplate) }}
                 </span>
               </template>
               <template #recipient-cell="{ row: { original: data } }">
                 <span class="flex items-center gap-1.5">
                   <UIcon
-                    v-if="surfaceIcon(data.recipient_surface_template)"
-                    :name="surfaceIcon(data.recipient_surface_template)!"
+                    v-if="surfaceIcon(data.recipientSurfaceTemplate)"
+                    :name="surfaceIcon(data.recipientSurfaceTemplate)!"
                     class="shrink-0"
                   />
-                  {{ surfaceDetail(data.recipient_surface_template) }}
+                  {{ surfaceDetail(data.recipientSurfaceTemplate) }}
                 </span>
               </template>
               <template #activity-cell="{ row }">{{
-                row.original.activity_category?.name ?? '—'
+                row.original.activityCategory?.name ?? '—'
               }}</template>
               <template #go-cell>
                 <UIcon name="i-lucide-chevron-right" class="text-dimmed group-hover:text-default" />
@@ -412,7 +412,7 @@ async function save() {
             v-model="draft.donorSurface"
             :study-id="props.studyId"
             label="Donor"
-            :template="selectedTemplate.donor_surface_template ?? null"
+            :template="selectedTemplate.donorSurfaceTemplate ?? null"
             :existing-surfaces="donorExistingSurfaces"
             :scenario-id="chosenScenarioId"
           />
@@ -420,7 +420,7 @@ async function save() {
             v-model="draft.recipientSurface"
             :study-id="props.studyId"
             label="Recipient"
-            :template="selectedTemplate.recipient_surface_template ?? null"
+            :template="selectedTemplate.recipientSurfaceTemplate ?? null"
             :existing-surfaces="recipientExistingSurfaces"
             :scenario-id="chosenScenarioId"
           />

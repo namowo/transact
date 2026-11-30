@@ -4,7 +4,7 @@ import { ref, watch } from 'vue'
 export interface SaveDetails {
   name: string
   description: string | null
-  is_public: boolean
+  isPublic: boolean
 }
 
 const props = defineProps<{
@@ -26,7 +26,7 @@ watch(open, (value) => {
   if (!value) return
   name.value = props.initial.name
   description.value = props.initial.description ?? ''
-  isPublic.value = props.initial.is_public
+  isPublic.value = props.initial.isPublic
 })
 
 function submit() {
@@ -34,7 +34,7 @@ function submit() {
   emit('save', {
     name: name.value.trim(),
     description: description.value.trim() || null,
-    is_public: props.canPublish && isPublic.value,
+    isPublic: props.canPublish && isPublic.value,
   })
 }
 </script>

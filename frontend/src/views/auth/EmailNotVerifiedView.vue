@@ -36,7 +36,7 @@ async function onCheckAgain() {
   resendMessage.value = ''
   try {
     await auth.fetchCurrentUser()
-    if (auth.user?.is_verified) {
+    if (auth.user?.isVerified) {
       router.push({ name: 'dashboard' })
     } else {
       resendMessage.value = 'Your email address is not confirmed yet.'

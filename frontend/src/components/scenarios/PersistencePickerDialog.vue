@@ -61,12 +61,12 @@ function previewedPersistence(): Persistence | null {
 }
 
 const visibleScenarios = computed(() =>
-  searchRows(props.scenarios, ['scenario_category.name', scenarioLabel], filter.value),
+  searchRows(props.scenarios, ['scenarioCategory.name', scenarioLabel], filter.value),
 )
 const visiblePersistencies = computed(() =>
   searchRows(
     browsedScenarioPersistencies.value,
-    ['name', 'geographic_location_category.name', persistenceLabel],
+    ['name', 'geographicLocationCategory.name', persistenceLabel],
     filter.value,
   ),
 )

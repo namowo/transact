@@ -44,17 +44,17 @@ export function persistenceDraftFromPersistence(
   if (!persistence) return emptyPersistenceDraft()
   return {
     id: persistence.id,
-    owningStudyId: persistence.owning_study_id ?? null,
+    owningStudyId: persistence.owningStudyId ?? null,
     name: persistence.name ?? null,
-    intervalOfPersistence: persistence.interval_of_persistence ?? null,
+    intervalOfPersistence: persistence.intervalOfPersistence ?? null,
     temperature: persistence.temperature ?? null,
     humidity: persistence.humidity ?? null,
-    uvIrradiation: persistence.uv_irradiation ?? null,
+    uvIrradiation: persistence.uvIrradiation ?? null,
     indoors: !!persistence.indoors,
-    changeOverTime: !!persistence.change_over_time,
-    durationOfDisturbance: persistence.duration_of_disturbance ?? null,
-    descriptionOfDisturbance: persistence.description_of_disturbance ?? null,
-    geographicLocationCategoryId: persistence.geographic_location_category_id ?? null,
+    changeOverTime: !!persistence.changeOverTime,
+    durationOfDisturbance: persistence.durationOfDisturbance ?? null,
+    descriptionOfDisturbance: persistence.descriptionOfDisturbance ?? null,
+    geographicLocationCategoryId: persistence.geographicLocationCategoryId ?? null,
   }
 }
 
@@ -69,15 +69,15 @@ export function isPersistenceEditable(draft: PersistenceDraft, currentStudyId: s
   return draft.owningStudyId === null || draft.owningStudyId === currentStudyId
 }
 
-function authorCitation(authors: { last_name: string }[]): string | null {
+function authorCitation(authors: { lastName: string }[]): string | null {
   if (authors.length === 0) return null
-  if (authors.length === 1) return authors[0]!.last_name
-  if (authors.length === 2) return `${authors[0]!.last_name} & ${authors[1]!.last_name}`
-  return `${authors[0]!.last_name} et al.`
+  if (authors.length === 1) return authors[0]!.lastName
+  if (authors.length === 2) return `${authors[0]!.lastName} & ${authors[1]!.lastName}`
+  return `${authors[0]!.lastName} et al.`
 }
 
 function persistenceSubtitle(persistence: Persistence): string | null {
-  const study = persistence.owning_study
+  const study = persistence.owningStudy
   const citation = study ? authorCitation(study.authors) : null
   const title = study?.title
 
@@ -85,7 +85,7 @@ function persistenceSubtitle(persistence: Persistence): string | null {
   if (studyLabel) return studyLabel
 
   const categoryParts = [
-    persistence.geographic_location_category?.name,
+    persistence.geographicLocationCategory?.name,
   ].filter((part): part is string => !!part)
   return categoryParts.length ? categoryParts.join(' – ') : null
 }
@@ -123,19 +123,19 @@ export async function savePersistenceDraft(
 
   const payload = {
     name: draft.name || null,
-    interval_of_persistence: draft.intervalOfPersistence,
+    intervalOfPersistence: draft.intervalOfPersistence,
     temperature: draft.temperature,
     humidity: draft.humidity,
-    uv_irradiation: draft.uvIrradiation,
+    uvIrradiation: draft.uvIrradiation,
     indoors: draft.indoors,
-    change_over_time: draft.changeOverTime,
-    duration_of_disturbance: draft.durationOfDisturbance,
-    description_of_disturbance: draft.descriptionOfDisturbance || null,
-    geographic_location_category_id: draft.geographicLocationCategoryId,
+    changeOverTime: draft.changeOverTime,
+    durationOfDisturbance: draft.durationOfDisturbance,
+    descriptionOfDisturbance: draft.descriptionOfDisturbance || null,
+    geographicLocationCategoryId: draft.geographicLocationCategoryId,
   }
 
   const persistence = draft.id
     ? await updatePersistence(draft.id, payload)
-    : await createPersistence({ ...payload, owning_study_id: currentStudyId })
+    : await createPersistence({ ...payload, owningStudyId: currentStudyId })
   return persistence.id
 }

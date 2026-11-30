@@ -40,9 +40,7 @@ export function login(email: string, password: string) {
 // Finishes a password login with a code from the authenticator app, or a
 // recovery code.
 export function loginTwoFactor(loginToken: string, code: string) {
-  return apiClient
-    .post<User>('/auth/login/two-factor', { login_token: loginToken, code })
-    .then((r) => r.data)
+  return apiClient.post<User>('/auth/login/two-factor', { loginToken, code }).then((r) => r.data)
 }
 
 export function startTotpSetup() {
@@ -55,7 +53,7 @@ export function enableTotp(code: string) {
 
 export function disableTotp(currentPassword: string, code: string) {
   return apiClient
-    .post('/auth/two-factor/totp/disable', { current_password: currentPassword, code })
+    .post('/auth/two-factor/totp/disable', { currentPassword, code })
     .then(() => undefined)
 }
 
@@ -87,7 +85,7 @@ export function resetPassword(token: string, newPassword: string) {
   return apiClient
     .post<{ message: string }>('/auth/reset-password', {
       token,
-      new_password: newPassword,
+      newPassword,
     })
     .then((r) => r.data)
 }

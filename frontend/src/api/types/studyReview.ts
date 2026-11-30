@@ -3,8 +3,8 @@ export type ReviewCommentStatus = 'open' | 'addressed' | 'resolved'
 
 export interface ReviewUser {
   id: string
-  first_name: string
-  last_name: string
+  firstName: string
+  lastName: string
 }
 
 export interface ReviewSection {
@@ -19,31 +19,31 @@ export interface ReviewRecord {
 
 export interface ReviewRound {
   number: number
-  submitted_at: string
-  submitted_by: ReviewUser | null
+  submittedAt: string
+  submittedBy: ReviewUser | null
   decision: 'changes_requested' | 'passed' | null
-  decided_at: string | null
-  decided_by: ReviewUser | null
+  decidedAt: string | null
+  decidedBy: ReviewUser | null
 }
 
 export interface ReviewReply {
   id: string
   body: string
   author: ReviewUser | null
-  created_at: string
-  edited_at: string | null
+  createdAt: string
+  editedAt: string | null
 }
 
 export interface ReviewComment extends ReviewReply {
-  round_number: number | null
+  roundNumber: number | null
   /** "general" or a section key, see StudyReview.sections. */
   section: string
-  target_id: string | null
-  target_label: string | null
-  field_label: string | null
+  targetId: string | null
+  targetLabel: string | null
+  fieldLabel: string | null
   status: ReviewCommentStatus
-  status_changed_at: string | null
-  status_changed_by: ReviewUser | null
+  statusChangedAt: string | null
+  statusChangedBy: ReviewUser | null
   replies: ReviewReply[]
 }
 
@@ -55,35 +55,35 @@ export interface ReviewProgress {
 }
 
 export interface StudyReview {
-  study_id: string
+  studyId: string
   status: ReviewStatus
   rounds: ReviewRound[]
   comments: ReviewComment[]
   progress: ReviewProgress
   sections: ReviewSection[]
   /** The current user reviews as a quality checker: comments, resolves, decides. */
-  can_review: boolean
+  canReview: boolean
   /** The current user works on the study: replies, marks addressed, submits. */
-  can_respond: boolean
+  canRespond: boolean
 }
 
 export interface ReviewQueueEntry {
-  study_id: string
+  studyId: string
   title: string | null
-  laboratory_name: string | null
+  laboratoryName: string | null
   year: string | null
   status: ReviewStatus
-  round_number: number
-  submitted_at: string | null
+  roundNumber: number
+  submittedAt: string | null
   progress: ReviewProgress
 }
 
 export interface ReviewCommentCreate {
   body: string
   section: string
-  target_id?: string | null
-  target_label?: string | null
-  field_label?: string | null
+  targetId?: string | null
+  targetLabel?: string | null
+  fieldLabel?: string | null
 }
 
 export interface ReviewCommentUpdate {
@@ -115,8 +115,8 @@ export interface ReviewDiffSection {
 }
 
 export interface StudyReviewDiff {
-  from_round: number
+  fromRound: number
   /** null: compared with the study's current data. */
-  to_round: number | null
+  toRound: number | null
   sections: ReviewDiffSection[]
 }

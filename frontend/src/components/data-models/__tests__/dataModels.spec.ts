@@ -17,7 +17,7 @@ const definition: DataModelDefinition = {
   joins: ['contact', 'scenario'],
   columns: ['study.title', 'result.dna_concentration'],
   filters: [{ field: 'scenario.category', op: 'in', value: ['Handling', 'Wearing'] }],
-  study_ids: null,
+  studyIds: null,
   sort: [],
 }
 
@@ -54,7 +54,7 @@ describe('share links', () => {
         joins: null,
         columns: ['study.title'],
         filters: [],
-        study_ids: null,
+        studyIds: null,
         sort: [],
       },
     })
@@ -80,10 +80,10 @@ describe('definition helpers', () => {
         ...definition.filters,
         { field: 'result.dna_concentration', op: 'gt', value: null },
       ],
-      study_ids: [],
+      studyIds: [],
     })
     expect(request.filters).toEqual(definition.filters)
-    expect(request.study_ids).toBeNull()
+    expect(request.studyIds).toBeNull()
   })
 
   it('keeps shared joins, columns and filters when switching datasets', () => {
@@ -107,7 +107,7 @@ const results: CatalogDataset = {
   key: 'results',
   label: 'Results',
   description: '',
-  default_sort: [],
+  defaultSort: [],
   tables: [
     { key: 'result', label: 'Result', description: '', requires: [], required: true },
     { key: 'study', label: 'Study', description: '', requires: [], required: true },
@@ -136,7 +136,7 @@ const contacts: CatalogDataset = {
   key: 'contacts',
   label: 'Contacts',
   description: '',
-  default_sort: [],
+  defaultSort: [],
   tables: [
     { key: 'contact', label: 'Contact', description: '', requires: [], required: true },
     { key: 'study', label: 'Study', description: '', requires: [], required: true },
@@ -151,7 +151,7 @@ describe('joins', () => {
     joins: [],
     columns: ['study.title'],
     filters: [],
-    study_ids: null,
+    studyIds: null,
     sort: [],
   }
 
@@ -214,10 +214,10 @@ describe('browser-saved data models', () => {
     expect(created.source).toBe('local')
     expect(JSON.parse(localStorage.getItem(LOCAL_DATA_MODELS_KEY)!)).toHaveLength(1)
 
-    local.update(created.id, { name: 'Renamed', is_public: true })
+    local.update(created.id, { name: 'Renamed', isPublic: true })
     expect(local.get(created.id)?.name).toBe('Renamed')
     // Browser-saved models can't be public.
-    expect(local.get(created.id)?.is_public).toBe(false)
+    expect(local.get(created.id)?.isPublic).toBe(false)
 
     local.remove(created.id)
     expect(local.models.value).toEqual([])

@@ -16,50 +16,50 @@ import type {
 export interface Sample {
   id: string
   name?: string | null
-  study_id?: string | null
-  sample_set_id?: string | null
-  sample_set?: SampleSet | null
-  contact_id?: string | null
-  surface_id?: string | null
+  studyId?: string | null
+  sampleSetId?: string | null
+  sampleSet?: SampleSet | null
+  contactId?: string | null
+  surfaceId?: string | null
   surface?: Surface | null
-  sampling_method_id?: string | null
-  sampling_method?: SamplingMethod | null
-  extraction_method_id?: string | null
-  extraction_method?: ExtractionMethod | null
-  elution_volume?: number | null
+  samplingMethodId?: string | null
+  samplingMethod?: SamplingMethod | null
+  extractionMethodId?: string | null
+  extractionMethod?: ExtractionMethod | null
+  elutionVolume?: number | null
   area?: number | null
-  experience_level_of_sampler_id?: string | null
-  experience_level_of_sampler?: NamedCategory | null
+  experienceLevelOfSamplerId?: string | null
+  experienceLevelOfSampler?: NamedCategory | null
 }
 
 export interface SampleInput {
   name: string | null
-  study_id: string | null
-  sample_set_id: string | null
-  contact_id?: string | null
-  surface_id: string | null
-  sampling_method_id: string | null
-  extraction_method_id: string | null
-  elution_volume: number | null
+  studyId: string | null
+  sampleSetId: string | null
+  contactId?: string | null
+  surfaceId: string | null
+  samplingMethodId: string | null
+  extractionMethodId: string | null
+  elutionVolume: number | null
   area: number | null
-  experience_level_of_sampler_id: string | null
+  experienceLevelOfSamplerId: string | null
 }
 
 // One contributor (a known Individual, or an unknown person like "UP1") to
 // a PCR run's mixture, each with their own proportion. How many of these
-// exist is driven by the PCR run's no_of_contributors.
+// exist is driven by the PCR run's noOfContributors.
 export interface PCRContributor {
   id: string
-  individual_id?: string | null
+  individualId?: string | null
   individual?: Individual | null
-  unknown_label?: string | null
-  mixture_proportion?: number | null
+  unknownLabel?: string | null
+  mixtureProportion?: number | null
 }
 
 export interface PCRContributorInput {
-  individual_id: string | null
-  unknown_label: string | null
-  mixture_proportion: number | null
+  individualId: string | null
+  unknownLabel: string | null
+  mixtureProportion: number | null
 }
 
 // One genotyping result run off a Result's quantified extract. A Result
@@ -67,59 +67,59 @@ export interface PCRContributorInput {
 // Result.pcrs rather than flattened onto Result itself.
 export interface PCR {
   id: string
-  pcr_method_id?: string | null
-  pcr_method?: PCRMethod | null
-  sample_input_volume_in_pcr?: number | null
-  dna_input_amount_in_pcr?: number | null
-  post_pcr_treatment_method_id?: string | null
-  post_pcr_treatment_method?: PostPCRTreatmentMethod | null
-  ce_method_id?: string | null
-  ce_method?: CEMethod | null
-  epg_analysis_method_id?: string | null
-  epg_analysis_method?: EPGAnalysisMethod | null
-  epg_interpretation_method_id?: string | null
-  epg_interpretation_method?: EPGInterpretationMethod | null
-  no_of_contributors?: number | null
-  average_rfu?: number | null
-  total_no_of_alleles?: number | null
+  pcrMethodId?: string | null
+  pcrMethod?: PCRMethod | null
+  sampleInputVolumeInPcr?: number | null
+  dnaInputAmountInPcr?: number | null
+  postPcrTreatmentMethodId?: string | null
+  postPcrTreatmentMethod?: PostPCRTreatmentMethod | null
+  ceMethodId?: string | null
+  ceMethod?: CEMethod | null
+  epgAnalysisMethodId?: string | null
+  epgAnalysisMethod?: EPGAnalysisMethod | null
+  epgInterpretationMethodId?: string | null
+  epgInterpretationMethod?: EPGInterpretationMethod | null
+  noOfContributors?: number | null
+  averageRfu?: number | null
+  totalNoOfAlleles?: number | null
   contributors: PCRContributor[]
 }
 
 export interface PCRInput {
-  pcr_method_id: string | null
-  sample_input_volume_in_pcr: number | null
-  dna_input_amount_in_pcr: number | null
-  post_pcr_treatment_method_id: string | null
-  ce_method_id: string | null
-  epg_analysis_method_id: string | null
-  epg_interpretation_method_id: string | null
-  no_of_contributors: number | null
-  average_rfu: number | null
-  total_no_of_alleles: number | null
+  pcrMethodId: string | null
+  sampleInputVolumeInPcr: number | null
+  dnaInputAmountInPcr: number | null
+  postPcrTreatmentMethodId: string | null
+  ceMethodId: string | null
+  epgAnalysisMethodId: string | null
+  epgInterpretationMethodId: string | null
+  noOfContributors: number | null
+  averageRfu: number | null
+  totalNoOfAlleles: number | null
   contributors: PCRContributorInput[]
 }
 
 export interface Result {
   id: string
-  sample_id?: string | null
+  sampleId?: string | null
   sample?: Sample | null
-  quantification_method_id?: string | null
-  quantification_method?: QuantificationMethod | null
-  dna_concentration?: number | null
-  // Derived server-side as dna_concentration × sample.elution_volume.
-  dna_quantity?: number | null
-  degradation_index?: number | null
-  inhibition_category_id?: string | null
-  inhibition_category?: NamedCategory | null
+  quantificationMethodId?: string | null
+  quantificationMethod?: QuantificationMethod | null
+  dnaConcentration?: number | null
+  // Derived server-side as dnaConcentration × sample.elutionVolume.
+  dnaQuantity?: number | null
+  degradationIndex?: number | null
+  inhibitionCategoryId?: string | null
+  inhibitionCategory?: NamedCategory | null
   pcrs: PCR[]
 }
 
 export interface ResultInput {
-  sample_id: string | null
-  quantification_method_id: string | null
-  dna_concentration: number | null
-  degradation_index: number | null
-  inhibition_category_id: string | null
+  sampleId: string | null
+  quantificationMethodId: string | null
+  dnaConcentration: number | null
+  degradationIndex: number | null
+  inhibitionCategoryId: string | null
   // Full-replace on save: omit to leave the backend's existing PCRs
   // untouched, or pass the complete list to replace them.
   pcrs?: PCRInput[]

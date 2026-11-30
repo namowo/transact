@@ -27,9 +27,9 @@ const saving = ref(false)
 const error = ref('')
 
 const isEdit = computed(() => !!props.group)
-const isBuiltIn = computed(() => !!props.group?.system_key)
+const isBuiltIn = computed(() => !!props.group?.systemKey)
 const groupLaboratoryId = computed(() =>
-  props.group ? props.group.laboratory_id : (props.laboratoryId ?? null),
+  props.group ? props.group.laboratoryId : (props.laboratoryId ?? null),
 )
 // Laboratory groups may only hold laboratory permissions.
 const available = computed(() =>
@@ -39,7 +39,7 @@ const available = computed(() =>
 )
 // The Administrator group can't give these up (backend enforces it too).
 const locked = computed<Permission[]>(() =>
-  props.group?.system_key === 'administrator' ? ['users.manage', 'groups.manage'] : [],
+  props.group?.systemKey === 'administrator' ? ['users.manage', 'groups.manage'] : [],
 )
 
 // Platform permissions first, then the laboratory ones.
@@ -103,7 +103,7 @@ async function save() {
           name: name.value.trim(),
           description: payload.description,
           permissions: payload.permissions,
-          laboratory_id: groupLaboratoryId.value,
+          laboratoryId: groupLaboratoryId.value,
         })
     emit('saved', saved)
     open.value = false

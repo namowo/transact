@@ -16,7 +16,7 @@ export const commentStatusLabels: Record<ReviewCommentStatus, { label: string; c
 }
 
 export function userName(user: ReviewUser | null | undefined): string {
-  return user ? `${user.first_name} ${user.last_name}`.trim() : 'Deleted user'
+  return user ? `${user.firstName} ${user.lastName}`.trim() : 'Deleted user'
 }
 
 export function formatDateTime(value: string | null | undefined): string {

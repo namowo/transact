@@ -23,7 +23,7 @@ const loading = ref(false)
 
 function formatAuthors(authors: Study['authors']): string {
   return authors
-    .map((author) => [author.title, author.first_name, author.last_name].filter(Boolean).join(' '))
+    .map((author) => [author.title, author.firstName, author.lastName].filter(Boolean).join(' '))
     .join(', ')
 }
 
@@ -40,7 +40,7 @@ onMounted(load)
 
 const scopedStudies = computed(() =>
   props.scope === 'laboratory'
-    ? studies.value.filter((study) => study.laboratory_id === auth.user?.laboratory_id)
+    ? studies.value.filter((study) => study.laboratoryId === auth.user?.laboratoryId)
     : studies.value,
 )
 
@@ -54,11 +54,11 @@ const view = useTableView(scopedStudies, {
   filters: {
     title: { field: 'title' },
     year: { field: 'year' },
-    laboratory: { field: 'laboratory.laboratory_name' },
-    qc: { field: (study) => study.review_status ?? 'draft', mode: 'equals' },
+    laboratory: { field: 'laboratory.laboratoryName' },
+    qc: { field: (study) => study.reviewStatus ?? 'draft', mode: 'equals' },
   },
-  sorting: [{ id: 'created_at', desc: true }],
-  sortAccessors: { laboratory: 'laboratory.laboratory_name' },
+  sorting: [{ id: 'createdAt', desc: true }],
+  sortAccessors: { laboratory: 'laboratory.laboratoryName' },
 })
 
 const columns = computed<TableColumn<Study>[]>(() => [
@@ -72,8 +72,8 @@ const columns = computed<TableColumn<Study>[]>(() => [
     : []),
   { id: 'qc', header: 'QC', meta: { class: { td: 'w-32' } } },
   {
-    id: 'created_at',
-    accessorKey: 'created_at',
+    id: 'createdAt',
+    accessorKey: 'createdAt',
     header: sortHeader('Created'),
     meta: { class: { td: 'w-32' } },
   },
@@ -81,7 +81,7 @@ const columns = computed<TableColumn<Study>[]>(() => [
 ])
 
 function isOwnLab(study: Study) {
-  return study.laboratory_id === auth.user?.laboratory_id
+  return study.laboratoryId === auth.user?.laboratoryId
 }
 
 function canEdit(study: Study) {
@@ -117,7 +117,7 @@ function menuItems(study: Study): ContextMenuItem[] {
       icon: 'i-lucide-network',
       onSelect: () => openStep(study, 'planning'),
     },
-    ...(study.add_data_to_repository
+    ...(study.addDataToRepository
       ? [
           {
             label: editable ? 'Add data' : 'Data',
@@ -260,7 +260,7 @@ function onRowSelect(_event: Event, row: TableRow<Study>) {
 
           <template #laboratory-cell="{ row }">
             <UBadge
-              :label="row.original.laboratory?.laboratory_name ?? 'Unknown laboratory'"
+              :label="row.original.laboratory?.laboratoryName ?? 'Unknown laboratory'"
               :color="isOwnLab(row.original) ? 'success' : 'neutral'"
               size="sm"
             />
@@ -268,17 +268,15 @@ function onRowSelect(_event: Event, row: TableRow<Study>) {
 
           <template #qc-cell="{ row }">
             <UBadge
-              :label="reviewStatusOf(row.original.review_status).label"
-              :color="reviewStatusOf(row.original.review_status).color"
-              :variant="row.original.review_status === 'passed' ? 'solid' : 'subtle'"
+              :label="reviewStatusOf(row.original.reviewStatus).label"
+              :color="reviewStatusOf(row.original.reviewStatus).color"
+              :variant="row.original.reviewStatus === 'passed' ? 'solid' : 'subtle'"
               size="sm"
             />
           </template>
 
-          <template #created_at-cell="{ row }">
-            <span class="text-sm">{{
-              new Date(row.original.created_at).toLocaleDateString()
-            }}</span>
+          <template #createdAt-cell="{ row }">
+            <span class="text-sm">{{ new Date(row.original.createdAt).toLocaleDateString() }}</span>
           </template>
 
           <template #actions-cell="{ row }">

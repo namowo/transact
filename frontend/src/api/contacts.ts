@@ -10,7 +10,7 @@ import type {
 // contact templates, plus any involving the study's individuals.
 export function listContacts(studyId?: string) {
   return apiClient
-    .get<Contact[]>('/contacts', { params: studyId ? { study_id: studyId } : {} })
+    .get<Contact[]>('/contacts', { params: studyId ? { studyId } : {} })
     .then((r) => r.data)
 }
 

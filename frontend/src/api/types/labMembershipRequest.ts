@@ -5,19 +5,19 @@ export type LabMembershipRequestStatus = 'pending' | 'approved' | 'denied'
 
 export interface LabMembershipRequest {
   id: string
-  user_id: string
+  userId: string
   user: User
-  laboratory_id: string
+  laboratoryId: string
   laboratory: Laboratory
   status: LabMembershipRequestStatus
-  reviewed_by_id: string | null
-  reviewed_by: User | null
-  reviewed_at: string | null
-  created_at: string
+  reviewedById: string | null
+  reviewedBy: User | null
+  reviewedAt: string | null
+  createdAt: string
 }
 
 export interface JoinExistingLabPayload {
-  laboratory_id: string
+  laboratoryId: string
 }
 
 export type NewLabRequestPayload = LaboratoryCreate

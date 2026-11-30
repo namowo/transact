@@ -30,9 +30,9 @@ function formatDuration(seconds: number | null | undefined): string | null {
   <div v-if="persistence" class="flex flex-col gap-3 text-sm">
     <span class="font-semibold">{{ persistence.name || `Persistence #${persistence.id}` }}</span>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
-      <div v-if="persistence.interval_of_persistence != null">
+      <div v-if="persistence.intervalOfPersistence != null">
         <span class="font-medium">Interval of persistence:</span>
-        {{ formatDuration(persistence.interval_of_persistence) }}
+        {{ formatDuration(persistence.intervalOfPersistence) }}
       </div>
       <div v-if="persistence.temperature != null">
         <span class="font-medium">Temperature:</span> {{ persistence.temperature }} °C
@@ -40,18 +40,18 @@ function formatDuration(seconds: number | null | undefined): string | null {
       <div v-if="persistence.humidity != null">
         <span class="font-medium">Humidity:</span> {{ formatPercent(persistence.humidity) }}
       </div>
-      <div v-if="persistence.uv_irradiation != null">
-        <span class="font-medium">UV irradiation:</span> {{ persistence.uv_irradiation }} mW/cm²
+      <div v-if="persistence.uvIrradiation != null">
+        <span class="font-medium">UV irradiation:</span> {{ persistence.uvIrradiation }} mW/cm²
       </div>
       <div v-if="persistence.indoors">Indoors</div>
-      <div v-if="persistence.change_over_time">Changes over time</div>
-      <div v-if="persistence.geographic_location_category">
+      <div v-if="persistence.changeOverTime">Changes over time</div>
+      <div v-if="persistence.geographicLocationCategory">
         <span class="font-medium">Geographic location:</span>
-        {{ persistence.geographic_location_category.name }}
+        {{ persistence.geographicLocationCategory.name }}
       </div>
     </div>
-    <p v-if="persistence.description_of_disturbance" class="text-surface-500 dark:text-surface-400">
-      {{ persistence.description_of_disturbance }}
+    <p v-if="persistence.descriptionOfDisturbance" class="text-surface-500 dark:text-surface-400">
+      {{ persistence.descriptionOfDisturbance }}
     </p>
   </div>
 </template>

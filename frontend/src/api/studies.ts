@@ -27,22 +27,22 @@ export function deleteStudy(id: string) {
 }
 
 export interface PlanningSheetImport {
-  individuals_created: number
-  individuals_updated: number
-  items_created: number
-  items_updated: number
-  categories_created: number
-  subcategories_created: number
+  individualsCreated: number
+  individualsUpdated: number
+  itemsCreated: number
+  itemsUpdated: number
+  categoriesCreated: number
+  subcategoriesCreated: number
 }
 
 /** What the user has to decide before a planning sheet is saved. */
 export interface PlanningSheetConfirmation {
   /** Item categories/subcategories the sheet would add to the shared catalog. */
-  new_categories: string[]
-  new_subcategories: { category: string; name: string }[]
+  newCategories: string[]
+  newSubcategories: { category: string; name: string }[]
   /** Rows without a scenario - e.g. filled in before scenarios were planned. */
-  unassigned_individuals: number
-  unassigned_items: number
+  unassignedIndividuals: number
+  unassignedItems: number
 }
 
 export interface PlanningSheetUploadOptions {
@@ -72,10 +72,10 @@ export function uploadPlanningSheet(id: string, file: File, options: PlanningShe
     .post<PlanningSheetImport>(`/studies/${id}/planning-sheet`, file, {
       headers: { 'Content-Type': 'application/octet-stream' },
       params: {
-        create_categories: options.createCategories || undefined,
-        scenario_ids: options.scenarioIds?.length ? options.scenarioIds : undefined,
+        createCategories: options.createCategories || undefined,
+        scenarioIds: options.scenarioIds?.length ? options.scenarioIds : undefined,
       },
-      // scenario_ids=a&scenario_ids=b, as FastAPI expects (not scenario_ids[]=a).
+      // scenario_ids=a&scenario_ids=b, as FastAPI expects (not scenarioIds[]=a).
       paramsSerializer: { indexes: null },
     })
     .then((r) => r.data)
@@ -108,14 +108,14 @@ export interface PlanningChecklistProgress {
 }
 
 export interface PlanningChecklist extends PlanningChecklistProgress {
-  laboratory_id: string | null
+  laboratoryId: string | null
   sections: ChecklistSection[]
   /** True while the laboratory hasn't saved its own checklist. */
-  is_default: boolean
+  isDefault: boolean
   /** Whether the current user (a lab admin of the study's laboratory) may edit it. */
-  can_edit: boolean
+  canEdit: boolean
   /** Whether the current user (a member of the study's laboratory) may tick items off. */
-  can_check: boolean
+  canCheck: boolean
 }
 
 /** The planning checklist of the study's laboratory, or the default one. */
@@ -148,11 +148,11 @@ export function savePlanningChecklistProgress(studyId: string, progress: Plannin
 export function planningSheetConfirmation(err: unknown): PlanningSheetConfirmation | null {
   const response = (err as { response?: { status?: number; data?: { detail?: unknown } } })?.response
   const detail = response?.data?.detail as Partial<PlanningSheetConfirmation> | undefined
-  if (response?.status !== 409 || !detail || !Array.isArray(detail.new_categories)) return null
+  if (response?.status !== 409 || !detail || !Array.isArray(detail.newCategories)) return null
   return {
-    new_categories: detail.new_categories,
-    new_subcategories: detail.new_subcategories ?? [],
-    unassigned_individuals: detail.unassigned_individuals ?? 0,
-    unassigned_items: detail.unassigned_items ?? 0,
+    newCategories: detail.newCategories,
+    newSubcategories: detail.newSubcategories ?? [],
+    unassignedIndividuals: detail.unassignedIndividuals ?? 0,
+    unassignedItems: detail.unassignedItems ?? 0,
   }
 }

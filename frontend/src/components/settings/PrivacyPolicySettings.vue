@@ -145,8 +145,8 @@ function formatDate(value: string | null) {
   return value ? new Date(value).toLocaleString() : '—'
 }
 
-function personName(person: PrivacyPolicyAdmin['published_by']) {
-  return person ? `${person.first_name} ${person.last_name}` : null
+function personName(person: PrivacyPolicyAdmin['publishedBy']) {
+  return person ? `${person.firstName} ${person.lastName}` : null
 }
 </script>
 
@@ -173,9 +173,9 @@ function personName(person: PrivacyPolicyAdmin['published_by']) {
         variant="subtle"
         icon="i-lucide-shield-check"
         :title="`Version ${active.version} is in force`"
-        :description="`Published ${formatDate(active.published_at)}${
-          personName(active.published_by) ? ` by ${personName(active.published_by)}` : ''
-        }. Agreed by ${active.consent_count} ${active.consent_count === 1 ? 'user' : 'users'}.`"
+        :description="`Published ${formatDate(active.publishedAt)}${
+          personName(active.publishedBy) ? ` by ${personName(active.publishedBy)}` : ''
+        }. Agreed by ${active.consentCount} ${active.consentCount === 1 ? 'user' : 'users'}.`"
         :actions="[
           {
             label: 'View',
@@ -269,15 +269,15 @@ function personName(person: PrivacyPolicyAdmin['published_by']) {
           </template>
           <template #published-cell="{ row }">
             <div class="flex flex-col">
-              <span>{{ formatDate(row.original.published_at) }}</span>
-              <span v-if="personName(row.original.published_by)" class="text-xs text-muted">
-                by {{ personName(row.original.published_by) }}
+              <span>{{ formatDate(row.original.publishedAt) }}</span>
+              <span v-if="personName(row.original.publishedBy)" class="text-xs text-muted">
+                by {{ personName(row.original.publishedBy) }}
               </span>
             </div>
           </template>
           <template #consents-cell="{ row }">
-            {{ row.original.consent_count }}
-            {{ row.original.consent_count === 1 ? 'user' : 'users' }}
+            {{ row.original.consentCount }}
+            {{ row.original.consentCount === 1 ? 'user' : 'users' }}
           </template>
           <template #actions-cell="{ row }">
             <div class="flex justify-end">

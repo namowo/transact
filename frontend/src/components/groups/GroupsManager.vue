@@ -25,8 +25,8 @@ const editing = ref<UserGroup | null>(null)
 // Laboratory of a new group; null creates a platform-wide one.
 const newGroupLaboratoryId = ref<string | null>(null)
 
-const platformGroups = computed(() => groups.value.filter((group) => !group.laboratory_id))
-const laboratoryGroups = computed(() => groups.value.filter((group) => !!group.laboratory_id))
+const platformGroups = computed(() => groups.value.filter((group) => !group.laboratoryId))
+const laboratoryGroups = computed(() => groups.value.filter((group) => !!group.laboratoryId))
 // The laboratory's own groups first on its page; platform groups first for admins.
 const orderedGroups = computed(() =>
   props.laboratoryId
@@ -34,7 +34,7 @@ const orderedGroups = computed(() =>
     : [...platformGroups.value, ...laboratoryGroups.value],
 )
 // On a laboratory's page only its own groups can be changed.
-const canEdit = (group: UserGroup) => !props.laboratoryId || !!group.laboratory_id
+const canEdit = (group: UserGroup) => !props.laboratoryId || !!group.laboratoryId
 
 async function load() {
   loading.value = true
@@ -78,7 +78,7 @@ function onSaved(saved: UserGroup) {
 function confirmDelete(group: UserGroup) {
   confirm.require({
     header: 'Delete group',
-    message: `Delete the group "${group.name}"? Its ${group.member_count} member(s) lose the permissions it grants.`,
+    message: `Delete the group "${group.name}"? Its ${group.memberCount} member(s) lose the permissions it grants.`,
     rejectLabel: 'Cancel',
     acceptLabel: 'Delete',
     acceptColor: 'error',

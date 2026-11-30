@@ -155,7 +155,7 @@ function removeItem(section: ChecklistSection, index: number) {
 const missingTitle = computed(() => draft.value.some((section) => !section.title.trim()))
 
 async function save() {
-  const laboratoryId = checklist.value?.laboratory_id
+  const laboratoryId = checklist.value?.laboratoryId
   if (!laboratoryId) return
   if (missingTitle.value) {
     showTitleErrors.value = true
@@ -169,7 +169,7 @@ async function save() {
       ...saved,
       checked: [...checked.value],
       notes: notes.value,
-      can_check: checklist.value!.can_check,
+      canCheck: checklist.value!.canCheck,
     }
     editing.value = false
     toast.add({
@@ -185,7 +185,7 @@ async function save() {
 }
 
 function confirmReset() {
-  const laboratoryId = checklist.value?.laboratory_id
+  const laboratoryId = checklist.value?.laboratoryId
   if (!laboratoryId) return
   confirm.require({
     header: 'Reset to default checklist',
@@ -201,7 +201,7 @@ function confirmReset() {
           ...reset,
           checked: [...checked.value],
           notes: notes.value,
-          can_check: checklist.value!.can_check,
+          canCheck: checklist.value!.canCheck,
         }
         editing.value = false
         toast.add({ color: 'success', title: 'Default checklist restored' })
@@ -403,7 +403,7 @@ function onPrint() {
                 <UCheckbox
                   :model-value="!!item.id && checked.has(item.id)"
                   :label="item.text"
-                  :disabled="!checklist?.can_check"
+                  :disabled="!checklist?.canCheck"
                   class="flex-1"
                   :ui="{
                     label:
@@ -414,7 +414,7 @@ function onPrint() {
                   @update:model-value="setChecked(item.id, $event)"
                 />
                 <UButton
-                  v-if="checklist?.can_check && item.id && !openNotes.has(item.id)"
+                  v-if="checklist?.canCheck && item.id && !openNotes.has(item.id)"
                   icon="i-lucide-message-square-plus"
                   size="xs"
                   color="neutral"
@@ -424,7 +424,7 @@ function onPrint() {
                 />
               </div>
               <UTextarea
-                v-if="checklist?.can_check && item.id && openNotes.has(item.id)"
+                v-if="checklist?.canCheck && item.id && openNotes.has(item.id)"
                 :model-value="notes[item.id] ?? ''"
                 placeholder="Note, e.g. who, when, reference number"
                 :rows="1"
@@ -448,7 +448,7 @@ function onPrint() {
     <template #footer>
       <template v-if="editing">
         <UButton
-          v-if="!checklist?.is_default"
+          v-if="!checklist?.isDefault"
           label="Reset to default"
           icon="i-lucide-rotate-ccw"
           color="error"
@@ -471,7 +471,7 @@ function onPrint() {
       <template v-else>
         <div class="flex items-center gap-2">
           <UButton
-            v-if="checklist?.can_edit"
+            v-if="checklist?.canEdit"
             label="Edit checklist"
             icon="i-lucide-pencil"
             color="neutral"
@@ -481,7 +481,7 @@ function onPrint() {
           />
           <UBadge
             v-if="checklist"
-            :label="checklist.is_default ? 'Default checklist' : 'Laboratory checklist'"
+            :label="checklist.isDefault ? 'Default checklist' : 'Laboratory checklist'"
             color="neutral"
             variant="subtle"
           />

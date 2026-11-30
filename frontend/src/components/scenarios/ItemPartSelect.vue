@@ -30,7 +30,7 @@ async function load() {
 onMounted(load)
 
 const availableParts = computed(() =>
-  allParts.value.filter((part) => part.item_category_id === props.itemCategoryId),
+  allParts.value.filter((part) => part.itemCategoryId === props.itemCategoryId),
 )
 
 const selectedPart = computed(
@@ -54,7 +54,7 @@ watch(
 
 async function createPart(name: string) {
   if (props.itemCategoryId === null) throw new Error('No item category available')
-  const created = await itemPartsCategoryApi.create({ name, item_category_id: props.itemCategoryId })
+  const created = await itemPartsCategoryApi.create({ name, itemCategoryId: props.itemCategoryId })
   allParts.value = [...allParts.value, created]
   return created
 }
@@ -86,7 +86,7 @@ async function saveEdit() {
     const updated = await itemPartsCategoryApi.update(selectedPart.value.id, {
       name: editName.value.trim(),
       description: editDescription.value.trim() || null,
-      item_category_id: selectedPart.value.item_category_id,
+      itemCategoryId: selectedPart.value.itemCategoryId,
     })
     allParts.value = allParts.value.map((part) => (part.id === updated.id ? updated : part))
     showEditDialog.value = false

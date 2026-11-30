@@ -64,7 +64,7 @@ export const useTourStore = defineStore('tour', () => {
   })
 
   function isCompleted(id: TourId) {
-    return !!auth.user?.completed_tours?.includes(id)
+    return !!auth.user?.completedTours?.includes(id)
   }
 
   function findStep(from: number, direction: 1 | -1, predicate: (step: TourStep) => boolean) {
@@ -102,7 +102,7 @@ export const useTourStore = defineStore('tour', () => {
 
   async function markCompleted(id: TourId) {
     if (!auth.user || isCompleted(id)) return
-    auth.user.completed_tours = [...(auth.user.completed_tours ?? []), id]
+    auth.user.completedTours = [...(auth.user.completedTours ?? []), id]
     try {
       auth.user = await completeTour(id)
     } catch {

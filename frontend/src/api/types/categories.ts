@@ -14,13 +14,13 @@ export interface NamedCategoryInput {
 export interface SkinDiseaseCategory {
   id: string
   name?: string | null
-  influence_on_shedding_propensity?: boolean | null
+  influenceOnSheddingPropensity?: boolean | null
   literature?: string | null
 }
 
 export interface SkinDiseaseCategoryInput {
   name?: string | null
-  influence_on_shedding_propensity?: boolean | null
+  influenceOnSheddingPropensity?: boolean | null
   literature?: string | null
 }
 
@@ -31,13 +31,13 @@ export interface ItemSubcategory {
   id: string
   name?: string | null
   description?: string | null
-  item_category_id?: string | null
+  itemCategoryId?: string | null
 }
 
 export interface ItemSubcategoryInput {
   name?: string | null
   description?: string | null
-  item_category_id?: string | null
+  itemCategoryId?: string | null
 }
 
 // Likewise, an item part belongs to exactly one item category - the picker
@@ -47,20 +47,20 @@ export interface ItemPartsCategory {
   id: string
   name?: string | null
   description?: string | null
-  item_category_id?: string | null
+  itemCategoryId?: string | null
 }
 
 export interface ItemPartsCategoryInput {
   name?: string | null
   description?: string | null
-  item_category_id?: string | null
+  itemCategoryId?: string | null
 }
 
 export interface TypeOfSwabCategory {
   id: string
   name?: string | null
   description?: string | null
-  supplier_id?: string | null
+  supplierId?: string | null
   supplier?: Supplier | null
 }
 
@@ -69,14 +69,14 @@ export interface TypeOfSwabCategory {
 export interface Supplier {
   id: string
   name?: string | null
-  catalogue_number_of_supplier?: string | null
-  full_name_as_by_supplier?: string | null
+  catalogueNumberOfSupplier?: string | null
+  fullNameAsBySupplier?: string | null
 }
 
 export interface SupplierInput {
   name?: string | null
-  catalogue_number_of_supplier?: string | null
-  full_name_as_by_supplier?: string | null
+  catalogueNumberOfSupplier?: string | null
+  fullNameAsBySupplier?: string | null
 }
 
 // A literature reference describing how shedding propensity was determined
@@ -85,22 +85,22 @@ export interface SupplierInput {
 export interface DeterminationOfSheddingPropensityCategoryAuthor {
   id?: string
   title?: string | null
-  first_name: string
-  last_name: string
+  firstName: string
+  lastName: string
 }
 
 // A restriction prior to sampling or a shedder test, each with an optional
 // duration in seconds.
 export interface DeterminationOfSheddingPropensityCategoryRestriction {
-  restriction_prior_to_sampling_id: string
+  restrictionPriorToSamplingId: string
   duration?: number | null
-  restriction_prior_to_sampling?: NamedCategory | null
+  restrictionPriorToSampling?: NamedCategory | null
 }
 
 export interface DeterminationOfSheddingPropensityCategoryShedderTest {
-  shedder_test_id: string
+  shedderTestId: string
   duration?: number | null
-  shedder_test?: NamedCategory | null
+  shedderTest?: NamedCategory | null
 }
 
 export interface DeterminationOfSheddingPropensityCategory {
@@ -109,27 +109,27 @@ export interface DeterminationOfSheddingPropensityCategory {
   doi?: string | null
   authors?: DeterminationOfSheddingPropensityCategoryAuthor[]
   restrictions?: DeterminationOfSheddingPropensityCategoryRestriction[]
-  monitored_transfer_factors?: NamedCategory[]
-  number_of_participants?: number | null
+  monitoredTransferFactors?: NamedCategory[]
+  numberOfParticipants?: number | null
   replicates?: number | null
-  shedder_tests?: DeterminationOfSheddingPropensityCategoryShedderTest[]
-  classification_criteria_id?: string | null
-  classification_criteria?: NamedCategory | null
-  classification_scheme_id?: string | null
-  classification_scheme?: NamedCategory | null
-  classification_outcome?: string | null
+  shedderTests?: DeterminationOfSheddingPropensityCategoryShedderTest[]
+  classificationCriteriaId?: string | null
+  classificationCriteria?: NamedCategory | null
+  classificationSchemeId?: string | null
+  classificationScheme?: NamedCategory | null
+  classificationOutcome?: string | null
 }
 
 export interface DeterminationOfSheddingPropensityCategoryInput {
   title?: string | null
   doi?: string | null
   authors?: Omit<DeterminationOfSheddingPropensityCategoryAuthor, 'id'>[]
-  restrictions?: { restriction_prior_to_sampling_id: string; duration?: number | null }[]
-  monitored_transfer_factor_ids?: string[]
-  number_of_participants?: number | null
+  restrictions?: { restrictionPriorToSamplingId: string; duration?: number | null }[]
+  monitoredTransferFactorIds?: string[]
+  numberOfParticipants?: number | null
   replicates?: number | null
-  shedder_tests?: { shedder_test_id: string; duration?: number | null }[]
-  classification_criteria_id?: string | null
-  classification_scheme_id?: string | null
-  classification_outcome?: string | null
+  shedderTests?: { shedderTestId: string; duration?: number | null }[]
+  classificationCriteriaId?: string | null
+  classificationSchemeId?: string | null
+  classificationOutcome?: string | null
 }

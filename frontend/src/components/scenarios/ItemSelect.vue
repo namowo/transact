@@ -44,14 +44,14 @@ const selectedItem = computed(
 watch(
   selectedItem,
   (item) => {
-    itemCategoryId.value = item?.item_category_id ?? null
+    itemCategoryId.value = item?.itemCategoryId ?? null
   },
   { immediate: true },
 )
 
 function describeItem(item: Item): string {
   return (
-    [item.item_category?.name, item.item_subcategory?.name].filter(Boolean).join(' — ') ||
+    [item.itemCategory?.name, item.itemSubcategory?.name].filter(Boolean).join(' — ') ||
     'Uncategorized'
   )
 }
@@ -63,13 +63,13 @@ function describeItem(item: Item): string {
 const pickerVisible = ref(false)
 
 const view = useTableView(items, {
-  searchFields: ['item_category.name', 'item_subcategory.name', 'description'],
+  searchFields: ['itemCategory.name', 'itemSubcategory.name', 'description'],
   filters: {
-    category: { field: 'item_category.name' },
-    subcategory: { field: 'item_subcategory.name' },
+    category: { field: 'itemCategory.name' },
+    subcategory: { field: 'itemSubcategory.name' },
     description: { field: 'description' },
   },
-  sortAccessors: { category: 'item_category.name', subcategory: 'item_subcategory.name' },
+  sortAccessors: { category: 'itemCategory.name', subcategory: 'itemSubcategory.name' },
 })
 
 const columns: TableColumn<Item>[] = [
@@ -91,8 +91,8 @@ interface FormState {
 
 function emptyForm(item: Item | null): FormState {
   return {
-    itemCategoryId: item?.item_category_id ?? null,
-    itemSubcategoryId: item?.item_subcategory_id ?? null,
+    itemCategoryId: item?.itemCategoryId ?? null,
+    itemSubcategoryId: item?.itemSubcategoryId ?? null,
     description: item?.description ?? '',
   }
 }
@@ -142,8 +142,8 @@ const saveItem = handleSubmit(async (values) => {
   saveError.value = ''
   try {
     const payload = {
-      item_category_id: values.itemCategoryId,
-      item_subcategory_id: values.itemSubcategoryId,
+      itemCategoryId: values.itemCategoryId,
+      itemSubcategoryId: values.itemSubcategoryId,
       description: values.description.trim(),
     }
     if (dialogMode.value === 'edit' && selectedItem.value) {
@@ -253,10 +253,10 @@ const saveItem = handleSubmit(async (values) => {
             :on-select="pickItem"
           >
             <template #category-cell="{ row }">{{
-              row.original.item_category?.name ?? 'Uncategorized'
+              row.original.itemCategory?.name ?? 'Uncategorized'
             }}</template>
             <template #subcategory-cell="{ row }">{{
-              row.original.item_subcategory?.name ?? '—'
+              row.original.itemSubcategory?.name ?? '—'
             }}</template>
             <template #description-cell="{ row }">{{ row.original.description }}</template>
           </UTable>

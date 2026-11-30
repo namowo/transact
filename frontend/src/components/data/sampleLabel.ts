@@ -2,15 +2,13 @@ import type { ExtractionMethod, Sample, SampleSet, SamplingMethod, Surface } fro
 
 export function surfaceLabel(surface?: Surface | null): string {
   if (!surface) return '—'
-  const template = surface.surface_template
-  const subject = surface.individual
-    ? 'Individual'
-    : (template?.item?.item_category?.name ?? 'Item')
+  const template = surface.surfaceTemplate
+  const subject = surface.individual ? 'Individual' : (template?.item?.itemCategory?.name ?? 'Item')
   const part =
-    surface.location_of_body_category?.name ??
-    template?.location_of_body_category?.name ??
-    surface.item_parts_category?.name ??
-    template?.item_parts_category?.name ??
+    surface.locationOfBodyCategory?.name ??
+    template?.locationOfBodyCategory?.name ??
+    surface.itemPartsCategory?.name ??
+    template?.itemPartsCategory?.name ??
     null
   return [subject, part].filter(Boolean).join(' — ') || `Surface #${surface.id}`
 }
@@ -22,19 +20,19 @@ export function sampleSetLabel(sampleSet?: SampleSet | null): string {
 
 export function extractionMethodLabel(method?: ExtractionMethod | null): string {
   if (!method) return '—'
-  return method.extraction_protocol || `#${method.id}`
+  return method.extractionProtocol || `#${method.id}`
 }
 
 // A sampling method is a composite of (at most) one populated sub-method, so
 // naming the sub-method that's actually set reads far better than the bare
 // id ever could.
 const samplingSubMethods: Array<{ key: keyof SamplingMethod; label: string }> = [
-  { key: 'swab_method', label: 'Swab' },
-  { key: 'tape_method', label: 'Tape' },
-  { key: 'vacuum_method', label: 'Vacuum' },
-  { key: 'cutting_method', label: 'Cutting' },
-  { key: 'scraping_method', label: 'Scraping' },
-  { key: 'picking_method', label: 'Picking' },
+  { key: 'swabMethod', label: 'Swab' },
+  { key: 'tapeMethod', label: 'Tape' },
+  { key: 'vacuumMethod', label: 'Vacuum' },
+  { key: 'cuttingMethod', label: 'Cutting' },
+  { key: 'scrapingMethod', label: 'Scraping' },
+  { key: 'pickingMethod', label: 'Picking' },
 ]
 
 export function samplingMethodLabel(method?: SamplingMethod | null): string {

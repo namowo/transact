@@ -8,7 +8,7 @@ import SamplingMethodFormModal from './SamplingMethodFormModal.vue'
 import TablePagination from '@/components/ui/TablePagination.vue'
 
 const auth = useAuthStore()
-const laboratoryId = computed(() => auth.user?.laboratory_id ?? null)
+const laboratoryId = computed(() => auth.user?.laboratoryId ?? null)
 
 const items = ref<SamplingMethod[]>([])
 const loading = ref(false)
@@ -20,12 +20,12 @@ const subMethodBadges: Array<{
   label: string
   color: 'primary' | 'secondary' | 'success' | 'warning' | 'error' | 'info' | 'neutral'
 }> = [
-  { key: 'swab_method', configKey: 'swab', label: 'Swab', color: 'primary' },
-  { key: 'tape_method', configKey: 'tape', label: 'Tape', color: 'secondary' },
-  { key: 'vacuum_method', configKey: 'vacuum', label: 'Vacuum', color: 'success' },
-  { key: 'cutting_method', configKey: 'cutting', label: 'Cutting', color: 'warning' },
-  { key: 'scraping_method', configKey: 'scraping', label: 'Scraping', color: 'info' },
-  { key: 'picking_method', configKey: 'picking', label: 'Picking', color: 'error' },
+  { key: 'swabMethod', configKey: 'swab', label: 'Swab', color: 'primary' },
+  { key: 'tapeMethod', configKey: 'tape', label: 'Tape', color: 'secondary' },
+  { key: 'vacuumMethod', configKey: 'vacuum', label: 'Vacuum', color: 'success' },
+  { key: 'cuttingMethod', configKey: 'cutting', label: 'Cutting', color: 'warning' },
+  { key: 'scrapingMethod', configKey: 'scraping', label: 'Scraping', color: 'info' },
+  { key: 'pickingMethod', configKey: 'picking', label: 'Picking', color: 'error' },
 ]
 
 type SamplingMethodEntry = {
@@ -104,7 +104,7 @@ async function load() {
   loadError.value = ''
   try {
     const all = await samplingMethodApi.list()
-    items.value = all.filter((item) => item.laboratory_id === laboratoryId.value)
+    items.value = all.filter((item) => item.laboratoryId === laboratoryId.value)
   } catch {
     loadError.value = 'Could not load sampling methods. Please try again.'
   } finally {

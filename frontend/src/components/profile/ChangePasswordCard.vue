@@ -58,8 +58,8 @@ const onPasswordSubmit = handlePasswordSubmit(async (values) => {
   passwordErrorMessage.value = ''
   try {
     await auth.changeMyPassword({
-      current_password: values.currentPassword,
-      new_password: values.newPassword,
+      currentPassword: values.currentPassword,
+      newPassword: values.newPassword,
     })
     modalOpen.value = false
     toast.add({ title: 'Password updated.', color: 'success' })

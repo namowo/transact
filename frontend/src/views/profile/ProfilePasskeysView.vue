@@ -47,7 +47,7 @@ async function onAddPasskey() {
 }
 
 async function onDeletePasskey(credential: WebAuthnCredential) {
-  const label = credential.device_name || 'this passkey'
+  const label = credential.deviceName || 'this passkey'
   if (!confirm(`Remove ${label}? You will no longer be able to use it to log in.`)) return
 
   credentialsError.value = ''
@@ -100,12 +100,12 @@ onMounted(loadCredentials)
             >
               <div class="flex flex-col">
                 <span class="text-sm font-medium text-surface-900 dark:text-surface-0">
-                  {{ credential.device_name || 'Unnamed passkey' }}
+                  {{ credential.deviceName || 'Unnamed passkey' }}
                 </span>
                 <span class="text-xs text-surface-500 dark:text-surface-400">
-                  Added {{ new Date(credential.created_at).toLocaleDateString() }}
-                  <template v-if="credential.last_used_at">
-                    · Last used {{ new Date(credential.last_used_at).toLocaleDateString() }}
+                  Added {{ new Date(credential.createdAt).toLocaleDateString() }}
+                  <template v-if="credential.lastUsedAt">
+                    · Last used {{ new Date(credential.lastUsedAt).toLocaleDateString() }}
                   </template>
                 </span>
               </div>

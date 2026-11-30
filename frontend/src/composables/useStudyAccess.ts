@@ -1,10 +1,10 @@
 import { computed, inject, provide, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import type { Study, User } from '@/api/types'
 
-type StudyOwner = Pick<Study, 'laboratory_id' | 'laboratory'>
+type StudyOwner = Pick<Study, 'laboratoryId' | 'laboratory'>
 
 function isMember(study: StudyOwner, user: User) {
-  return !!user.laboratory_id && study.laboratory_id === user.laboratory_id
+  return !!user.laboratoryId && study.laboratoryId === user.laboratoryId
 }
 
 // Admins with "Edit data of all laboratories" may work on a laboratory's
@@ -12,7 +12,7 @@ function isMember(study: StudyOwner, user: User) {
 function actsForLaboratory(study: StudyOwner, user: User) {
   return (
     !!user.permissions?.includes('laboratories.edit_all_data') &&
-    study.laboratory?.allow_admin_data_entry !== false
+    study.laboratory?.allowAdminDataEntry !== false
   )
 }
 

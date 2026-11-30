@@ -13,8 +13,8 @@ const router = useRouter()
 const errorMessage = ref('')
 
 const schema = yup.object({
-  first_name: yup.string().trim().required('First name is required.'),
-  last_name: yup.string().trim().required('Last name is required.'),
+  firstName: yup.string().trim().required('First name is required.'),
+  lastName: yup.string().trim().required('Last name is required.'),
   email: yup
     .string()
     .trim()
@@ -31,11 +31,11 @@ const schema = yup.object({
 
 const { defineField, errors, handleSubmit, isSubmitting } = useForm({
   validationSchema: schema,
-  initialValues: { first_name: '', last_name: '', email: '', password: '' },
+  initialValues: { firstName: '', lastName: '', email: '', password: '' },
 })
 
-const [firstName, firstNameAttrs] = defineField('first_name')
-const [lastName, lastNameAttrs] = defineField('last_name')
+const [firstName, firstNameAttrs] = defineField('firstName')
+const [lastName, lastNameAttrs] = defineField('lastName')
 const [email, emailAttrs] = defineField('email')
 const [password] = defineField('password')
 
@@ -45,8 +45,8 @@ const onSubmit = handleSubmit(async (values) => {
     await auth.completeSetup({
       email: values.email.trim(),
       password: values.password,
-      first_name: values.first_name.trim(),
-      last_name: values.last_name.trim(),
+      firstName: values.firstName.trim(),
+      lastName: values.lastName.trim(),
     })
     router.push({ name: 'dashboard' })
   } catch (err) {
@@ -71,15 +71,15 @@ const onSubmit = handleSubmit(async (values) => {
           id="first-name"
           v-model="firstName"
           v-bind="firstNameAttrs"
-          :color="errors.first_name ? 'error' : undefined"
+          :color="errors.firstName ? 'error' : undefined"
           autofocus
           class="w-full"
         />
         <UAlert
-          v-if="errors.first_name"
+          v-if="errors.firstName"
           color="error"
           variant="subtle"
-          :description="errors.first_name"
+          :description="errors.firstName"
         />
       </div>
       <div class="flex flex-col gap-2 flex-1">
@@ -88,14 +88,14 @@ const onSubmit = handleSubmit(async (values) => {
           id="last-name"
           v-model="lastName"
           v-bind="lastNameAttrs"
-          :color="errors.last_name ? 'error' : undefined"
+          :color="errors.lastName ? 'error' : undefined"
           class="w-full"
         />
         <UAlert
-          v-if="errors.last_name"
+          v-if="errors.lastName"
           color="error"
           variant="subtle"
-          :description="errors.last_name"
+          :description="errors.lastName"
         />
       </div>
     </div>

@@ -32,7 +32,7 @@ onMounted(async () => {
 })
 
 function isOn(type: NotificationTypeKey, channel: NotificationChannel) {
-  return auth.user?.notification_settings[type]?.[channel] ?? false
+  return auth.user?.notificationSettings[type]?.[channel] ?? false
 }
 
 const anyBrowserOn = computed(() =>
@@ -52,7 +52,7 @@ async function toggle(type: NotificationTypeKey, channel: NotificationChannel, v
 
   saving.value = `${type}.${channel}`
   try {
-    await auth.updateProfile({ notification_settings: { [type]: { [channel]: value } } })
+    await auth.updateProfile({ notificationSettings: { [type]: { [channel]: value } } })
   } catch (err) {
     errorMessage.value = getErrorMessage(err, 'Could not save your notification settings.')
   } finally {

@@ -23,9 +23,9 @@ onMounted(load)
 
 function updateSitePrint(field: 'mode' | 'text' | 'url', value: string) {
   if (!settings.value) return
-  if (field === 'mode') settings.value.site_print_mode = value as LegalPageMode
-  if (field === 'text') settings.value.site_print_text = value
-  if (field === 'url') settings.value.site_print_url = value
+  if (field === 'mode') settings.value.sitePrintMode = value as LegalPageMode
+  if (field === 'text') settings.value.sitePrintText = value
+  if (field === 'url') settings.value.sitePrintUrl = value
 }
 
 async function saveSitePrint() {
@@ -35,9 +35,9 @@ async function saveSitePrint() {
   sitePrint.success = false
   try {
     settings.value = await siteSettingsApi.update({
-      site_print_mode: settings.value.site_print_mode,
-      site_print_text: settings.value.site_print_text,
-      site_print_url: settings.value.site_print_url,
+      sitePrintMode: settings.value.sitePrintMode,
+      sitePrintText: settings.value.sitePrintText,
+      sitePrintUrl: settings.value.sitePrintUrl,
     })
     sitePrint.success = true
   } catch {
@@ -66,9 +66,9 @@ async function saveSitePrint() {
     <div v-if="settings" class="flex flex-col gap-3">
       <LegalPageEditor
         title="Site Print"
-        :mode="settings.site_print_mode"
-        :text="settings.site_print_text"
-        :url="settings.site_print_url"
+        :mode="settings.sitePrintMode"
+        :text="settings.sitePrintText"
+        :url="settings.sitePrintUrl"
         :saving="sitePrint.saving"
         @update:mode="(v) => updateSitePrint('mode', v)"
         @update:text="(v) => updateSitePrint('text', v)"

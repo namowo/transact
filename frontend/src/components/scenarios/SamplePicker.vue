@@ -36,8 +36,8 @@ const rows = computed<SampleRow[]>(() =>
   props.samples.map((sample) => ({
     sample,
     surfaceLabel: surfaceLabel(sample.surface),
-    sampleSetLabel: sampleSetLabel(sample.sample_set),
-    extractionMethodLabel: extractionMethodLabel(sample.extraction_method),
+    sampleSetLabel: sampleSetLabel(sample.sampleSet),
+    extractionMethodLabel: extractionMethodLabel(sample.extractionMethod),
   })),
 )
 
@@ -53,7 +53,7 @@ const columns: TableColumn<SampleRow>[] = [
     accessorKey: 'extractionMethodLabel',
     header: sortHeader('Extraction method'),
   },
-  { id: 'elution_volume', accessorKey: 'elution_volume', header: 'Elution volume' },
+  { id: 'elutionVolume', accessorKey: 'elutionVolume', header: 'Elution volume' },
   { id: 'area', accessorKey: 'area', header: 'Area' },
 ]
 
@@ -111,10 +111,10 @@ function selectSample(sample: Sample) {
           :ui="{ tr: 'cursor-pointer' }"
           :on-select="(_e: Event, row: TableRow<SampleRow>) => selectSample(row.original.sample)"
         >
-          <template #elution_volume-cell="{ row }">
+          <template #elutionVolume-cell="{ row }">
             {{
-              row.original.sample.elution_volume != null
-                ? `${row.original.sample.elution_volume} µL`
+              row.original.sample.elutionVolume != null
+                ? `${row.original.sample.elutionVolume} µL`
                 : '—'
             }}
           </template>

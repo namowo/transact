@@ -75,7 +75,7 @@ const visible = defineModel<boolean>('visible', { required: true })
 const emit = defineEmits<{ saved: [] }>()
 
 const auth = useAuthStore()
-const laboratoryId = computed(() => auth.user?.laboratory_id ?? null)
+const laboratoryId = computed(() => auth.user?.laboratoryId ?? null)
 
 const config = computed(() => getLabMethodConfig(props.methodKey))
 const editingId = computed(() => (props.editingRow ? String(props.editingRow.id) : null))
@@ -214,7 +214,7 @@ const submitForm = handleSubmit(async (formValues) => {
         .map(({ _rowId, ...row }: Record<string, unknown>) => row)
     }
     const payload = config.value.laboratoryScoped
-      ? { ...cleaned, laboratory_id: laboratoryId.value }
+      ? { ...cleaned, laboratoryId: laboratoryId.value }
       : cleaned
     if (editingId.value === null) {
       await config.value.api.create(payload)

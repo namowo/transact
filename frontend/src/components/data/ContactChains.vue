@@ -24,19 +24,19 @@ const emit = defineEmits<{ change: [ops: LinkOp[]]; undo: [] }>()
 
 const chains = computed(() => buildContactChains(props.contacts))
 
-// Planned chains: templates linked through previous_contact_template_id,
+// Planned chains: templates linked through previousContactTemplateId,
 // shown as ordered sequences (A, B, C) so the intended order is visible even
 // before any actual contact has been recorded.
 const plannedChains = computed(() => {
   const byId = new Map(props.contactTemplates.map((t) => [t.id, t]))
   const successorOf = new Map<string, ContactTemplate>()
   for (const template of props.contactTemplates) {
-    if (template.previous_contact_template_id && byId.has(template.previous_contact_template_id)) {
-      successorOf.set(template.previous_contact_template_id, template)
+    if (template.previousContactTemplateId && byId.has(template.previousContactTemplateId)) {
+      successorOf.set(template.previousContactTemplateId, template)
     }
   }
   return props.contactTemplates
-    .filter((t) => !(t.previous_contact_template_id && byId.has(t.previous_contact_template_id)))
+    .filter((t) => !(t.previousContactTemplateId && byId.has(t.previousContactTemplateId)))
     .map((root) => {
       const sequence = [root]
       for (let next = successorOf.get(root.id); next && !sequence.includes(next); next = successorOf.get(next.id)) {
@@ -52,11 +52,11 @@ const plannedChains = computed(() => {
 const contactsByTemplate = computed(() => {
   const map = new Map<string, Contact[]>()
   for (const contact of props.contacts) {
-    if (!contact.contact_template_id) continue
-    if (contact.previous_contact_id || followedIds.value.has(contact.id)) continue
-    const list = map.get(contact.contact_template_id) ?? []
+    if (!contact.contactTemplateId) continue
+    if (contact.previousContactId || followedIds.value.has(contact.id)) continue
+    const list = map.get(contact.contactTemplateId) ?? []
     list.push(contact)
-    map.set(contact.contact_template_id, list)
+    map.set(contact.contactTemplateId, list)
   }
   return map
 })
@@ -73,7 +73,7 @@ const highlighted = ref<string | null>(null)
 // null when their templates are not directly consecutive in either order.
 // Each contact can be followed by only one other contact.
 const followedIds = computed(
-  () => new Set(props.contacts.map((c) => c.previous_contact_id).filter((id): id is string => !!id)),
+  () => new Set(props.contacts.map((c) => c.previousContactId).filter((id): id is string => !!id)),
 )
 
 function linkFor(source: Contact | null, target: Contact): { contactId: string; previousId: string } | null {
@@ -84,11 +84,11 @@ function linkFor(source: Contact | null, target: Contact): { contactId: string; 
 
 function rawLinkFor(source: Contact | null, target: Contact): { contactId: string; previousId: string } | null {
   if (!source || source.id === target.id) return null
-  const templateOf = (c: Contact) => props.contactTemplates.find((t) => t.id === c.contact_template_id)
-  if (templateOf(source)?.previous_contact_template_id === target.contact_template_id) {
+  const templateOf = (c: Contact) => props.contactTemplates.find((t) => t.id === c.contactTemplateId)
+  if (templateOf(source)?.previousContactTemplateId === target.contactTemplateId) {
     return { contactId: source.id, previousId: target.id }
   }
-  if (templateOf(target)?.previous_contact_template_id === source.contact_template_id) {
+  if (templateOf(target)?.previousContactTemplateId === source.contactTemplateId) {
     return { contactId: target.id, previousId: source.id }
   }
   return null
@@ -99,13 +99,13 @@ function rawLinkFor(source: Contact | null, target: Contact): { contactId: strin
 // before and the one to the contact after), and the target is unlinked.
 function replaceFor(source: Contact | null, target: Contact): LinkOp[] | null {
   if (!source || source.id === target.id) return null
-  if (source.contact_template_id !== target.contact_template_id) return null
+  if (source.contactTemplateId !== target.contactTemplateId) return null
   if (followedIds.value.has(source.id)) return null
-  const follower = props.contacts.find((c) => c.previous_contact_id === target.id)
-  if (!target.previous_contact_id && !follower) return null
+  const follower = props.contacts.find((c) => c.previousContactId === target.id)
+  if (!target.previousContactId && !follower) return null
   const ops: LinkOp[] = []
-  if (target.previous_contact_id) ops.push({ contactId: target.id, previousId: null })
-  ops.push({ contactId: source.id, previousId: target.previous_contact_id ?? null })
+  if (target.previousContactId) ops.push({ contactId: target.id, previousId: null })
+  ops.push({ contactId: source.id, previousId: target.previousContactId ?? null })
   if (follower) ops.push({ contactId: follower.id, previousId: source.id })
   return ops
 }
@@ -159,11 +159,11 @@ function isRelated(contact: Contact): boolean {
   const id = highlighted.value
   if (!id) return false
   const other = contactById.value.get(id)
-  return contact.id === id || contact.previous_contact_id === id || other?.previous_contact_id === contact.id
+  return contact.id === id || contact.previousContactId === id || other?.previousContactId === contact.id
 }
 
 function previousTitle(contact: Contact): string | null {
-  const previous = contact.previous_contact_id ? contactById.value.get(contact.previous_contact_id) : null
+  const previous = contact.previousContactId ? contactById.value.get(contact.previousContactId) : null
   return previous ? props.info(previous).title : null
 }
 </script>
@@ -254,7 +254,7 @@ function previousTitle(contact: Contact): string | null {
                     </span>
                     <span v-else class="text-dimmed">Not linked</span>
                     <UButton
-                      v-if="contact.previous_contact_id"
+                      v-if="contact.previousContactId"
                       icon="i-lucide-x"
                       color="neutral"
                       variant="ghost"

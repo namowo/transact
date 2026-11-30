@@ -96,7 +96,7 @@ async function load() {
       const found = isLocalId(props.id) ? local.get(props.id) : await getDataModel(props.id)
       if (!found) throw new Error('not found')
       model.value = found
-      isPublic.value = found.is_public
+      isPublic.value = found.isPublic
       apply(found)
     } else if (typeof route.query.m === 'string') {
       const shared = decodeSharedModel(route.query.m)
@@ -185,7 +185,7 @@ const sourceBadge = computed(() => {
       return { label: 'Predefined', color: 'primary' as const }
     case 'public':
       return {
-        label: model.value.owner_name ? `Shared by ${model.value.owner_name}` : 'Community',
+        label: model.value.ownerName ? `Shared by ${model.value.ownerName}` : 'Community',
         color: 'info' as const,
       }
     case 'local':
@@ -263,7 +263,7 @@ const saving = ref(false)
 const saveInitial = computed<SaveDetails>(() => ({
   name: saveMode.value === 'create' && model.value ? `Copy of ${name.value}` : name.value,
   description: description.value,
-  is_public: saveMode.value === 'update' ? isPublic.value : false,
+  isPublic: saveMode.value === 'update' ? isPublic.value : false,
 }))
 
 function openSave(mode: 'update' | 'create') {
@@ -288,7 +288,7 @@ async function save(details: SaveDetails) {
     }
     if (!saved) throw new Error('not saved')
     model.value = saved
-    isPublic.value = saved.is_public
+    isPublic.value = saved.isPublic
     apply(saved)
     snapshot.value = currentState()
     saveOpen.value = false
@@ -566,7 +566,7 @@ onBeforeRouteLeave((to) => {
           <template #header>
             <h2 class="font-semibold">5. Studies</h2>
           </template>
-          <StudyScopePicker v-model="definition.study_ids" />
+          <StudyScopePicker v-model="definition.studyIds" />
         </UCard>
 
         <UCard v-if="scriptUrl">

@@ -27,98 +27,98 @@ export interface NotificationTypeInfo {
 export interface User {
   id: string
   email: string
-  first_name: string
-  last_name: string
-  is_active: boolean
-  is_verified: boolean
+  firstName: string
+  lastName: string
+  isActive: boolean
+  isVerified: boolean
   // Locked after too many wrong passwords; an admin has to unlock it.
-  is_locked: boolean
+  isLocked: boolean
   // Invited, but hasn't accepted the invitation (chosen a password) yet.
-  invitation_pending: boolean
+  invitationPending: boolean
   groups: UserGroupBrief[]
   // Everything the user's groups grant. Laboratory permissions only apply
   // to the user's own laboratory.
   permissions: Permission[]
-  passkey_prompt_dismissed: boolean
+  passkeyPromptDismissed: boolean
   // Authenticator app (one-time codes) set up as a second factor.
-  totp_enabled: boolean
+  totpEnabled: boolean
   // Unused recovery codes for the authenticator app.
-  recovery_codes_remaining: number
+  recoveryCodesRemaining: number
   // Signed in, but two-factor authentication is required and the user has
   // no second factor yet: they may only set one up.
-  two_factor_setup_required: boolean
+  twoFactorSetupRequired: boolean
   // Interactive guides the user finished or skipped.
-  completed_tours?: string[]
+  completedTours?: string[]
   // Privacy policy versions the user agreed to.
-  accepted_privacy_policy_ids: number[]
+  acceptedPrivacyPolicyIds: number[]
   locale: string
   // Per notification type and channel, defaults filled in.
-  notification_settings: NotificationSettings
-  table_sorts?: Partial<Record<SortableTable, TableSortMeta[]>> | null
-  laboratory_id: string | null
+  notificationSettings: NotificationSettings
+  tableSorts?: Partial<Record<SortableTable, TableSortMeta[]>> | null
+  laboratoryId: string | null
   laboratory?: Laboratory | null
-  created_at: string
+  createdAt: string
 }
 
 export interface RegisterPayload {
   email: string
   password: string
-  first_name: string
-  last_name: string
+  firstName: string
+  lastName: string
   // The privacy policy version the user agreed to, if one is published.
-  privacy_policy_id?: number | null
+  privacyPolicyId?: number | null
 }
 
 // The instance's sign-up and sign-in policy (set in the backend environment).
 export interface AuthConfig {
-  registration_enabled: boolean
-  invitations_enabled: boolean
-  two_factor_required: boolean
+  registrationEnabled: boolean
+  invitationsEnabled: boolean
+  twoFactorRequired: boolean
 }
 
 // The password was right, but a second factor is needed. With 'totp', send
-// a code with `login_token`; with 'passkey', sign in with a passkey instead.
+// a code with `loginToken`; with 'passkey', sign in with a passkey instead.
 export interface TwoFactorChallenge {
-  two_factor_required: true
-  login_token: string | null
+  twoFactorRequired: true
+  loginToken: string | null
   methods: ('totp' | 'passkey')[]
 }
 
 export interface TotpSetup {
   secret: string
   // otpauth:// link, shown as a QR code.
-  provisioning_uri: string
+  provisioningUri: string
 }
 
 export interface RecoveryCodes {
-  recovery_codes: string[]
+  recoveryCodes: string[]
 }
 
 export interface SetupStatus {
-  needs_setup: boolean
+  needsSetup: boolean
 }
 
 export interface SuperuserSetupPayload {
   email: string
   password: string
-  first_name: string
-  last_name: string
+  firstName: string
+  lastName: string
 }
 
 export interface WebAuthnCredential {
   id: string
-  device_name: string | null
-  created_at: string
-  last_used_at: string | null
+  deviceName: string | null
+  createdAt: string
+  lastUsedAt: string | null
 }
 
 export interface ApiKey {
   id: string
   name: string | null
   prefix: string
-  created_at: string
-  last_used_at: string | null
-  expires_at: string | null
+  createdAt: string
+  lastUsedAt: string | null
+  expiresAt: string | null
 }
 
 export interface ApiKeyCreated extends ApiKey {
@@ -127,5 +127,5 @@ export interface ApiKeyCreated extends ApiKey {
 
 export interface ApiKeyCreatePayload {
   name: string
-  expires_at: string
+  expiresAt: string
 }

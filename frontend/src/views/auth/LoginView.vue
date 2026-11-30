@@ -85,7 +85,7 @@ const onSubmit = handleSubmit(async (values) => {
 })
 
 async function onSubmitCode(value = code.value) {
-  const loginToken = challenge.value?.login_token
+  const loginToken = challenge.value?.loginToken
   if (!loginToken || !value || codeLoading.value) return
   errorMessage.value = ''
   codeLoading.value = true
@@ -263,7 +263,7 @@ const canUsePasskey = computed(() => !!challenge.value?.methods.includes('passke
     <UAlert v-if="errorMessage" color="error" variant="outline" :description="errorMessage" />
 
     <p
-      v-if="loginFailed && auth.config.registration_enabled"
+      v-if="loginFailed && auth.config.registrationEnabled"
       class="text-sm text-surface-600 dark:text-surface-300 -mt-2"
     >
       New here?
@@ -299,7 +299,7 @@ const canUsePasskey = computed(() => !!challenge.value?.methods.includes('passke
     </template>
 
     <p
-      v-if="auth.config.registration_enabled && step !== 'two-factor'"
+      v-if="auth.config.registrationEnabled && step !== 'two-factor'"
       class="text-center text-sm text-surface-600 dark:text-surface-300 mt-2"
     >
       Don't have an account?

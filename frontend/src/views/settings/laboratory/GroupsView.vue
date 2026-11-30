@@ -10,6 +10,6 @@ const auth = useAuthStore()
     <p class="text-sm text-muted">
       Groups bundle permissions within your laboratory; members get everything their groups grant.
     </p>
-    <GroupsManager v-if="auth.user?.laboratory_id" :laboratory-id="auth.user.laboratory_id" />
+    <GroupsManager v-if="auth.user?.laboratoryId" :laboratory-id="auth.user.laboratoryId" />
   </div>
 </template>

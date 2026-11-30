@@ -5,20 +5,20 @@ import type { User } from './auth'
 export interface Author {
   id: string
   title?: string | null
-  first_name: string
-  last_name: string
+  firstName: string
+  lastName: string
 }
 
 export interface AuthorInput {
   title?: string | null
-  first_name: string
-  last_name: string
+  firstName: string
+  lastName: string
 }
 
 export interface Study {
   id: string
-  created_at: string
-  laboratory_id: string | null
+  createdAt: string
+  laboratoryId: string | null
   laboratory?: Laboratory | null
   doi?: string | null
   authors: Author[]
@@ -27,21 +27,21 @@ export interface Study {
   title?: string | null
   abstract?: string | null
   journal?: string | null
-  plan_a_transfer_experiment?: boolean | null
-  add_data_to_repository?: boolean | null
-  quality_check_passed?: boolean | null
+  planATransferExperiment?: boolean | null
+  addDataToRepository?: boolean | null
+  qualityCheckPassed?: boolean | null
   published?: boolean | null
-  corresponding_author_name?: string | null
-  corresponding_author_email?: string | null
-  corresponding_author_phone?: string | null
-  quality_checked_by_id?: string | null
-  quality_checked_by?: User | null
-  quality_checked_at?: string | null
-  review_status?: ReviewStatus
+  correspondingAuthorName?: string | null
+  correspondingAuthorEmail?: string | null
+  correspondingAuthorPhone?: string | null
+  qualityCheckedById?: string | null
+  qualityCheckedBy?: User | null
+  qualityCheckedAt?: string | null
+  reviewStatus?: ReviewStatus
 }
 
 export interface StudyCreate {
-  laboratory_id: string
+  laboratoryId: string
   title: string
   authors: AuthorInput[]
   doi?: string | null
@@ -49,17 +49,17 @@ export interface StudyCreate {
   year?: string | null
   abstract?: string | null
   journal?: string | null
-  plan_a_transfer_experiment?: boolean | null
-  add_data_to_repository?: boolean | null
-  quality_check_passed?: boolean | null
+  planATransferExperiment?: boolean | null
+  addDataToRepository?: boolean | null
+  qualityCheckPassed?: boolean | null
   published?: boolean | null
-  corresponding_author_name?: string | null
-  corresponding_author_email?: string | null
-  corresponding_author_phone?: string | null
+  correspondingAuthorName?: string | null
+  correspondingAuthorEmail?: string | null
+  correspondingAuthorPhone?: string | null
 }
 
 export interface StudyUpdate {
-  laboratory_id?: string | null
+  laboratoryId?: string | null
   doi?: string | null
   authors?: AuthorInput[]
   description?: string | null
@@ -67,11 +67,11 @@ export interface StudyUpdate {
   title?: string | null
   abstract?: string | null
   journal?: string | null
-  plan_a_transfer_experiment?: boolean | null
-  add_data_to_repository?: boolean | null
-  quality_check_passed?: boolean | null
+  planATransferExperiment?: boolean | null
+  addDataToRepository?: boolean | null
+  qualityCheckPassed?: boolean | null
   published?: boolean | null
-  corresponding_author_name?: string | null
-  corresponding_author_email?: string | null
-  corresponding_author_phone?: string | null
+  correspondingAuthorName?: string | null
+  correspondingAuthorEmail?: string | null
+  correspondingAuthorPhone?: string | null
 }

@@ -41,28 +41,28 @@ const approvalStatusColors: Record<LaboratoryApprovalStatus, 'warning' | 'succes
 }
 
 const view = useTableView(laboratories, {
-  searchFields: ['laboratory_name', 'institutional_affiliation', 'city', 'country'],
+  searchFields: ['laboratoryName', 'institutionalAffiliation', 'city', 'country'],
   filters: {
-    laboratory_name: { field: 'laboratory_name' },
-    institutional_affiliation: { field: 'institutional_affiliation' },
+    laboratoryName: { field: 'laboratoryName' },
+    institutionalAffiliation: { field: 'institutionalAffiliation' },
     city: { field: 'city' },
     country: { field: 'country' },
-    approval_status: { field: 'approval_status', mode: 'equals' },
+    approvalStatus: { field: 'approvalStatus', mode: 'equals' },
   },
 })
 
 const columns = computed<TableColumn<Laboratory>[]>(() => [
-  { id: 'laboratory_name', accessorKey: 'laboratory_name', header: sortHeader('Name') },
+  { id: 'laboratoryName', accessorKey: 'laboratoryName', header: sortHeader('Name') },
   {
-    id: 'institutional_affiliation',
-    accessorKey: 'institutional_affiliation',
+    id: 'institutionalAffiliation',
+    accessorKey: 'institutionalAffiliation',
     header: sortHeader('Affiliation'),
   },
   { id: 'city', accessorKey: 'city', header: sortHeader('City') },
   { id: 'country', accessorKey: 'country', header: sortHeader('Country') },
   ...(auth.can('laboratories.manage')
     ? [
-        { id: 'approval_status', accessorKey: 'approval_status', header: sortHeader('Status') },
+        { id: 'approvalStatus', accessorKey: 'approvalStatus', header: sortHeader('Status') },
         { id: 'actions', header: '', meta: { class: { td: 'w-12' } } },
       ]
     : []),
@@ -74,7 +74,7 @@ const requestColumns: TableColumn<LabMembershipRequest>[] = [
   { id: 'city', accessorKey: 'city', header: 'City' },
   { id: 'country', accessorKey: 'country', header: 'Country' },
   { id: 'requester', header: 'Requester' },
-  { id: 'created_at', accessorKey: 'created_at', header: 'Requested' },
+  { id: 'createdAt', accessorKey: 'createdAt', header: 'Requested' },
   { id: 'actions', header: '', meta: { class: { td: 'w-56' } } },
 ]
 
@@ -93,13 +93,13 @@ const submitError = ref('')
 // Mirrors the schema in components/auth/LaboratorySelect.vue's inline
 // add-laboratory dialog, so both entry points enforce the same rules.
 const schema = yup.object({
-  laboratory_name: yup.string().trim().required('Laboratory name is required.'),
-  institutional_affiliation: yup.string().trim().required('Institutional affiliation is required.'),
-  director_head_of_laboratory: yup.string().trim().defined(),
-  street_address: yup.string().trim().defined(),
+  laboratoryName: yup.string().trim().required('Laboratory name is required.'),
+  institutionalAffiliation: yup.string().trim().required('Institutional affiliation is required.'),
+  directorHeadOfLaboratory: yup.string().trim().defined(),
+  streetAddress: yup.string().trim().defined(),
   city: yup.string().trim().required('City is required.'),
   state: yup.string().trim().defined(),
-  postal_code: yup.string().trim().defined(),
+  postalCode: yup.string().trim().defined(),
   country: yup.string().trim().required('Country is required.'),
   email: yup.string().trim().email('Please enter a valid email address.').defined(),
 })
@@ -107,25 +107,25 @@ const schema = yup.object({
 const { defineField, errors, handleSubmit, resetForm } = useForm({
   validationSchema: schema,
   initialValues: {
-    laboratory_name: '',
-    institutional_affiliation: '',
-    director_head_of_laboratory: '',
-    street_address: '',
+    laboratoryName: '',
+    institutionalAffiliation: '',
+    directorHeadOfLaboratory: '',
+    streetAddress: '',
     city: '',
     state: '',
-    postal_code: '',
+    postalCode: '',
     country: '',
     email: '',
   },
 })
 
-const [laboratoryName] = defineField('laboratory_name')
-const [institutionalAffiliation] = defineField('institutional_affiliation')
-const [directorHeadOfLaboratory] = defineField('director_head_of_laboratory')
-const [streetAddress] = defineField('street_address')
+const [laboratoryName] = defineField('laboratoryName')
+const [institutionalAffiliation] = defineField('institutionalAffiliation')
+const [directorHeadOfLaboratory] = defineField('directorHeadOfLaboratory')
+const [streetAddress] = defineField('streetAddress')
 const [city] = defineField('city')
 const [state] = defineField('state')
-const [postalCode] = defineField('postal_code')
+const [postalCode] = defineField('postalCode')
 const [country] = defineField('country')
 const [email] = defineField('email')
 
@@ -194,13 +194,13 @@ function openEditDialog(lab: Laboratory) {
   editingLaboratory.value = lab
   resetForm({
     values: {
-      laboratory_name: lab.laboratory_name,
-      institutional_affiliation: lab.institutional_affiliation ?? '',
-      director_head_of_laboratory: lab.director_head_of_laboratory ?? '',
-      street_address: lab.street_address ?? '',
+      laboratoryName: lab.laboratoryName,
+      institutionalAffiliation: lab.institutionalAffiliation ?? '',
+      directorHeadOfLaboratory: lab.directorHeadOfLaboratory ?? '',
+      streetAddress: lab.streetAddress ?? '',
       city: lab.city ?? '',
       state: lab.state ?? '',
-      postal_code: lab.postal_code ?? '',
+      postalCode: lab.postalCode ?? '',
       country: lab.country ?? '',
       email: lab.email ?? '',
     },
@@ -229,13 +229,13 @@ const submitLaboratory = handleSubmit(async (values) => {
   submitting.value = true
   submitError.value = ''
   const payload = {
-    laboratory_name: values.laboratory_name.trim(),
-    institutional_affiliation: values.institutional_affiliation.trim(),
-    director_head_of_laboratory: values.director_head_of_laboratory.trim() || null,
-    street_address: values.street_address.trim() || null,
+    laboratoryName: values.laboratoryName.trim(),
+    institutionalAffiliation: values.institutionalAffiliation.trim(),
+    directorHeadOfLaboratory: values.directorHeadOfLaboratory.trim() || null,
+    streetAddress: values.streetAddress.trim() || null,
     city: values.city.trim(),
     state: values.state.trim() || null,
-    postal_code: values.postal_code.trim() || null,
+    postalCode: values.postalCode.trim() || null,
     country: values.country.trim(),
     email: values.email.trim() || null,
   }
@@ -296,20 +296,20 @@ const submitLaboratory = handleSubmit(async (values) => {
           <TableLoadingSkeleton />
         </template>
         <template #laboratory-cell="{ row }">{{
-          row.original.laboratory?.laboratory_name
+          row.original.laboratory?.laboratoryName
         }}</template>
         <template #affiliation-cell="{ row }">{{
-          row.original.laboratory?.institutional_affiliation
+          row.original.laboratory?.institutionalAffiliation
         }}</template>
         <template #city-cell="{ row }">{{ row.original.laboratory?.city }}</template>
         <template #country-cell="{ row }">{{ row.original.laboratory?.country }}</template>
         <template #requester-cell="{ row }">
-          {{ row.original.user.first_name }} {{ row.original.user.last_name }} ({{
+          {{ row.original.user.firstName }} {{ row.original.user.lastName }} ({{
             row.original.user.email
           }})
         </template>
-        <template #created_at-cell="{ row }">
-          {{ new Date(row.original.created_at).toLocaleDateString() }}
+        <template #createdAt-cell="{ row }">
+          {{ new Date(row.original.createdAt).toLocaleDateString() }}
         </template>
         <template #actions-cell="{ row }">
           <div class="flex gap-1 justify-end">
@@ -345,14 +345,14 @@ const submitLaboratory = handleSubmit(async (values) => {
         <TableFilterDrawer :active-count="view.activeFilterCount" @reset="view.resetFilters()">
           <UFormField label="Name">
             <UInput
-              v-model="view.filters.laboratory_name"
+              v-model="view.filters.laboratoryName"
               placeholder="Search by name"
               class="w-full"
             />
           </UFormField>
           <UFormField label="Affiliation">
             <UInput
-              v-model="view.filters.institutional_affiliation"
+              v-model="view.filters.institutionalAffiliation"
               placeholder="Search by affiliation"
               class="w-full"
             />
@@ -365,7 +365,7 @@ const submitLaboratory = handleSubmit(async (values) => {
           </UFormField>
           <UFormField v-if="auth.can('laboratories.manage')" label="Status">
             <USelectMenu
-              v-model="view.filters.approval_status"
+              v-model="view.filters.approvalStatus"
               :items="approvalStatusOptions"
               value-key="value"
               placeholder="Any status"
@@ -396,10 +396,10 @@ const submitLaboratory = handleSubmit(async (values) => {
           <template #loading>
             <TableLoadingSkeleton />
           </template>
-          <template #approval_status-cell="{ row }: { row: TableRow<Laboratory> }">
+          <template #approvalStatus-cell="{ row }: { row: TableRow<Laboratory> }">
             <UBadge
-              :label="approvalStatusLabels[row.original.approval_status]"
-              :color="approvalStatusColors[row.original.approval_status]"
+              :label="approvalStatusLabels[row.original.approvalStatus]"
+              :color="approvalStatusColors[row.original.approvalStatus]"
               variant="subtle"
               size="sm"
             />
@@ -412,7 +412,7 @@ const submitLaboratory = handleSubmit(async (values) => {
                   color="neutral"
                   variant="ghost"
                   square
-                  :aria-label="`Actions for ${row.original.laboratory_name}`"
+                  :aria-label="`Actions for ${row.original.laboratoryName}`"
                 />
               </UDropdownMenu>
             </div>
@@ -438,15 +438,15 @@ const submitLaboratory = handleSubmit(async (values) => {
             <UInput
               id="name"
               v-model="laboratoryName"
-              :color="errors.laboratory_name ? 'error' : undefined"
+              :color="errors.laboratoryName ? 'error' : undefined"
               class="w-full"
               autofocus
             />
             <UAlert
-              v-if="errors.laboratory_name"
+              v-if="errors.laboratoryName"
               color="error"
               variant="subtle"
-              :description="errors.laboratory_name"
+              :description="errors.laboratoryName"
             />
           </div>
           <div class="flex flex-col gap-2">
@@ -454,14 +454,14 @@ const submitLaboratory = handleSubmit(async (values) => {
             <UInput
               id="affiliation"
               v-model="institutionalAffiliation"
-              :color="errors.institutional_affiliation ? 'error' : undefined"
+              :color="errors.institutionalAffiliation ? 'error' : undefined"
               class="w-full"
             />
             <UAlert
-              v-if="errors.institutional_affiliation"
+              v-if="errors.institutionalAffiliation"
               color="error"
               variant="subtle"
-              :description="errors.institutional_affiliation"
+              :description="errors.institutionalAffiliation"
             />
           </div>
           <div class="flex flex-col gap-2">

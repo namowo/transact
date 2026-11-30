@@ -55,13 +55,13 @@ function toggleAdminDataEntry(allow: boolean) {
           <p class="font-medium text-highlighted">Allow platform admins to edit our data</p>
           <p class="text-sm text-muted">
             Platform admins can prepare studies and enter data on behalf of
-            {{ laboratory.laboratory_name }}, for example before your team takes over. Switch this
+            {{ laboratory.laboratoryName }}, for example before your team takes over. Switch this
             off once you manage your data yourselves. Published studies stay visible to everyone
             either way.
           </p>
         </div>
         <USwitch
-          :model-value="laboratory.allow_admin_data_entry"
+          :model-value="laboratory.allowAdminDataEntry"
           :loading="saving"
           :disabled="saving"
           aria-label="Allow platform admins to edit our data"

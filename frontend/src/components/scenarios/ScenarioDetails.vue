@@ -9,7 +9,7 @@ const props = defineProps<{
 }>()
 
 function followedTemplateName(id: string): string {
-  const templates = props.scenario?.contact_templates ?? []
+  const templates = props.scenario?.contactTemplates ?? []
   const index = templates.findIndex((t) => t.id === id)
   if (index < 0) return 'another contact template'
   return templates[index]!.name || `contact template #${index + 1}`
@@ -80,9 +80,9 @@ function formatDuration(seconds: number | null | undefined): string | null {
           <div
             class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-surface-600 dark:text-surface-300"
           >
-            <div v-if="persistence.interval_of_persistence != null">
+            <div v-if="persistence.intervalOfPersistence != null">
               <span class="font-medium">Interval of persistence:</span>
-              {{ formatDuration(persistence.interval_of_persistence) }}
+              {{ formatDuration(persistence.intervalOfPersistence) }}
             </div>
             <div v-if="persistence.temperature != null">
               <span class="font-medium">Temperature:</span> {{ persistence.temperature }} °C
@@ -90,22 +90,22 @@ function formatDuration(seconds: number | null | undefined): string | null {
             <div v-if="persistence.humidity != null">
               <span class="font-medium">Humidity:</span> {{ formatPercent(persistence.humidity) }}
             </div>
-            <div v-if="persistence.uv_irradiation != null">
+            <div v-if="persistence.uvIrradiation != null">
               <span class="font-medium">UV irradiation:</span>
-              {{ persistence.uv_irradiation }} mW/cm²
+              {{ persistence.uvIrradiation }} mW/cm²
             </div>
             <div v-if="persistence.indoors">Indoors</div>
-            <div v-if="persistence.change_over_time">Changes over time</div>
-            <div v-if="persistence.geographic_location_category">
+            <div v-if="persistence.changeOverTime">Changes over time</div>
+            <div v-if="persistence.geographicLocationCategory">
               <span class="font-medium">Geographic location:</span>
-              {{ persistence.geographic_location_category.name }}
+              {{ persistence.geographicLocationCategory.name }}
             </div>
           </div>
           <p
-            v-if="persistence.description_of_disturbance"
+            v-if="persistence.descriptionOfDisturbance"
             class="text-surface-500 dark:text-surface-400"
           >
-            {{ persistence.description_of_disturbance }}
+            {{ persistence.descriptionOfDisturbance }}
           </p>
         </div>
       </div>
@@ -115,16 +115,16 @@ function formatDuration(seconds: number | null | undefined): string | null {
 
     <div>
       <h4 class="font-medium mb-2">
-        Contact template{{ scenario.contact_templates.length === 1 ? '' : 's' }} ({{
-          scenario.contact_templates.length
+        Contact template{{ scenario.contactTemplates.length === 1 ? '' : 's' }} ({{
+          scenario.contactTemplates.length
         }})
       </h4>
-      <p v-if="!scenario.contact_templates.length" class="text-surface-500 dark:text-surface-400">
+      <p v-if="!scenario.contactTemplates.length" class="text-surface-500 dark:text-surface-400">
         None linked.
       </p>
       <div v-else class="flex flex-col gap-4">
         <div
-          v-for="(contactTemplate, index) in scenario.contact_templates"
+          v-for="(contactTemplate, index) in scenario.contactTemplates"
           :key="contactTemplate.id"
           class="flex flex-col gap-1 border border-surface-200 dark:border-surface-700 rounded-md p-3"
         >
@@ -132,12 +132,12 @@ function formatDuration(seconds: number | null | undefined): string | null {
             contactTemplate.name || `Contact template #${index + 1}`
           }}</span>
           <span
-            v-if="contactTemplate.previous_contact_template_id"
+            v-if="contactTemplate.previousContactTemplateId"
             class="text-sm text-surface-500 dark:text-surface-400"
           >
             <UIcon name="i-lucide-corner-down-right" class="align-text-bottom" />
             Follows
-            {{ followedTemplateName(contactTemplate.previous_contact_template_id) }}
+            {{ followedTemplateName(contactTemplate.previousContactTemplateId) }}
           </span>
           <div
             class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-surface-600 dark:text-surface-300"
@@ -146,39 +146,39 @@ function formatDuration(seconds: number | null | undefined): string | null {
               <span class="font-medium">Duration:</span>
               {{ formatDuration(contactTemplate.duration) }}
             </div>
-            <div v-if="contactTemplate.contact_area != null">
-              <span class="font-medium">Contact area:</span> {{ contactTemplate.contact_area }} cm²
+            <div v-if="contactTemplate.contactArea != null">
+              <span class="font-medium">Contact area:</span> {{ contactTemplate.contactArea }} cm²
             </div>
-            <div v-if="contactTemplate.condition_during_contact?.temperature != null">
+            <div v-if="contactTemplate.conditionDuringContact?.temperature != null">
               <span class="font-medium">Temperature:</span>
-              {{ contactTemplate.condition_during_contact.temperature }} °C
+              {{ contactTemplate.conditionDuringContact.temperature }} °C
             </div>
-            <div v-if="contactTemplate.condition_during_contact?.humidity != null">
+            <div v-if="contactTemplate.conditionDuringContact?.humidity != null">
               <span class="font-medium">Humidity:</span>
-              {{ formatPercent(contactTemplate.condition_during_contact.humidity) }}
+              {{ formatPercent(contactTemplate.conditionDuringContact.humidity) }}
             </div>
-            <div v-if="contactTemplate.condition_during_contact?.uv_irradiation != null">
+            <div v-if="contactTemplate.conditionDuringContact?.uvIrradiation != null">
               <span class="font-medium">UV irradiation:</span>
-              {{ contactTemplate.condition_during_contact.uv_irradiation }} mW/cm²
+              {{ contactTemplate.conditionDuringContact.uvIrradiation }} mW/cm²
             </div>
-            <div v-if="contactTemplate.activity_category">
+            <div v-if="contactTemplate.activityCategory">
               <span class="font-medium">Activity:</span>
-              {{ contactTemplate.activity_category.name }}
+              {{ contactTemplate.activityCategory.name }}
             </div>
-            <div v-if="contactTemplate.pressure_estimate">
+            <div v-if="contactTemplate.pressureEstimate">
               <span class="font-medium">Pressure estimate:</span>
-              {{ contactTemplate.pressure_estimate.name }}
+              {{ contactTemplate.pressureEstimate.name }}
             </div>
-            <div v-if="contactTemplate.friction_applied_estimate">
+            <div v-if="contactTemplate.frictionAppliedEstimate">
               <span class="font-medium">Friction applied estimate:</span>
-              {{ contactTemplate.friction_applied_estimate.name }}
+              {{ contactTemplate.frictionAppliedEstimate.name }}
             </div>
           </div>
           <p
-            v-if="contactTemplate.description_of_contact"
+            v-if="contactTemplate.descriptionOfContact"
             class="text-surface-500 dark:text-surface-400"
           >
-            {{ contactTemplate.description_of_contact }}
+            {{ contactTemplate.descriptionOfContact }}
           </p>
         </div>
       </div>

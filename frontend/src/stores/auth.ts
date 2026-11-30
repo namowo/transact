@@ -24,9 +24,9 @@ export const useAuthStore = defineStore('auth', () => {
   const needsSetup = ref(false)
   // Sign-up and sign-in policy. Until it's loaded, assume the defaults.
   const config = ref<AuthConfig>({
-    registration_enabled: true,
-    invitations_enabled: true,
-    two_factor_required: false,
+    registrationEnabled: true,
+    invitationsEnabled: true,
+    twoFactorRequired: false,
   })
 
   const isAuthenticated = computed(() => !!user.value)
@@ -80,7 +80,7 @@ export const useAuthStore = defineStore('auth', () => {
   // in (see `loginTwoFactor`), else signs in.
   async function login(email: string, password: string): Promise<TwoFactorChallenge | null> {
     const result = await authApi.login(email, password)
-    if ('two_factor_required' in result) return result
+    if ('twoFactorRequired' in result) return result
     user.value = result
     userLoadedPromise = Promise.resolve()
     return null
@@ -124,7 +124,7 @@ export const useAuthStore = defineStore('auth', () => {
       authApi.fetchSetupStatus(),
       authApi.fetchAuthConfig(),
     ])
-    needsSetup.value = status.status === 'fulfilled' ? status.value.needs_setup : false
+    needsSetup.value = status.status === 'fulfilled' ? status.value.needsSetup : false
     if (authConfig.status === 'fulfilled') config.value = authConfig.value
   }
 

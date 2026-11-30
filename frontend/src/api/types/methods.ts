@@ -5,174 +5,174 @@ import type { NamedCategory, Supplier } from './categories'
 
 export interface ExtractionMethodLysisBufferComponent {
   id: string
-  lysis_buffer_component_id?: string | null
-  lysis_buffer_component?: NamedCategory | null
+  lysisBufferComponentId?: string | null
+  lysisBufferComponent?: NamedCategory | null
   volume?: number | null
   position: number
 }
 
 export type ExtractionMethodLysisBufferComponentInput = Omit<
   ExtractionMethodLysisBufferComponent,
-  'id' | 'lysis_buffer_component'
+  'id' | 'lysisBufferComponent'
 >
 
 export interface ExtractionMethod {
   id: string
-  laboratory_id?: string | null
+  laboratoryId?: string | null
   laboratory?: Laboratory | null
-  principle_of_extraction_method_category_id?: string | null
-  principle_of_extraction_method_category?: NamedCategory | null
-  extraction_protocol?: string | null
-  extraction_platform_id?: string | null
-  extraction_platform?: NamedCategory | null
-  lysis_buffer_components: ExtractionMethodLysisBufferComponent[]
-  lysis_incubation_time?: string | null
-  lysis_incubation_temperature?: number | null
-  thermoshaker_id?: string | null
+  principleOfExtractionMethodCategoryId?: string | null
+  principleOfExtractionMethodCategory?: NamedCategory | null
+  extractionProtocol?: string | null
+  extractionPlatformId?: string | null
+  extractionPlatform?: NamedCategory | null
+  lysisBufferComponents: ExtractionMethodLysisBufferComponent[]
+  lysisIncubationTime?: string | null
+  lysisIncubationTemperature?: number | null
+  thermoshakerId?: string | null
   thermoshaker?: NamedCategory | null
   rpm?: number | null
-  volume_of_lysate_used_for_extraction?: number | null
-  application_of_further_purification_step?: boolean | null
-  description_of_further_purification_step?: string | null
-  abbreviations_to_manufacturers_protocol?: string | null
+  volumeOfLysateUsedForExtraction?: number | null
+  applicationOfFurtherPurificationStep?: boolean | null
+  descriptionOfFurtherPurificationStep?: string | null
+  abbreviationsToManufacturersProtocol?: string | null
 }
 
 export type ExtractionMethodInput = Omit<
   ExtractionMethod,
   | 'id'
   | 'laboratory'
-  | 'principle_of_extraction_method_category'
-  | 'extraction_platform'
+  | 'principleOfExtractionMethodCategory'
+  | 'extractionPlatform'
   | 'thermoshaker'
-  | 'lysis_buffer_components'
+  | 'lysisBufferComponents'
 > & {
-  lysis_buffer_components: ExtractionMethodLysisBufferComponentInput[]
+  lysisBufferComponents: ExtractionMethodLysisBufferComponentInput[]
 }
 
 export interface PCRMethod {
   id: string
-  laboratory_id?: string | null
+  laboratoryId?: string | null
   laboratory?: Laboratory | null
-  pcr_kit_id?: string | null
-  pcr_kit?: NamedCategory | null
-  thermocycler_id?: string | null
+  pcrKitId?: string | null
+  pcrKit?: NamedCategory | null
+  thermocyclerId?: string | null
   thermocycler?: NamedCategory | null
-  initial_denaturation_temp?: number | null
-  initial_denaturation_time?: string | null
-  no_of_cycles?: number | null
-  denaturation_temp?: number | null
-  denaturation_time?: string | null
-  annealing_temp?: number | null
-  annealing_time?: string | null
-  elongation_temp?: number | null
-  elongation_time?: string | null
-  final_elongation_temp?: number | null
-  final_elongation_time?: string | null
+  initialDenaturationTemp?: number | null
+  initialDenaturationTime?: string | null
+  noOfCycles?: number | null
+  denaturationTemp?: number | null
+  denaturationTime?: string | null
+  annealingTemp?: number | null
+  annealingTime?: string | null
+  elongationTemp?: number | null
+  elongationTime?: string | null
+  finalElongationTemp?: number | null
+  finalElongationTime?: string | null
   ramping?: number | null
-  total_volume_pcr_reaction?: number | null
-  abbreviations_to_manufacturers_protocol?: string | null
+  totalVolumePcrReaction?: number | null
+  abbreviationsToManufacturersProtocol?: string | null
 }
 
 export type PCRMethodInput = Omit<PCRMethod, 'id' | 'laboratory'>
 
 export interface CEMethod {
   id: string
-  laboratory_id?: string | null
+  laboratoryId?: string | null
   laboratory?: Laboratory | null
-  pcr_method_id?: string | null
-  ce_device_id?: string | null
-  ce_device?: NamedCategory | null
-  application_type?: string | null
-  capillary_length?: number | null
-  polymer_id?: string | null
+  pcrMethodId?: string | null
+  ceDeviceId?: string | null
+  ceDevice?: NamedCategory | null
+  applicationType?: string | null
+  capillaryLength?: number | null
+  polymerId?: string | null
   polymer?: NamedCategory | null
-  dye_set_id?: string | null
-  dye_set?: NamedCategory | null
-  oven_temperature?: number | null
-  run_voltage?: number | null
-  pre_run_voltage?: number | null
-  injection_voltage?: number | null
-  run_time?: string | null
-  pre_run_time?: string | null
-  injection_time?: string | null
-  type_of_formamide_id?: string | null
-  type_of_formamide?: NamedCategory | null
-  volume_formamide?: number | null
-  size_standard_id?: string | null
-  size_standard?: NamedCategory | null
-  volume_size_standard?: number | null
-  input_volume_pcr_product?: number | null
-  final_volume?: number | null
+  dyeSetId?: string | null
+  dyeSet?: NamedCategory | null
+  ovenTemperature?: number | null
+  runVoltage?: number | null
+  preRunVoltage?: number | null
+  injectionVoltage?: number | null
+  runTime?: string | null
+  preRunTime?: string | null
+  injectionTime?: string | null
+  typeOfFormamideId?: string | null
+  typeOfFormamide?: NamedCategory | null
+  volumeFormamide?: number | null
+  sizeStandardId?: string | null
+  sizeStandard?: NamedCategory | null
+  volumeSizeStandard?: number | null
+  inputVolumePcrProduct?: number | null
+  finalVolume?: number | null
 }
 
 export type CEMethodInput = Omit<CEMethod, 'id' | 'laboratory'>
 
 export interface QuantificationMethod {
   id: string
-  laboratory_id?: string | null
+  laboratoryId?: string | null
   laboratory?: Laboratory | null
-  principle_of_quant_method_category_id?: string | null
-  principle_of_quant_method_category?: NamedCategory | null
-  kit_id?: string | null
+  principleOfQuantMethodCategoryId?: string | null
+  principleOfQuantMethodCategory?: NamedCategory | null
+  kitId?: string | null
   kit?: NamedCategory | null
-  platform_id?: string | null
+  platformId?: string | null
   platform?: NamedCategory | null
-  abbreviations_to_manufacturers_protocol?: string | null
+  abbreviationsToManufacturersProtocol?: string | null
 }
 
 export type QuantificationMethodInput = Omit<
   QuantificationMethod,
-  'id' | 'laboratory' | 'principle_of_quant_method_category'
+  'id' | 'laboratory' | 'principleOfQuantMethodCategory'
 >
 
 export interface EPGAnalysisMethodDyeChannelThreshold {
   id: string
-  dye_channel_id?: string | null
-  dye_channel?: NamedCategory | null
-  analytical_threshold?: number | null
+  dyeChannelId?: string | null
+  dyeChannel?: NamedCategory | null
+  analyticalThreshold?: number | null
   position: number
 }
 
 export type EPGAnalysisMethodDyeChannelThresholdInput = Omit<
   EPGAnalysisMethodDyeChannelThreshold,
-  'id' | 'dye_channel'
+  'id' | 'dyeChannel'
 >
 
 export interface EPGAnalysisMethod {
   id: string
-  laboratory_id?: string | null
+  laboratoryId?: string | null
   laboratory?: Laboratory | null
-  genotyping_software_id?: string | null
-  genotyping_software?: NamedCategory | null
-  pcr_kit_id?: string | null
-  pcr_kit?: NamedCategory | null
-  dye_channel_thresholds: EPGAnalysisMethodDyeChannelThreshold[]
-  application_analytical_threshold?: string | null
-  stutter_filter_id?: string | null
-  stutter_filter?: NamedCategory | null
+  genotypingSoftwareId?: string | null
+  genotypingSoftware?: NamedCategory | null
+  pcrKitId?: string | null
+  pcrKit?: NamedCategory | null
+  dyeChannelThresholds: EPGAnalysisMethodDyeChannelThreshold[]
+  applicationAnalyticalThreshold?: string | null
+  stutterFilterId?: string | null
+  stutterFilter?: NamedCategory | null
   description?: string | null
 }
 
 export type EPGAnalysisMethodInput = Omit<
   EPGAnalysisMethod,
-  'id' | 'laboratory' | 'genotyping_software' | 'pcr_kit' | 'stutter_filter' | 'dye_channel_thresholds'
+  'id' | 'laboratory' | 'genotypingSoftware' | 'pcrKit' | 'stutterFilter' | 'dyeChannelThresholds'
 > & {
-  dye_channel_thresholds: EPGAnalysisMethodDyeChannelThresholdInput[]
+  dyeChannelThresholds: EPGAnalysisMethodDyeChannelThresholdInput[]
 }
 
 export interface EPGInterpretationMethod {
   id: string
-  laboratory_id?: string | null
+  laboratoryId?: string | null
   laboratory?: Laboratory | null
-  determination_of_noc?: string | null
-  statistical_software_id?: string | null
-  statistical_software?: NamedCategory | null
-  modelled_parameters: NamedCategory[]
-  allele_frequency_database?: string | null
-  application_analytical_threshold_id?: string | null
-  application_analytical_threshold?: NamedCategory | null
-  stutter_filter_id?: string | null
-  stutter_filter?: NamedCategory | null
+  determinationOfNoc?: string | null
+  statisticalSoftwareId?: string | null
+  statisticalSoftware?: NamedCategory | null
+  modelledParameters: NamedCategory[]
+  alleleFrequencyDatabase?: string | null
+  applicationAnalyticalThresholdId?: string | null
+  applicationAnalyticalThreshold?: NamedCategory | null
+  stutterFilterId?: string | null
+  stutterFilter?: NamedCategory | null
   description?: string | null
 }
 
@@ -180,22 +180,22 @@ export type EPGInterpretationMethodInput = Omit<
   EPGInterpretationMethod,
   | 'id'
   | 'laboratory'
-  | 'statistical_software'
-  | 'application_analytical_threshold'
-  | 'stutter_filter'
-  | 'modelled_parameters'
+  | 'statisticalSoftware'
+  | 'applicationAnalyticalThreshold'
+  | 'stutterFilter'
+  | 'modelledParameters'
 > & {
-  modelled_parameter_ids: string[]
+  modelledParameterIds: string[]
 }
 
 export interface PostPCRTreatmentMethod {
   id: string
-  laboratory_id?: string | null
+  laboratoryId?: string | null
   laboratory?: Laboratory | null
-  application_of_post_pcr_purification_step?: boolean | null
-  description_of_post_pcr_purification_step?: string | null
-  dilution_of_pcr_product?: boolean | null
-  dilution_factor?: number | null
+  applicationOfPostPcrPurificationStep?: boolean | null
+  descriptionOfPostPcrPurificationStep?: string | null
+  dilutionOfPcrProduct?: boolean | null
+  dilutionFactor?: number | null
 }
 
 export type PostPCRTreatmentMethodInput = Omit<PostPCRTreatmentMethod, 'id' | 'laboratory'>
@@ -204,105 +204,105 @@ export type PostPCRTreatmentMethodInput = Omit<PostPCRTreatmentMethod, 'id' | 'l
 
 export interface SwabMethod {
   id: string
-  wetting_agent_id?: string | null
-  wetting_agent?: NamedCategory | null
-  volume_of_wetting_agent?: number | null
-  volume_of_wetting_agent_type?: string | null
+  wettingAgentId?: string | null
+  wettingAgent?: NamedCategory | null
+  volumeOfWettingAgent?: number | null
+  volumeOfWettingAgentType?: string | null
   description?: string | null
-  type_of_swab_category_id?: string | null
-  type_of_swab_category?: NamedCategory | null
-  swabbing_technique_category_id?: string | null
-  swabbing_technique_category?: NamedCategory | null
+  typeOfSwabCategoryId?: string | null
+  typeOfSwabCategory?: NamedCategory | null
+  swabbingTechniqueCategoryId?: string | null
+  swabbingTechniqueCategory?: NamedCategory | null
 }
 
 export type SwabMethodInput = Omit<
   SwabMethod,
-  'id' | 'type_of_swab_category' | 'swabbing_technique_category'
+  'id' | 'typeOfSwabCategory' | 'swabbingTechniqueCategory'
 >
 
 export interface TapeMethod {
   id: string
-  type_of_tape_id?: string | null
-  type_of_tape?: NamedCategory | null
+  typeOfTapeId?: string | null
+  typeOfTape?: NamedCategory | null
   description?: string | null
-  supplier_id?: string | null
+  supplierId?: string | null
   supplier?: Supplier | null
 }
 
-export type TapeMethodInput = Omit<TapeMethod, 'id' | 'type_of_tape'>
+export type TapeMethodInput = Omit<TapeMethod, 'id' | 'typeOfTape'>
 
 export interface VacuumMethod {
   id: string
-  vacuum_device_id?: string | null
-  vacuum_device?: NamedCategory | null
+  vacuumDeviceId?: string | null
+  vacuumDevice?: NamedCategory | null
   description?: string | null
-  supplier_id?: string | null
+  supplierId?: string | null
   supplier?: Supplier | null
 }
 
-export type VacuumMethodInput = Omit<VacuumMethod, 'id' | 'vacuum_device'>
+export type VacuumMethodInput = Omit<VacuumMethod, 'id' | 'vacuumDevice'>
 
 export interface CuttingMethod {
   id: string
-  cutting_device_id?: string | null
-  cutting_device?: NamedCategory | null
+  cuttingDeviceId?: string | null
+  cuttingDevice?: NamedCategory | null
   description?: string | null
-  supplier_id?: string | null
+  supplierId?: string | null
   supplier?: Supplier | null
 }
 
-export type CuttingMethodInput = Omit<CuttingMethod, 'id' | 'cutting_device'>
+export type CuttingMethodInput = Omit<CuttingMethod, 'id' | 'cuttingDevice'>
 
 export interface ScrapingMethod {
   id: string
-  scraping_device_id?: string | null
-  scraping_device?: NamedCategory | null
+  scrapingDeviceId?: string | null
+  scrapingDevice?: NamedCategory | null
   description?: string | null
-  supplier_id?: string | null
+  supplierId?: string | null
   supplier?: Supplier | null
 }
 
-export type ScrapingMethodInput = Omit<ScrapingMethod, 'id' | 'scraping_device'>
+export type ScrapingMethodInput = Omit<ScrapingMethod, 'id' | 'scrapingDevice'>
 
 export interface PickingMethod {
   id: string
-  picking_device_id?: string | null
-  picking_device?: NamedCategory | null
+  pickingDeviceId?: string | null
+  pickingDevice?: NamedCategory | null
   description?: string | null
-  supplier_id?: string | null
+  supplierId?: string | null
   supplier?: Supplier | null
 }
 
-export type PickingMethodInput = Omit<PickingMethod, 'id' | 'picking_device'>
+export type PickingMethodInput = Omit<PickingMethod, 'id' | 'pickingDevice'>
 
 // Composite sampling method ---------------------------------------------------
 
 export interface SamplingMethod {
   id: string
-  laboratory_id?: string | null
+  laboratoryId?: string | null
   laboratory?: Laboratory | null
-  swab_method_id?: string | null
-  swab_method?: SwabMethod | null
-  tape_method_id?: string | null
-  tape_method?: TapeMethod | null
-  vacuum_method_id?: string | null
-  vacuum_method?: VacuumMethod | null
-  cutting_method_id?: string | null
-  cutting_method?: CuttingMethod | null
-  scraping_method_id?: string | null
-  scraping_method?: ScrapingMethod | null
-  picking_method_id?: string | null
-  picking_method?: PickingMethod | null
+  swabMethodId?: string | null
+  swabMethod?: SwabMethod | null
+  tapeMethodId?: string | null
+  tapeMethod?: TapeMethod | null
+  vacuumMethodId?: string | null
+  vacuumMethod?: VacuumMethod | null
+  cuttingMethodId?: string | null
+  cuttingMethod?: CuttingMethod | null
+  scrapingMethodId?: string | null
+  scrapingMethod?: ScrapingMethod | null
+  pickingMethodId?: string | null
+  pickingMethod?: PickingMethod | null
 }
 
 export type SamplingMethodInput = Omit<
   SamplingMethod,
   | 'id'
   | 'laboratory'
-  | 'swab_method'
-  | 'tape_method'
-  | 'vacuum_method'
-  | 'cutting_method'
-  | 'scraping_method'
-  | 'picking_method'
+  | 'swabMethod'
+  | 'tapeMethod'
+  | 'vacuumMethod'
+  | 'cuttingMethod'
+  | 'scrapingMethod'
+  | 'pickingMethod'
 >

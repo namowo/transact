@@ -36,17 +36,17 @@ export function emptySurfaceTemplateDraft(): SurfaceTemplateDraft {
 }
 
 function inferSurfaceTemplateKind(template: SurfaceTemplate): 'individual' | 'item' | null {
-  // item_id itself may be null even for an "item" template - the actual
+  // itemId itself may be null even for an "item" template - the actual
   // item is chosen later, during data entry. Look at whichever category
   // fields are populated instead, since those are kind-specific.
   if (
-    template.item_id != null ||
-    template.item_parts_category_id != null ||
-    template.condition_of_item_part_category_id != null
+    template.itemId != null ||
+    template.itemPartsCategoryId != null ||
+    template.conditionOfItemPartCategoryId != null
   ) {
     return 'item'
   }
-  if (template.location_of_body_category_id != null || template.body_part_condition_category_id != null) {
+  if (template.locationOfBodyCategoryId != null || template.bodyPartConditionCategoryId != null) {
     return 'individual'
   }
   // A saved template with only shared/individual-only fields set (surface
@@ -54,12 +54,12 @@ function inferSurfaceTemplateKind(template: SurfaceTemplate): 'individual' | 'it
   // individual so the record's fields stay visible instead of being hidden
   // behind the "choose a kind" prompt.
   if (
-    template.surface_material_category_id != null ||
-    (template.source_of_dna_categories?.length ?? 0) > 0
+    template.surfaceMaterialCategoryId != null ||
+    (template.sourceOfDnaCategories?.length ?? 0) > 0
   ) {
     return 'individual'
   }
-  if (template.item_surface_material_category_id != null) {
+  if (template.itemSurfaceMaterialCategoryId != null) {
     return 'item'
   }
   return null
@@ -71,16 +71,16 @@ export function surfaceTemplateDraftFromSurfaceTemplate(
   if (!template) return emptySurfaceTemplateDraft()
   return {
     kind: inferSurfaceTemplateKind(template),
-    locationOfBodyCategoryId: template.location_of_body_category_id ?? null,
-    bodyPartConditionCategoryId: template.body_part_condition_category_id ?? null,
-    itemId: template.item_id ?? null,
-    itemPartsCategoryId: template.item_parts_category_id ?? null,
-    conditionOfItemPartCategoryId: template.condition_of_item_part_category_id ?? null,
-    surfaceMaterialCategoryId: template.surface_material_category_id ?? null,
-    itemSurfaceMaterialCategoryId: template.item_surface_material_category_id ?? null,
-    sourceOfDnaCategoryIds: (template.source_of_dna_categories ?? []).map((c) => c.id),
-    backgroundDna: !!template.background_dna,
-    furtherDescription: template.further_description_of_background_and_prevalence ?? null,
+    locationOfBodyCategoryId: template.locationOfBodyCategoryId ?? null,
+    bodyPartConditionCategoryId: template.bodyPartConditionCategoryId ?? null,
+    itemId: template.itemId ?? null,
+    itemPartsCategoryId: template.itemPartsCategoryId ?? null,
+    conditionOfItemPartCategoryId: template.conditionOfItemPartCategoryId ?? null,
+    surfaceMaterialCategoryId: template.surfaceMaterialCategoryId ?? null,
+    itemSurfaceMaterialCategoryId: template.itemSurfaceMaterialCategoryId ?? null,
+    sourceOfDnaCategoryIds: (template.sourceOfDnaCategories ?? []).map((c) => c.id),
+    backgroundDna: !!template.backgroundDna,
+    furtherDescription: template.furtherDescriptionOfBackgroundAndPrevalence ?? null,
   }
 }
 
@@ -112,20 +112,20 @@ export async function saveSurfaceTemplateDraft(
   if (isBlankDraft(draft)) return existingSurfaceTemplateId
 
   const payload = {
-    item_id: draft.kind === 'item' ? draft.itemId : null,
-    location_of_body_category_id:
+    itemId: draft.kind === 'item' ? draft.itemId : null,
+    locationOfBodyCategoryId:
       draft.kind === 'individual' ? draft.locationOfBodyCategoryId : null,
-    body_part_condition_category_id:
+    bodyPartConditionCategoryId:
       draft.kind === 'individual' ? draft.bodyPartConditionCategoryId : null,
-    item_parts_category_id: draft.kind === 'item' ? draft.itemPartsCategoryId : null,
-    condition_of_item_part_category_id:
+    itemPartsCategoryId: draft.kind === 'item' ? draft.itemPartsCategoryId : null,
+    conditionOfItemPartCategoryId:
       draft.kind === 'item' ? draft.conditionOfItemPartCategoryId : null,
-    surface_material_category_id: draft.kind === 'individual' ? draft.surfaceMaterialCategoryId : null,
-    item_surface_material_category_id:
+    surfaceMaterialCategoryId: draft.kind === 'individual' ? draft.surfaceMaterialCategoryId : null,
+    itemSurfaceMaterialCategoryId:
       draft.kind === 'item' ? draft.itemSurfaceMaterialCategoryId : null,
-    source_of_dna_category_ids: draft.kind === 'individual' ? draft.sourceOfDnaCategoryIds : [],
-    background_dna: draft.backgroundDna,
-    further_description_of_background_and_prevalence: draft.furtherDescription || null,
+    sourceOfDnaCategoryIds: draft.kind === 'individual' ? draft.sourceOfDnaCategoryIds : [],
+    backgroundDna: draft.backgroundDna,
+    furtherDescriptionOfBackgroundAndPrevalence: draft.furtherDescription || null,
   }
 
   const template = existingSurfaceTemplateId

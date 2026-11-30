@@ -33,7 +33,7 @@ async function submitJoin() {
   joining.value = true
   joinErrorMessage.value = ''
   try {
-    pendingRequest.value = await joinExistingLab({ laboratory_id: joinLaboratoryId.value })
+    pendingRequest.value = await joinExistingLab({ laboratoryId: joinLaboratoryId.value })
     submitted.value = true
   } catch (err) {
     joinErrorMessage.value = getErrorMessage(
@@ -46,13 +46,13 @@ async function submitJoin() {
 }
 
 const newLabSchema = yup.object({
-  laboratory_name: yup.string().trim().required('Laboratory name is required.'),
-  institutional_affiliation: yup.string().trim().required('Institutional affiliation is required.'),
-  director_head_of_laboratory: yup.string().trim().defined(),
-  street_address: yup.string().trim().defined(),
+  laboratoryName: yup.string().trim().required('Laboratory name is required.'),
+  institutionalAffiliation: yup.string().trim().required('Institutional affiliation is required.'),
+  directorHeadOfLaboratory: yup.string().trim().defined(),
+  streetAddress: yup.string().trim().defined(),
   city: yup.string().trim().required('City is required.'),
   state: yup.string().trim().defined(),
-  postal_code: yup.string().trim().defined(),
+  postalCode: yup.string().trim().defined(),
   country: yup.string().trim().required('Country is required.'),
   email: yup.string().trim().email('Please enter a valid email address.').defined(),
 })
@@ -65,25 +65,25 @@ const {
 } = useForm({
   validationSchema: newLabSchema,
   initialValues: {
-    laboratory_name: '',
-    institutional_affiliation: '',
-    director_head_of_laboratory: '',
-    street_address: '',
+    laboratoryName: '',
+    institutionalAffiliation: '',
+    directorHeadOfLaboratory: '',
+    streetAddress: '',
     city: '',
     state: '',
-    postal_code: '',
+    postalCode: '',
     country: '',
     email: '',
   },
 })
 
-const [laboratoryName] = defineField('laboratory_name')
-const [institutionalAffiliation] = defineField('institutional_affiliation')
-const [directorHeadOfLaboratory] = defineField('director_head_of_laboratory')
-const [streetAddress] = defineField('street_address')
+const [laboratoryName] = defineField('laboratoryName')
+const [institutionalAffiliation] = defineField('institutionalAffiliation')
+const [directorHeadOfLaboratory] = defineField('directorHeadOfLaboratory')
+const [streetAddress] = defineField('streetAddress')
 const [city] = defineField('city')
 const [state] = defineField('state')
-const [postalCode] = defineField('postal_code')
+const [postalCode] = defineField('postalCode')
 const [country] = defineField('country')
 const [email] = defineField('email')
 
@@ -93,13 +93,13 @@ const submitNewLab = handleNewLabSubmit(async (values) => {
   newLabErrorMessage.value = ''
   try {
     pendingRequest.value = await requestNewLaboratory({
-      laboratory_name: values.laboratory_name.trim(),
-      institutional_affiliation: values.institutional_affiliation.trim(),
-      director_head_of_laboratory: values.director_head_of_laboratory.trim() || null,
-      street_address: values.street_address.trim() || null,
+      laboratoryName: values.laboratoryName.trim(),
+      institutionalAffiliation: values.institutionalAffiliation.trim(),
+      directorHeadOfLaboratory: values.directorHeadOfLaboratory.trim() || null,
+      streetAddress: values.streetAddress.trim() || null,
       city: values.city.trim(),
       state: values.state.trim() || null,
-      postal_code: values.postal_code.trim() || null,
+      postalCode: values.postalCode.trim() || null,
       country: values.country.trim(),
       email: values.email.trim() || null,
     })
@@ -135,7 +135,7 @@ onMounted(async () => {
         <h1 class="text-3xl font-medium text-surface-900 dark:text-surface-0">Request pending</h1>
         <p class="text-sm text-surface-500 dark:text-surface-400">
           Your request to join
-          <strong>{{ pendingRequest?.laboratory.laboratory_name }}</strong>
+          <strong>{{ pendingRequest?.laboratory.laboratoryName }}</strong>
           is awaiting review. You'll receive an email once it has been reviewed.
         </p>
       </div>
@@ -182,14 +182,14 @@ onMounted(async () => {
           <UInput
             id="lab-name"
             v-model="laboratoryName"
-            :color="newLabErrors.laboratory_name ? 'error' : undefined"
+            :color="newLabErrors.laboratoryName ? 'error' : undefined"
             class="w-full"
           />
           <UAlert
-            v-if="newLabErrors.laboratory_name"
+            v-if="newLabErrors.laboratoryName"
             color="error"
             variant="subtle"
-            :description="newLabErrors.laboratory_name"
+            :description="newLabErrors.laboratoryName"
           />
         </div>
         <div class="flex flex-col gap-2">
@@ -199,14 +199,14 @@ onMounted(async () => {
           <UInput
             id="lab-affiliation"
             v-model="institutionalAffiliation"
-            :color="newLabErrors.institutional_affiliation ? 'error' : undefined"
+            :color="newLabErrors.institutionalAffiliation ? 'error' : undefined"
             class="w-full"
           />
           <UAlert
-            v-if="newLabErrors.institutional_affiliation"
+            v-if="newLabErrors.institutionalAffiliation"
             color="error"
             variant="subtle"
-            :description="newLabErrors.institutional_affiliation"
+            :description="newLabErrors.institutionalAffiliation"
           />
         </div>
         <div class="flex flex-col gap-2">

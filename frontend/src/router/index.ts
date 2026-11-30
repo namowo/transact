@@ -534,7 +534,7 @@ router.beforeEach(async (to) => {
 
   // Two-factor authentication is required and the user has no second
   // factor yet: the session is only good for setting one up.
-  if (auth.user?.two_factor_setup_required) {
+  if (auth.user?.twoFactorSetupRequired) {
     if (!TWO_FACTOR_SETUP_ROUTES.includes(to.name as string)) {
       return { name: 'two-factor-setup', query: { redirect: to.fullPath } }
     }
@@ -560,7 +560,7 @@ router.beforeEach(async (to) => {
     return { name: 'dashboard' }
   }
 
-  if (to.name === 'register' && !auth.config.registration_enabled) {
+  if (to.name === 'register' && !auth.config.registrationEnabled) {
     return { name: 'login' }
   }
 
@@ -569,7 +569,7 @@ router.beforeEach(async (to) => {
     to.name !== 'email-not-verified' &&
     auth.isAuthenticated &&
     auth.user &&
-    !auth.user.is_verified
+    !auth.user.isVerified
   ) {
     return { name: 'email-not-verified' }
   }
@@ -579,7 +579,7 @@ router.beforeEach(async (to) => {
     to.name !== 'select-laboratory' &&
     to.name !== 'email-not-verified' &&
     auth.isAuthenticated &&
-    !auth.user?.laboratory_id
+    !auth.user?.laboratoryId
   ) {
     return { name: 'select-laboratory' }
   }

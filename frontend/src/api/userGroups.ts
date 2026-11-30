@@ -10,7 +10,7 @@ export function listPermissions() {
 export function listUserGroups(laboratoryId?: string | null) {
   return apiClient
     .get<UserGroup[]>('/user-groups', {
-      params: laboratoryId ? { laboratory_id: laboratoryId } : undefined,
+      params: laboratoryId ? { laboratoryId } : undefined,
     })
     .then((r) => r.data)
 }

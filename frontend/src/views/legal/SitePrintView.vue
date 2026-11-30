@@ -7,13 +7,13 @@ const siteSettings = useSiteSettingsStore()
 onMounted(async () => {
   await siteSettings.load()
   const settings = siteSettings.settings
-  if (settings?.site_print_mode === 'url' && settings.site_print_url) {
-    window.location.href = settings.site_print_url
+  if (settings?.sitePrintMode === 'url' && settings.sitePrintUrl) {
+    window.location.href = settings.sitePrintUrl
   }
 })
 
 const isRedirecting = computed(
-  () => siteSettings.settings?.site_print_mode === 'url' && !!siteSettings.settings.site_print_url,
+  () => siteSettings.settings?.sitePrintMode === 'url' && !!siteSettings.settings.sitePrintUrl,
 )
 </script>
 
@@ -30,15 +30,15 @@ const isRedirecting = computed(
 
     <p v-else-if="isRedirecting" class="text-sm text-muted">
       Redirecting to
-      <a :href="siteSettings.settings!.site_print_url!" class="text-primary">{{
-        siteSettings.settings!.site_print_url
+      <a :href="siteSettings.settings!.sitePrintUrl!" class="text-primary">{{
+        siteSettings.settings!.sitePrintUrl
       }}</a>
     </p>
 
     <div
-      v-else-if="siteSettings.settings?.site_print_text"
+      v-else-if="siteSettings.settings?.sitePrintText"
       class="legal-content text-surface-700 dark:text-surface-200"
-      v-html="siteSettings.settings.site_print_text"
+      v-html="siteSettings.settings.sitePrintText"
     />
 
     <p v-else class="text-sm text-muted">No Site Print has been set up yet.</p>

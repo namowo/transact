@@ -1,3 +1,5 @@
+import { keysToCamel } from './caseConversion'
+
 // Helpers for file downloads via axios (responseType: 'blob').
 
 // Prefers `filename*` (UTF-8, keeps umlauts in study titles) over the
@@ -32,7 +34,9 @@ export async function unwrapBlobError(err: unknown): Promise<never> {
   const data = (err as { response?: { data?: unknown } })?.response?.data
   if (data instanceof Blob) {
     try {
-      ;(err as { response: { data: unknown } }).response.data = JSON.parse(await data.text())
+      ;(err as { response: { data: unknown } }).response.data = keysToCamel(
+        JSON.parse(await data.text()),
+      )
     } catch {
       // Leave the original error as is.
     }

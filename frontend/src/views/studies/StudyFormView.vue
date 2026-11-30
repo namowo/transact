@@ -44,9 +44,9 @@ const canPickLaboratory = computed(
   () => editingId.value === null && auth.can('laboratories.edit_all_data'),
 )
 const targetLaboratoryId = ref<string | null>(
-  typeof route.query.laboratory_id === 'string'
-    ? route.query.laboratory_id
-    : (auth.user?.laboratory_id ?? null),
+  typeof route.query.laboratoryId === 'string'
+    ? route.query.laboratoryId
+    : (auth.user?.laboratoryId ?? null),
 )
 const laboratoryOptions = ref<Laboratory[]>([])
 watch(
@@ -57,8 +57,8 @@ watch(
       const all = await listLaboratories()
       laboratoryOptions.value = all.filter(
         (lab) =>
-          lab.id === auth.user?.laboratory_id ||
-          (lab.allow_admin_data_entry && lab.approval_status === 'approved'),
+          lab.id === auth.user?.laboratoryId ||
+          (lab.allowAdminDataEntry && lab.approvalStatus === 'approved'),
       )
     } catch {
       laboratoryOptions.value = []
@@ -123,26 +123,26 @@ const purposeOptions: { label: string; value: 'transfer' | 'repository' }[] = [
 
 interface AuthorFormValue {
   title: string | null
-  first_name: string
-  last_name: string
+  firstName: string
+  lastName: string
 }
 
 function emptyAuthor(): AuthorFormValue {
-  return { title: null, first_name: '', last_name: '' }
+  return { title: null, firstName: '', lastName: '' }
 }
 
 function formatAuthorName(author: AuthorFormValue): string {
-  return [author.title, author.first_name, author.last_name].filter(Boolean).join(' ').trim()
+  return [author.title, author.firstName, author.lastName].filter(Boolean).join(' ').trim()
 }
 
 function authorHasName(author: AuthorFormValue): boolean {
-  return !!author.first_name.trim() && !!author.last_name.trim()
+  return !!author.firstName.trim() && !!author.lastName.trim()
 }
 
 const authorSchema = yup.object({
   title: yup.string().trim().nullable().defined(),
-  first_name: yup.string().trim().required('First name is required.'),
-  last_name: yup.string().trim().required('Last name is required.'),
+  firstName: yup.string().trim().required('First name is required.'),
+  lastName: yup.string().trim().required('Last name is required.'),
 })
 
 const MIN_YEAR = 1900
@@ -169,7 +169,7 @@ const schema = yup.object({
   description: yup.string().trim().defined(),
   authors: yup.array().of(authorSchema).min(1, 'Please add at least one author.'),
   correspondingAuthorIndex: yup.number().nullable().defined(),
-  corresponding_author_email: yup
+  correspondingAuthorEmail: yup
     .string()
     .trim()
     .email('Please enter a valid email address.')
@@ -178,7 +178,7 @@ const schema = yup.object({
     .string()
     .nullable()
     .required('Please choose either "Plan a transfer experiment" or "Add data to repository".'),
-  quality_check_passed: yup.boolean().defined(),
+  qualityCheckPassed: yup.boolean().defined(),
 })
 
 const { defineField, errors, handleSubmit, setValues, submitCount } = useForm({
@@ -192,9 +192,9 @@ const { defineField, errors, handleSubmit, setValues, submitCount } = useForm({
     description: '',
     authors: [emptyAuthor()],
     correspondingAuthorIndex: null as number | null,
-    corresponding_author_email: '',
+    correspondingAuthorEmail: '',
     purpose: null as 'transfer' | 'repository' | null,
-    quality_check_passed: false,
+    qualityCheckPassed: false,
   },
 })
 
@@ -207,7 +207,7 @@ const [year, yearAttrs] = defineField('year')
 const [abstractField, abstractAttrs] = defineField('abstract')
 const [description, descriptionAttrs] = defineField('description')
 const [correspondingAuthorIndex] = defineField('correspondingAuthorIndex')
-const [correspondingEmail, correspondingEmailAttrs] = defineField('corresponding_author_email')
+const [correspondingEmail, correspondingEmailAttrs] = defineField('correspondingAuthorEmail')
 const [purpose] = defineField('purpose')
 
 const {
@@ -269,7 +269,7 @@ watch(correspondingAuthorOptions, (options) => {
   }
 })
 
-function showAuthorError(index: number, field: 'first_name' | 'last_name'): string | undefined {
+function showAuthorError(index: number, field: 'firstName' | 'lastName'): string | undefined {
   if (!submitCount.value) return undefined
   return errors.value[`authors[${index}].${field}`]
 }
@@ -294,12 +294,12 @@ onMounted(async () => {
     const authors = study.authors.length
       ? study.authors.map((author) => ({
           title: author.title ?? null,
-          first_name: author.first_name,
-          last_name: author.last_name,
+          firstName: author.firstName,
+          lastName: author.lastName,
         }))
       : [emptyAuthor()]
-    const correspondingIndex = study.corresponding_author_name
-      ? authors.findIndex((author) => formatAuthorName(author) === study.corresponding_author_name)
+    const correspondingIndex = study.correspondingAuthorName
+      ? authors.findIndex((author) => formatAuthorName(author) === study.correspondingAuthorName)
       : -1
     setValues({
       title: study.title ?? '',
@@ -310,13 +310,13 @@ onMounted(async () => {
       description: study.description ?? '',
       authors,
       correspondingAuthorIndex: correspondingIndex >= 0 ? correspondingIndex : null,
-      corresponding_author_email: study.corresponding_author_email ?? '',
-      purpose: study.plan_a_transfer_experiment
+      correspondingAuthorEmail: study.correspondingAuthorEmail ?? '',
+      purpose: study.planATransferExperiment
         ? 'transfer'
-        : study.add_data_to_repository
+        : study.addDataToRepository
           ? 'repository'
           : null,
-      quality_check_passed: !!study.quality_check_passed,
+      qualityCheckPassed: !!study.qualityCheckPassed,
     })
     loadReview()
   } catch {
@@ -355,8 +355,8 @@ function onReviewChanged(value: StudyReview) {
   if (loadedStudy.value) {
     loadedStudy.value = {
       ...loadedStudy.value,
-      review_status: value.status,
-      quality_check_passed: value.status === 'passed' || loadedStudy.value.quality_check_passed,
+      reviewStatus: value.status,
+      qualityCheckPassed: value.status === 'passed' || loadedStudy.value.qualityCheckPassed,
     }
   }
 }
@@ -378,7 +378,7 @@ function onInvalidSubmit({ errors: invalid }: { errors: Partial<Record<string, s
     tour.goTo('authors', 'Enter the first and last name of at least one author.')
   } else if (fields.includes('year') || fields.includes('doi')) {
     tour.goTo('publication', 'Please correct the publication details.')
-  } else if (fields.includes('corresponding_author_email')) {
+  } else if (fields.includes('correspondingAuthorEmail')) {
     tour.goTo('contact', 'Please enter a valid email address.')
   }
 }
@@ -399,24 +399,24 @@ const onSubmit = handleSubmit(async (values) => {
       year: values.year != null ? String(values.year) : null,
       abstract: values.abstract.trim() || null,
       description: values.description.trim() || null,
-      corresponding_author_name: correspondingAuthor
+      correspondingAuthorName: correspondingAuthor
         ? formatAuthorName(correspondingAuthor) || null
         : null,
-      corresponding_author_email: values.corresponding_author_email.trim() || null,
-      plan_a_transfer_experiment: values.purpose === 'transfer',
-      add_data_to_repository: values.purpose === 'repository',
-      quality_check_passed: values.quality_check_passed,
+      correspondingAuthorEmail: values.correspondingAuthorEmail.trim() || null,
+      planATransferExperiment: values.purpose === 'transfer',
+      addDataToRepository: values.purpose === 'repository',
+      qualityCheckPassed: values.qualityCheckPassed,
       authors: values.authors.map((author) => ({
         title: author.title?.trim() || null,
-        first_name: author.first_name.trim(),
-        last_name: author.last_name.trim(),
+        firstName: author.firstName.trim(),
+        lastName: author.lastName.trim(),
       })),
     }
 
     if (editingId.value === null) {
       const laboratoryId =
-        (canPickLaboratory.value && targetLaboratoryId.value) || auth.user!.laboratory_id!
-      const payload: StudyCreate = { ...shared, laboratory_id: laboratoryId }
+        (canPickLaboratory.value && targetLaboratoryId.value) || auth.user!.laboratoryId!
+      const payload: StudyCreate = { ...shared, laboratoryId }
       const created = await createStudy(payload)
       router.push({ name: 'studies-edit', params: { id: created.id }, query: { step: 'planning' } })
     } else {
@@ -459,8 +459,8 @@ async function switchPurpose(newPurpose: 'transfer' | 'repository') {
   switchPurposeError.value = ''
   try {
     await updateStudy(editingId.value, {
-      plan_a_transfer_experiment: newPurpose === 'transfer',
-      add_data_to_repository: newPurpose === 'repository',
+      planATransferExperiment: newPurpose === 'transfer',
+      addDataToRepository: newPurpose === 'repository',
     })
     purpose.value = newPurpose
   } catch {
@@ -567,11 +567,11 @@ function confirmDeleteStudy() {
       variant="subtle"
       icon="i-lucide-eye"
       title="View only"
-      :description="`This study belongs to ${loadedStudy?.laboratory?.laboratory_name ?? 'another laboratory'}. Only members of that laboratory can edit it.`"
+      :description="`This study belongs to ${loadedStudy?.laboratory?.laboratoryName ?? 'another laboratory'}. Only members of that laboratory can edit it.`"
     />
 
     <UAlert
-      v-if="review?.status === 'changes_requested' && review.can_respond"
+      v-if="review?.status === 'changes_requested' && review.canRespond"
       color="warning"
       variant="subtle"
       icon="i-lucide-message-square-warning"
@@ -590,7 +590,7 @@ function confirmDeleteStudy() {
       ]"
     />
     <UAlert
-      v-else-if="review?.status === 'in_review' && review.can_review"
+      v-else-if="review?.status === 'in_review' && review.canReview"
       color="info"
       variant="subtle"
       icon="i-lucide-search-check"
@@ -645,7 +645,7 @@ function confirmDeleteStudy() {
               <USelectMenu
                 v-model="targetLaboratoryId"
                 :items="laboratoryOptions"
-                label-key="laboratory_name"
+                label-key="laboratoryName"
                 value-key="id"
                 class="w-full"
               />
@@ -695,15 +695,11 @@ function confirmDeleteStudy() {
                   clear
                   class="w-full sm:w-28 sm:shrink-0"
                 />
-                <UFormField class="flex-1" :error="showAuthorError(index, 'first_name')">
-                  <UInput
-                    v-model="field.value.first_name"
-                    placeholder="First name"
-                    class="w-full"
-                  />
+                <UFormField class="flex-1" :error="showAuthorError(index, 'firstName')">
+                  <UInput v-model="field.value.firstName" placeholder="First name" class="w-full" />
                 </UFormField>
-                <UFormField class="flex-1" :error="showAuthorError(index, 'last_name')">
-                  <UInput v-model="field.value.last_name" placeholder="Last name" class="w-full" />
+                <UFormField class="flex-1" :error="showAuthorError(index, 'lastName')">
+                  <UInput v-model="field.value.lastName" placeholder="Last name" class="w-full" />
                 </UFormField>
                 <UButton
                   v-if="!readOnly"
@@ -780,7 +776,7 @@ function confirmDeleteStudy() {
                 />
               </UFormField>
 
-              <UFormField label="Email" hint="Optional" :error="errors.corresponding_author_email">
+              <UFormField label="Email" hint="Optional" :error="errors.correspondingAuthorEmail">
                 <UInput
                   id="study-contact-email"
                   v-model="correspondingEmail"

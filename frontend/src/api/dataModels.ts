@@ -91,7 +91,7 @@ export async function downloadDataModel(
 ) {
   const response = await apiClient
     .get<Blob>(`/data-models/${id}/download`, {
-      params: { format, study_ids: studyIds?.length ? studyIds : undefined },
+      params: { format, studyIds: studyIds?.length ? studyIds : undefined },
       // FastAPI reads lists as repeated keys: study_ids=a&study_ids=b.
       paramsSerializer: { indexes: null },
       responseType: 'blob',

@@ -47,7 +47,7 @@ defineProps<{
       <span class="flex items-center justify-between gap-1">
         <span class="text-xs text-muted truncate">{{ info(node.contact).templateName }}</span>
         <UButton
-          v-if="dnd && node.contact.previous_contact_id"
+          v-if="dnd && node.contact.previousContactId"
           icon="i-lucide-x"
           color="neutral"
           variant="ghost"

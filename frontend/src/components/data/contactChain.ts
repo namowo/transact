@@ -6,7 +6,7 @@ export interface ContactChainNode {
   next: ContactChainNode[]
 }
 
-// Builds the forest of chains from the contacts' previous_contact_id links.
+// Builds the forest of chains from the contacts' previousContactId links.
 // Roots are contacts with no (known) predecessor; contacts whose predecessor
 // is outside the given list count as roots too, so a filtered view never
 // drops them. Only roots that actually lead somewhere are returned unless
@@ -20,8 +20,8 @@ export function buildContactChains(
   )
   const roots: ContactChainNode[] = []
   for (const node of nodes.values()) {
-    const parent = node.contact.previous_contact_id
-      ? nodes.get(node.contact.previous_contact_id)
+    const parent = node.contact.previousContactId
+      ? nodes.get(node.contact.previousContactId)
       : undefined
     if (parent) parent.next.push(node)
     else roots.push(node)
@@ -35,7 +35,7 @@ export function chainLength(node: ContactChainNode): number {
 
 // The individual taking part in a contact, whichever side they are on.
 export function contactIndividualIds(contact: Contact): string[] {
-  return [contact.donor_surface?.individual_id, contact.recipient_surface?.individual_id].filter(
+  return [contact.donorSurface?.individualId, contact.recipientSurface?.individualId].filter(
     (id): id is string => !!id,
   )
 }

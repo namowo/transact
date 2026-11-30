@@ -49,7 +49,7 @@ onKeyStroke('Escape', () => {
 })
 
 const auth = useAuthStore()
-const laboratoryId = computed(() => auth.user?.laboratory_id ?? null)
+const laboratoryId = computed(() => auth.user?.laboratoryId ?? null)
 
 const editingId = computed(() => props.editingRow?.id ?? null)
 
@@ -177,13 +177,13 @@ async function onSubmit() {
     }
 
     const payload = {
-      laboratory_id: laboratoryId.value,
-      swab_method_id: subMethodIds.swab,
-      tape_method_id: subMethodIds.tape,
-      vacuum_method_id: subMethodIds.vacuum,
-      cutting_method_id: subMethodIds.cutting,
-      scraping_method_id: subMethodIds.scraping,
-      picking_method_id: subMethodIds.picking,
+      laboratoryId: laboratoryId.value,
+      swabMethodId: subMethodIds.swab,
+      tapeMethodId: subMethodIds.tape,
+      vacuumMethodId: subMethodIds.vacuum,
+      cuttingMethodId: subMethodIds.cutting,
+      scrapingMethodId: subMethodIds.scraping,
+      pickingMethodId: subMethodIds.picking,
     }
 
     if (editingId.value === null) {
