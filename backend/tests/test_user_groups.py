@@ -286,8 +286,13 @@ async def test_leaving_the_lab_drops_lab_groups(
         json={"laboratory_id": str(other_lab.id)},
     )
     assert response.status_code == 200
-    assert [g["system_key"] for g in response.json()["groups"]] == [
-        SystemGroup.QUALITY_CHECKER.value
+    # Global groups stay; the new laboratory's member group is added.
+    assert sorted(
+        (g["system_key"] or "", g["is_default"], g["laboratory_id"])
+        for g in response.json()["groups"]
+    ) == [
+        ("", True, str(other_lab.id)),
+        (SystemGroup.QUALITY_CHECKER.value, False, None),
     ]
 
 
@@ -370,7 +375,12 @@ async def test_founder_of_approved_lab_becomes_its_lab_admin(
 
     me = (await _login(client, founder).get("/api/v1/users/me")).json()
     assert me["laboratory_id"] == request["laboratory_id"]
-    assert [g["system_key"] for g in me["groups"]] == [SystemGroup.LAB_ADMINISTRATOR.value]
+    assert sorted((g["system_key"] or "", g["is_default"]) for g in me["groups"]) == [
+        ("", True),  # the laboratory's member group
+        (SystemGroup.LAB_ADMINISTRATOR.value, False),
+    ]
+    # Founders can enter data straight away.
+    assert Permission.ENTER_DATA.value in me["permissions"]
 
 
 @pytest.mark.asyncio

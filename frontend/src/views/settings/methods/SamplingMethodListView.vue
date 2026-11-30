@@ -151,7 +151,12 @@ async function deleteRow(row: SamplingMethod) {
   <div class="flex flex-col gap-6">
     <div class="flex items-center justify-between">
       <h1 class="text-2xl font-bold text-surface-900 dark:text-surface-0">Sampling methods</h1>
-      <UButton label="Add sampling method" icon="i-lucide-plus" @click="openCreate" />
+      <UButton
+        v-if="auth.canManageMethods"
+        label="Add sampling method"
+        icon="i-lucide-plus"
+        @click="openCreate"
+      />
     </div>
 
     <UAlert v-if="loadError" color="error" variant="outline" :description="loadError" />
@@ -198,7 +203,7 @@ async function deleteRow(row: SamplingMethod) {
             </div>
           </div>
 
-          <div class="flex gap-1 shrink-0">
+          <div v-if="auth.canManageMethods" class="flex gap-1 shrink-0">
             <UButton
               icon="i-lucide-pencil"
               variant="ghost"

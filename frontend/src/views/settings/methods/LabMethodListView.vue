@@ -183,6 +183,7 @@ function columnValue(row: MethodRow, key: string) {
         {{ config.label }} methods
       </h1>
       <UButton
+        v-if="auth.canManageMethods"
         :label="`Add ${config.entryLabel ?? 'entry'}`"
         icon="i-lucide-plus"
         @click="openCreate"
@@ -226,7 +227,7 @@ function columnValue(row: MethodRow, key: string) {
           {{ columnValue(row.original, colKey) }}
         </template>
         <template #actions-cell="{ row }">
-          <div class="flex gap-1 justify-end">
+          <div v-if="auth.canManageMethods" class="flex gap-1 justify-end">
             <UButton
               icon="i-lucide-pencil"
               variant="ghost"

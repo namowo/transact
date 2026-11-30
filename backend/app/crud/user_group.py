@@ -77,6 +77,54 @@ async def add_to_system_group(db: AsyncSession, user: User, key: SystemGroup) ->
         user.groups.append(group)
 
 
+# --- The laboratory's member group ------------------------------------------
+
+MEMBER_GROUP_NAME = "Members"
+MEMBER_GROUP_DESCRIPTION = "Everyone in the laboratory. New members join automatically."
+MEMBER_GROUP_PERMISSIONS = sorted(
+    [Permission.ENTER_DATA.value, Permission.MANAGE_LAB_METHODS.value]
+)
+
+
+async def get_member_group(db: AsyncSession, laboratory_id: UUID) -> UserGroup:
+    """The laboratory's member group, created with data entry rights if it
+    doesn't exist yet. Doesn't commit."""
+    result = await db.execute(
+        select(UserGroup).where(
+            UserGroup.laboratory_id == laboratory_id, UserGroup.is_default.is_(True)
+        )
+    )
+    group = result.scalars().first()
+    if group is None:
+        name = MEMBER_GROUP_NAME
+        taken = await db.execute(
+            select(UserGroup.id).where(
+                UserGroup.laboratory_id == laboratory_id,
+                func.lower(UserGroup.name) == name.lower(),
+            )
+        )
+        if taken.first() is not None:
+            name = "Laboratory members"
+        group = UserGroup(
+            name=name,
+            description=MEMBER_GROUP_DESCRIPTION,
+            laboratory_id=laboratory_id,
+            is_default=True,
+            permissions=list(MEMBER_GROUP_PERMISSIONS),
+        )
+        db.add(group)
+        await db.flush()
+    return group
+
+
+async def join_member_group(db: AsyncSession, user: User, laboratory_id: UUID) -> None:
+    """Add `user` to the member group of `laboratory_id` (no permission
+    checks; for joining a laboratory). Doesn't commit."""
+    group = await get_member_group(db, laboratory_id)
+    if all(g.id != group.id for g in user.groups):
+        user.groups.append(group)
+
+
 async def list_members_with(db: AsyncSession, permission: Permission) -> list[User]:
     """Active users whose groups grant `permission`."""
     result = await db.execute(
@@ -265,6 +313,8 @@ async def delete_group(db: AsyncSession, actor: User, group: UserGroup) -> None:
     _assert_may_define(actor, group.laboratory_id)
     if group.system_key is not None:
         raise _bad_request("Built-in groups can't be deleted.")
+    if group.is_default:
+        raise _bad_request("The laboratory's member group can't be deleted.")
     missing = set(group.permissions) - actor.permissions
     if missing:
         raise _forbidden("You can't delete a group granting permissions you don't have.")

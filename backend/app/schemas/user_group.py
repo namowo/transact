@@ -20,6 +20,7 @@ class UserGroupBrief(BaseModel):
     name: str
     system_key: Optional[str] = None
     laboratory_id: Optional[UUID] = None
+    is_default: bool = False
 
 
 class UserGroupRead(UserGroupBrief):

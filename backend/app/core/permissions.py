@@ -101,6 +101,20 @@ def assert_can_edit_study(study: Study, user: User) -> None:
         )
 
 
+def assert_manages_methods(user: User, laboratory_id: Optional[UUID]) -> None:
+    """Raise 403 unless `user` may change methods of `laboratory_id`: anyone
+    managing all methods, or members of that laboratory managing its methods.
+    Methods without a laboratory are left to the former."""
+    if user.can(Permission.MANAGE_METHODS):
+        return
+    if user.can_in_laboratory(Permission.MANAGE_LAB_METHODS, laboratory_id):
+        return
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="You can only change the methods of your own laboratory.",
+    )
+
+
 async def assert_can_edit_studies(
     db: AsyncSession, user: User, study_ids: Iterable[Optional[UUID]]
 ) -> None:

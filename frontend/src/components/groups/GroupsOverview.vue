@@ -36,7 +36,7 @@ function rowMenuItems(group: UserGroup): DropdownMenuItem[] {
   const items: DropdownMenuItem[] = [
     { label: 'Edit', icon: 'i-lucide-pencil', onSelect: () => emit('edit', group) },
   ]
-  if (!group.system_key) {
+  if (!group.system_key && !group.is_default) {
     items.push(
       { type: 'separator' },
       {
@@ -76,6 +76,12 @@ function rowMenuItems(group: UserGroup): DropdownMenuItem[] {
               variant="outline"
               size="sm"
             />
+            <UTooltip
+              v-else-if="row.original.is_default"
+              text="New members of the laboratory join this group automatically."
+            >
+              <UBadge label="Everyone" color="neutral" variant="outline" size="sm" />
+            </UTooltip>
           </div>
           <span v-if="row.original.description" class="text-xs text-muted">
             {{ row.original.description }}
