@@ -66,7 +66,10 @@ const columns = computed<TableColumn<Study>[]>(() => [
   { id: 'authors', accessorKey: 'authors', header: 'Authors' },
   { id: 'doi', accessorKey: 'doi', header: 'DOI', meta: { class: { td: 'w-40' } } },
   { id: 'year', accessorKey: 'year', header: sortHeader('Year'), meta: { class: { td: 'w-24' } } },
-  { id: 'laboratory', header: sortHeader('Laboratory'), meta: { class: { td: 'w-48' } } },
+  // Redundant when only the user's own laboratory is shown.
+  ...(props.scope === 'all'
+    ? [{ id: 'laboratory', header: sortHeader('Laboratory'), meta: { class: { td: 'w-48' } } }]
+    : []),
   { id: 'qc', header: 'QC', meta: { class: { td: 'w-32' } } },
   {
     id: 'created_at',
@@ -151,7 +154,7 @@ function onRowSelect(_event: Event, row: TableRow<Study>) {
     <div class="flex items-center justify-between">
       <div>
         <h1 class="text-2xl font-bold text-surface-900 dark:text-surface-0">
-          {{ props.scope === 'laboratory' ? 'Studies by Laboratory' : 'All Studies' }}
+          {{ props.scope === 'laboratory' ? 'Laboratory Studies' : 'All Studies' }}
         </h1>
         <p class="text-surface-500 dark:text-surface-400 text-sm mt-1">
           {{
@@ -187,7 +190,7 @@ function onRowSelect(_event: Event, row: TableRow<Study>) {
           <UFormField label="Year">
             <UInput v-model="view.filters.year" placeholder="Search by year" class="w-full" />
           </UFormField>
-          <UFormField label="Laboratory">
+          <UFormField v-if="props.scope === 'all'" label="Laboratory">
             <UInput
               v-model="view.filters.laboratory"
               placeholder="Search by laboratory"

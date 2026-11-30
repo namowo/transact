@@ -311,12 +311,10 @@ async function deleteUserConfirmed(user: User) {
 <template>
   <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h1 class="text-2xl font-bold text-surface-900 dark:text-surface-0">Manage Users</h1>
-        <p class="text-sm text-muted">
-          What users may do comes from their groups. Define groups under Groups &amp; Permissions.
-        </p>
-      </div>
+      <p class="text-sm text-muted">
+        What users may do comes from their groups. Define groups on the Groups &amp; Permissions
+        tab.
+      </p>
       <UButton
         v-if="auth.config.invitations_enabled"
         label="Invite user"

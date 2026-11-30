@@ -24,6 +24,38 @@ const { labRequestCount, newLabRequestCount, load: loadPendingRequests } = usePe
 
 if (auth.isAuthenticated) loadPendingRequests()
 
+const routeName = computed(() => route.name?.toString() ?? '')
+
+// Tour targets for whole sections, by the heading that opens them.
+const sectionTourClass: Record<string, string> = {
+  Laboratory: 'tour-nav-laboratory',
+  'Lab Admin': 'tour-nav-lab-admin',
+  Review: 'tour-nav-quality',
+  Admin: 'tour-nav-admin',
+}
+
+// Managing the user's own laboratory; each page needs its own permission.
+const labAdminItems = computed<NavigationMenuItem[]>(() => [
+  ...(auth.canAny('lab.manage_members', 'lab.manage_groups')
+    ? [
+        {
+          label: 'Users & Groups',
+          icon: 'i-lucide-users',
+          to: { name: auth.isLabAdmin ? 'lab-users' : 'lab-groups' },
+          active: routeName.value === 'lab-users' || routeName.value === 'lab-groups',
+          badge: labRequestCount.value > 0 ? labRequestCount.value : undefined,
+        },
+      ]
+    : []),
+  ...(auth.can('lab.manage_settings')
+    ? [{ label: 'Settings', icon: 'i-lucide-settings', to: { name: 'lab-settings' } }]
+    : []),
+])
+
+// A compact sidebar: shorter links and section headings.
+const navMenuUi = { link: 'py-1', label: 'pt-0 pb-0.5 text-muted' }
+
+// Sections are always expanded: a heading followed by its links.
 const navGroups = computed<NavigationMenuItem[][]>(() =>
   auth.isAuthenticated
     ? [
@@ -32,13 +64,11 @@ const navGroups = computed<NavigationMenuItem[][]>(() =>
           {
             label: 'Studies',
             icon: 'i-lucide-book-open',
-            type: 'trigger',
+            to: { name: 'studies-all' },
+            // The laboratory's own studies have their own entry below.
+            active:
+              routeName.value.startsWith('studies-') && routeName.value !== 'studies-laboratory',
             class: 'tour-nav-studies',
-            defaultOpen: route.name?.toString().startsWith('studies-'),
-            children: [
-              { label: 'By Laboratory', to: { name: 'studies-laboratory' } },
-              { label: 'All', to: { name: 'studies-all' } },
-            ],
           },
           {
             label: 'Data download',
@@ -46,90 +76,80 @@ const navGroups = computed<NavigationMenuItem[][]>(() =>
             to: { name: 'data-models' },
             class: 'tour-nav-data',
           },
-          ...(auth.canQualityCheck
+        ],
+        [
+          { label: 'Laboratory', type: 'label' },
+          ...(auth.user?.laboratory_id
             ? [
+                {
+                  label: 'Studies',
+                  icon: 'i-lucide-book-marked',
+                  to: { name: 'studies-laboratory' },
+                },
+              ]
+            : []),
+          {
+            label: 'Methods',
+            icon: 'i-lucide-flask-conical',
+            to: { name: 'settings-methods-extraction' },
+            active: routeName.value.startsWith('settings-methods-'),
+          },
+        ],
+        ...(labAdminItems.value.length
+          ? [[{ label: 'Lab Admin', type: 'label' as const }, ...labAdminItems.value]]
+          : []),
+        ...(auth.canQualityCheck
+          ? [
+              [
+                { label: 'Review', type: 'label' as const },
                 {
                   label: 'Quality Check',
                   icon: 'i-lucide-square-check',
                   to: { name: 'studies-quality-check' },
-                  class: 'tour-nav-quality',
                 },
-              ]
-            : []),
-        ],
-        [
-          {
-            label: 'Laboratory',
-            icon: 'i-lucide-building-2',
-            type: 'trigger',
-            class: 'tour-nav-laboratory',
-            defaultOpen:
-              route.name?.toString().startsWith('settings-methods-') ||
-              route.name === 'lab-users' ||
-              route.name === 'lab-groups' ||
-              route.name === 'lab-settings',
-            badge: labRequestCount.value > 0 ? labRequestCount.value : undefined,
-            children: [
-              { label: 'Methods', to: { name: 'settings-methods-extraction' } },
-              ...(auth.isLabAdmin
-                ? [
-                    {
-                      label: 'Users',
-                      to: { name: 'lab-users' },
-                      badge: labRequestCount.value > 0 ? labRequestCount.value : undefined,
-                    },
-                  ]
-                : []),
-              ...(auth.can('lab.manage_groups')
-                ? [{ label: 'Groups', to: { name: 'lab-groups' } }]
-                : []),
-              ...(auth.can('lab.manage_settings')
-                ? [{ label: 'Settings', to: { name: 'lab-settings' } }]
-                : []),
-            ],
-          },
-          ...(auth.isAdmin
-            ? [
-                {
-                  label: 'Admin',
-                  icon: 'i-lucide-shield',
-                  type: 'trigger' as const,
-                  class: 'tour-nav-admin',
-                  defaultOpen:
-                    route.name === 'admin-users' ||
-                    route.name === 'admin-groups' ||
-                    route.name === 'laboratories' ||
-                    route.name === 'admin-item-catalog' ||
-                    route.name === 'admin-legal',
-                  badge: newLabRequestCount.value > 0 ? newLabRequestCount.value : undefined,
-                  children: [
-                    ...(auth.can('users.manage')
-                      ? [{ label: 'Users', to: { name: 'admin-users' } }]
-                      : []),
-                    ...(auth.can('groups.manage')
-                      ? [{ label: 'Groups & Permissions', to: { name: 'admin-groups' } }]
-                      : []),
-                    ...(auth.can('laboratories.manage')
-                      ? [
-                          {
-                            label: 'Laboratories',
-                            to: { name: 'laboratories' },
-                            badge:
-                              newLabRequestCount.value > 0 ? newLabRequestCount.value : undefined,
-                          },
-                        ]
-                      : []),
-                    ...(auth.canAny('catalog.edit', 'catalog.delete')
-                      ? [{ label: 'Item Catalog', to: { name: 'admin-item-catalog' } }]
-                      : []),
-                    ...(auth.can('site_settings.manage')
-                      ? [{ label: 'Legal Pages', to: { name: 'admin-legal' } }]
-                      : []),
-                  ],
-                },
-              ]
-            : []),
-        ],
+              ],
+            ]
+          : []),
+        ...(auth.isAdmin
+          ? [
+              [
+                { label: 'Admin', type: 'label' as const },
+                ...(auth.canAny('users.manage', 'groups.manage')
+                  ? [
+                      {
+                        label: 'Users & Groups',
+                        icon: 'i-lucide-users',
+                        to: { name: auth.can('users.manage') ? 'admin-users' : 'admin-groups' },
+                        active:
+                          routeName.value === 'admin-users' || routeName.value === 'admin-groups',
+                      },
+                    ]
+                  : []),
+                ...(auth.can('laboratories.manage')
+                  ? [
+                      {
+                        label: 'Laboratories',
+                        icon: 'i-lucide-building-2',
+                        to: { name: 'laboratories' },
+                        badge: newLabRequestCount.value > 0 ? newLabRequestCount.value : undefined,
+                      },
+                    ]
+                  : []),
+                ...(auth.canAny('catalog.edit', 'catalog.delete')
+                  ? [
+                      {
+                        label: 'Item Catalog',
+                        icon: 'i-lucide-package',
+                        to: { name: 'admin-item-catalog' },
+                      },
+                    ]
+                  : []),
+                ...(auth.can('site_settings.manage')
+                  ? [{ label: 'Legal Pages', icon: 'i-lucide-scale', to: { name: 'admin-legal' } }]
+                  : []),
+              ],
+            ]
+          : []),
       ]
     : [
         [
@@ -169,9 +189,17 @@ function initials(firstName?: string, lastName?: string) {
 }
 
 const breadcrumbItems = computed(() => {
-  const items = route.matched
-    .filter((r) => r.meta.breadcrumb)
-    .map((r) => ({ label: r.meta.breadcrumb as string, name: r.name as string | undefined }))
+  // A page in a sidebar section starts its trail at that section's heading.
+  const sectionIndex = route.matched.map((r) => !!r.meta.section).lastIndexOf(true)
+  const items = [
+    ...(sectionIndex >= 0
+      ? [{ label: route.matched[sectionIndex]!.meta.section!, name: undefined }]
+      : []),
+    ...route.matched
+      .slice(Math.max(sectionIndex, 0))
+      .filter((r) => r.meta.breadcrumb)
+      .map((r) => ({ label: r.meta.breadcrumb as string, name: r.name as string | undefined })),
+  ]
 
   if (route.name === 'docs-page') {
     // "Documentation" links back to the overview.
@@ -232,6 +260,7 @@ const footerLinks = [
       resizable
       class="bg-elevated/25"
       :ui="{
+        body: 'gap-3',
         root: 'transition-[width] duration-200 ease-in-out data-[dragging=true]:transition-none',
       }"
     >
@@ -256,7 +285,8 @@ const footerLinks = [
           orientation="vertical"
           tooltip
           popover
-          :class="index > 0 && 'mt-4'"
+          :ui="navMenuUi"
+          :class="sectionTourClass[group[0]?.label ?? '']"
         />
 
         <UNavigationMenu
@@ -265,6 +295,7 @@ const footerLinks = [
           orientation="vertical"
           tooltip
           popover
+          :ui="navMenuUi"
           class="mt-auto"
           data-tour="nav-docs"
         />

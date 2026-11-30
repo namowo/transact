@@ -24,7 +24,7 @@ const onboarding: TourDefinition = {
       side: 'right',
       title: 'Studies',
       description:
-        "Find your laboratory's studies under 'By Laboratory'. 'All' shows every study. You can view other laboratories' studies but not edit them.",
+        "Every study in the repository. You can view other laboratories' studies but not edit them; your own laboratory's studies are under 'Laboratory → Studies'.",
     },
     {
       id: 'data-download',
@@ -36,6 +36,26 @@ const onboarding: TourDefinition = {
         'Choose the tables, columns and filters you need, preview the result and download it. Save your selection as a data model to reuse or share it.',
     },
     {
+      id: 'laboratory',
+      icon: 'i-lucide-building-2',
+      target: '.tour-nav-laboratory',
+      side: 'right',
+      title: 'Your laboratory',
+      description:
+        "Your laboratory's studies live here. Set up the methods it uses (extraction, PCR, CE, sampling and more) once and reuse them in every study.",
+    },
+    {
+      id: 'lab-admin',
+      icon: 'i-lucide-user-cog',
+      target: '.tour-nav-lab-admin',
+      side: 'right',
+      title: 'Lab administration',
+      description:
+        "Manage your laboratory's members and join requests, its groups and permissions, and its settings.",
+      when: ({ auth }) =>
+        auth.canAny('lab.manage_members', 'lab.manage_groups', 'lab.manage_settings'),
+    },
+    {
       id: 'quality-check',
       icon: 'i-lucide-square-check',
       target: '.tour-nav-quality',
@@ -44,16 +64,6 @@ const onboarding: TourDefinition = {
       description:
         'Studies submitted for review are listed here. Open one to comment on it, see what changed since the last round, and request changes or pass it.',
       when: ({ auth }) => auth.canQualityCheck,
-    },
-    {
-      id: 'laboratory',
-      icon: 'i-lucide-building-2',
-      target: '.tour-nav-laboratory',
-      side: 'right',
-      title: 'Your laboratory',
-      description: ({ auth }) =>
-        'Set up the methods your laboratory uses (extraction, PCR, CE, sampling and more) once and reuse them in every study.' +
-        (auth.isLabAdmin ? ' As a lab admin you also manage members and join requests here.' : ''),
     },
     {
       id: 'admin',

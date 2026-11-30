@@ -8,7 +8,7 @@ card: true
 
 A study collects one transfer experiment: what was planned, what happened and what was measured.
 
-Create a study under **Studies → By Laboratory**. It belongs to your laboratory. Every member can edit its details; entering its data needs the [Enter study data](/docs/users-and-permissions#laboratory-permissions) permission.
+Create a study under **Laboratory → Studies**. It belongs to your laboratory. Every member can edit its details; entering its data needs the [Enter study data](/docs/users-and-permissions#laboratory-permissions) permission.
 
 ## Study details
 
