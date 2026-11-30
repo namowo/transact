@@ -4,7 +4,8 @@ from typing import AsyncGenerator, Optional
 from uuid import UUID
 
 import jwt
-from fastapi import Cookie, Depends, Header, HTTPException, status
+from fastapi import Cookie, Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -90,15 +91,19 @@ def _cookie_token(
     return access_token
 
 
+# Declared as a security scheme so the API docs offer an "Authorize" button
+# for API keys. auto_error=False: a missing header falls back to the cookie.
+_api_key_scheme = HTTPBearer(
+    auto_error=False,
+    scheme_name="API key",
+    description="An API key created under Profile → API keys.",
+)
+
+
 def _bearer_token(
-    authorization: Optional[str] = Header(default=None),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(_api_key_scheme),
 ) -> Optional[str]:
-    if authorization is None:
-        return None
-    scheme, _, token = authorization.partition(" ")
-    if scheme.lower() != "bearer" or not token:
-        return None
-    return token
+    return credentials.credentials if credentials else None
 
 
 async def _resolve_user_from_api_key(

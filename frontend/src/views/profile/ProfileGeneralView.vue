@@ -4,6 +4,7 @@ import { useForm } from 'vee-validate'
 import * as yup from 'yup'
 import { useAuthStore } from '@/stores/auth'
 import { getErrorMessage } from '@/api/errors'
+import ChangeEmailCard from '@/components/profile/ChangeEmailCard.vue'
 
 const auth = useAuthStore()
 
@@ -67,72 +68,76 @@ const onSubmit = handleSubmit(async (values) => {
 </script>
 
 <template>
-  <UCard>
-    <template #header>
-      <h2 class="text-lg font-semibold text-highlighted">Profile</h2>
-      <p class="text-sm text-muted">Your name, number format and laboratory.</p>
-    </template>
-    <form class="flex flex-col gap-4" @submit.prevent="onSubmit">
-      <div class="flex flex-col sm:flex-row gap-4">
-        <div class="flex flex-col gap-2 flex-1">
-          <label for="first-name" class="font-medium text-sm">First name</label>
+  <div class="flex flex-col gap-6">
+    <UCard>
+      <template #header>
+        <h2 class="text-lg font-semibold text-highlighted">Profile</h2>
+        <p class="text-sm text-muted">Your name, number format and laboratory.</p>
+      </template>
+      <form class="flex flex-col gap-4" @submit.prevent="onSubmit">
+        <div class="flex flex-col sm:flex-row gap-4">
+          <div class="flex flex-col gap-2 flex-1">
+            <label for="first-name" class="font-medium text-sm">First name</label>
+            <UInput
+              id="first-name"
+              v-model="firstName"
+              :color="errors.firstName ? 'error' : undefined"
+              class="w-full"
+            />
+            <UAlert
+              v-if="errors.firstName"
+              color="error"
+              variant="subtle"
+              :description="errors.firstName"
+            />
+          </div>
+          <div class="flex flex-col gap-2 flex-1">
+            <label for="last-name" class="font-medium text-sm">Last name</label>
+            <UInput
+              id="last-name"
+              v-model="lastName"
+              :color="errors.lastName ? 'error' : undefined"
+              class="w-full"
+            />
+            <UAlert
+              v-if="errors.lastName"
+              color="error"
+              variant="subtle"
+              :description="errors.lastName"
+            />
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="locale" class="font-medium text-sm">Number format</label>
+          <USelect id="locale" v-model="locale" :items="localeOptions" class="w-full" />
+          <p class="text-sm text-surface-500 dark:text-surface-400">
+            Decides how you type and read numbers, for example whether the decimal separator is a point or a
+            comma. It is also the default for CSV downloads and uploads.
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label class="font-medium text-sm">Laboratory</label>
           <UInput
-            id="first-name"
-            v-model="firstName"
-            :color="errors.firstName ? 'error' : undefined"
+            :model-value="auth.user?.laboratory?.laboratory_name"
+            disabled
             class="w-full"
           />
-          <UAlert
-            v-if="errors.firstName"
-            color="error"
-            variant="subtle"
-            :description="errors.firstName"
-          />
         </div>
-        <div class="flex flex-col gap-2 flex-1">
-          <label for="last-name" class="font-medium text-sm">Last name</label>
-          <UInput
-            id="last-name"
-            v-model="lastName"
-            :color="errors.lastName ? 'error' : undefined"
-            class="w-full"
-          />
-          <UAlert
-            v-if="errors.lastName"
-            color="error"
-            variant="subtle"
-            :description="errors.lastName"
-          />
-        </div>
-      </div>
 
-      <div class="flex flex-col gap-2">
-        <label for="locale" class="font-medium text-sm">Number format</label>
-        <USelect id="locale" v-model="locale" :items="localeOptions" class="w-full" />
-        <p class="text-sm text-surface-500 dark:text-surface-400">
-          Decides how you type and read numbers, for example whether the decimal separator is a point or a
-          comma. It is also the default for CSV downloads and uploads.
-        </p>
-      </div>
-
-      <div class="flex flex-col gap-2">
-        <label class="font-medium text-sm">Laboratory</label>
-        <UInput
-          :model-value="auth.user?.laboratory?.laboratory_name"
-          disabled
-          class="w-full"
+        <UAlert v-if="errorMessage" color="error" variant="outline" :description="errorMessage" />
+        <UAlert
+          v-if="successMessage"
+          color="success"
+          variant="outline"
+          :description="successMessage"
         />
-      </div>
 
-      <UAlert v-if="errorMessage" color="error" variant="outline" :description="errorMessage" />
-      <UAlert
-        v-if="successMessage"
-        color="success"
-        variant="outline"
-        :description="successMessage"
-      />
+        <UButton type="submit" label="Save changes" :loading="loading" class="self-start" />
+      </form>
+    </UCard>
 
-      <UButton type="submit" label="Save changes" :loading="loading" class="self-start" />
-    </form>
-  </UCard>
+    <ChangeEmailCard />
+  </div>
 </template>

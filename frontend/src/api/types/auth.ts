@@ -126,6 +126,6 @@ export interface ApiKeyCreated extends ApiKey {
 }
 
 export interface ApiKeyCreatePayload {
-  name?: string
-  expires_at?: string
+  name: string
+  expires_at: string
 }
