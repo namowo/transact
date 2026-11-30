@@ -270,3 +270,73 @@ async def test_rows_without_scenario_get_the_chosen_ones(superuser_client, db_se
     assert response.status_code == 200, response.text
     await db_session.refresh(individuals["P02"])
     assert [s.name for s in individuals["P02"].scenarios] == ["Mug"]
+
+
+def _dropdown_for(ws, cell):
+    return next(dv for dv in ws.data_validations.dataValidation if cell in str(dv.sqref))
+
+
+@pytest.mark.asyncio
+async def test_scenario_column_only_offers_the_studys_scenarios(superuser_client, db_session, study):
+    category = (await db_session.execute(select(ScenarioCategory))).scalars().first()
+    study.scenarios.append(Scenario(name="Shake, then touch", realistic=True, scenario_category_id=category.id))
+    await db_session.commit()
+
+    wb = load_workbook(BytesIO(await _download(superuser_client, study)))
+    for sheet, column in (("Individuals", "H"), ("Items", "E")):
+        assert wb[sheet][f"{column}1"].value == "Scenarios"
+        assert _dropdown_for(wb[sheet], f"{column}2").showErrorMessage
+
+    # A scenario name may contain a comma.
+    sheet = _fill(
+        await _download(superuser_client, study),
+        individuals=[[None, "P01", "female", 30, None, None, None, "Shake, then touch"]],
+        items=[[None, "Cup", None, "Mug", "shake, THEN touch"]],
+    )
+    response = await _upload(superuser_client, study, sheet)
+    assert response.status_code == 200, response.text
+    individual = (
+        await db_session.execute(select(Individual).where(Individual.study_id == study.id))
+    ).scalar_one()
+    assert [s.name for s in individual.scenarios] == ["Shake, then touch"]
+
+
+@pytest.mark.asyncio
+async def test_without_scenarios_they_are_chosen_on_upload(superuser_client, db_session, laboratory):
+    study = Study(title="Unplanned", laboratory_id=laboratory.id, published=False)
+    db_session.add_all([study, Sex(name="female")])
+    await db_session.commit()
+
+    sheet = await _download(superuser_client, study)
+    wb = load_workbook(BytesIO(sheet))
+    assert [c.value for c in wb["Individuals"][1]][-1] == "Determination of shedding propensity"
+    assert [c.value for c in wb["Items"][1]][-1] == "Description"
+    sheet = _fill(
+        sheet,
+        individuals=[[None, "P01", "female", 30, None, None, None]],
+        items=[[None, None, None, "Mug"]],
+    )
+
+    # The scenarios are planned in the meantime; the old sheet can still be uploaded.
+    category = ScenarioCategory(name="Indirect")
+    db_session.add(category)
+    await db_session.flush()
+    study.scenarios = [Scenario(name="Touch", realistic=True, scenario_category_id=category.id)]
+    await db_session.commit()
+
+    response = await _upload(superuser_client, study, sheet)
+    assert response.status_code == 409, response.text
+    detail = response.json()["detail"]
+    assert (detail["unassigned_individuals"], detail["unassigned_items"]) == (1, 1)
+
+    response = await superuser_client.post(
+        f"/api/v1/studies/{study.id}/planning-sheet",
+        params={"scenario_ids": [str(study.scenarios[0].id)]},
+        content=sheet,
+        headers={"Content-Type": "application/octet-stream"},
+    )
+    assert response.status_code == 200, response.text
+    individual = (
+        await db_session.execute(select(Individual).where(Individual.study_id == study.id))
+    ).scalar_one()
+    assert [s.name for s in individual.scenarios] == ["Touch"]

@@ -11,6 +11,10 @@ removed from the sheet are left alone - nothing is ever deleted by an upload.
 
 Choices (sex, categories, scenarios) are written and read by name; a hidden
 "Lists" sheet feeds the dropdowns.
+
+The Scenarios column is only there when the study already has scenarios, and
+only offers those. Without it (or with the cell left empty), the scenarios
+are chosen when uploading the sheet.
 """
 
 from dataclasses import dataclass, field
@@ -58,9 +62,9 @@ INDIVIDUAL_HEADERS = [
     "DNA shedding propensity",
     "Skin disease",
     "Determination of shedding propensity",
-    "Scenarios",
 ]
-ITEM_HEADERS = ["ID", "Category", "Subcategory", "Description", "Scenarios"]
+ITEM_HEADERS = ["ID", "Category", "Subcategory", "Description"]
+SCENARIOS_HEADER = "Scenarios"
 
 _HEADER_FONT = Font(bold=True, color="FFFFFF")
 _HEADER_FILL = PatternFill("solid", fgColor="1F4E78")
@@ -181,7 +185,7 @@ def _dropdown(
     if source is None:
         return
     validation = DataValidation(type="list", formula1=source, allow_blank=True)
-    # Scenarios may list several names, which a list validation would reject.
+    # Non-strict lists also accept a typed value, e.g. a new item category.
     validation.showErrorMessage = strict
     if prompt:
         validation.promptTitle = ws.cell(row=1, column=column).value
@@ -267,15 +271,17 @@ async def build_planning_sheet(db: AsyncSession, study: Study) -> SpooledTempora
         ),
         "scen": _list_column(lists, 7, "Scenario", lookups.scenarios.names()),
     }
-    scenario_prompt = (
-        f"Pick a scenario, or type several separated by '{SCENARIO_SEPARATOR}'."
-    )
+    # Without planned scenarios there is nothing to pick; they are chosen on upload.
+    with_scenarios = sources["scen"] is not None
+    scenario_header = [SCENARIOS_HEADER] if with_scenarios else []
+    scenario_width = [36] if with_scenarios else []
+    scenario_prompt = "Pick one of the study's scenarios."
 
     # Individuals
     ws = wb.create_sheet(INDIVIDUALS_SHEET, 1)
-    _header_row(ws, INDIVIDUAL_HEADERS, [38, 18, 12, 8, 24, 24, 36, 36])
+    _header_row(ws, INDIVIDUAL_HEADERS + scenario_header, [38, 18, 12, 8, 24, 24, 36] + scenario_width)
     for individual in individuals:
-        ws.append([
+        row = [
             str(individual.id),
             individual.name,
             lookups.sex.labels.get(individual.sex_id),
@@ -285,8 +291,10 @@ async def build_planning_sheet(db: AsyncSession, study: Study) -> SpooledTempora
             lookups.determination.labels.get(
                 individual.determination_of_shedding_propensity_category_id
             ),
-            _scenario_names(individual.scenario_ids, lookups),
-        ])
+        ]
+        if with_scenarios:
+            row.append(_scenario_names(individual.scenario_ids, lookups))
+        ws.append(row)
         ws.cell(row=ws.max_row, column=1).font = _ID_FONT
     last = len(individuals) + 1 + EMPTY_ROWS
     _dropdown(ws, sources["sex"], 3, last)
@@ -297,26 +305,30 @@ async def build_planning_sheet(db: AsyncSession, study: Study) -> SpooledTempora
     _dropdown(ws, sources["dna"], 5, last)
     _dropdown(ws, sources["skin"], 6, last)
     _dropdown(ws, sources["det"], 7, last)
-    _dropdown(ws, sources["scen"], 8, last, strict=False, prompt=scenario_prompt)
+    _dropdown(ws, sources["scen"], 8, last, prompt=scenario_prompt)
 
     # Items
     ws = wb.create_sheet(ITEMS_SHEET, 2)
-    _header_row(ws, ITEM_HEADERS, [38, 24, 24, 40, 36])
+    _header_row(ws, ITEM_HEADERS + scenario_header, [38, 24, 24, 40] + scenario_width)
     study_scenario_ids = set(lookups.scenarios.labels)
     for item in items:
-        ws.append([
+        row = [
             str(item.id),
             lookups.item_category.labels.get(item.item_category_id),
             item.item_subcategory.name if item.item_subcategory else None,
             item.description,
-            _scenario_names([id for id in item.scenario_ids if id in study_scenario_ids], lookups),
-        ])
+        ]
+        if with_scenarios:
+            row.append(
+                _scenario_names([id for id in item.scenario_ids if id in study_scenario_ids], lookups)
+            )
+        ws.append(row)
         ws.cell(row=ws.max_row, column=1).font = _ID_FONT
     last = len(items) + 1 + EMPTY_ROWS
     new_category_prompt = "Pick from the list, or type a new name - it is added when you upload the file."
     _dropdown(ws, sources["cat"], 2, last, strict=False, prompt=new_category_prompt)
     _dropdown(ws, sources["sub"], 3, last, strict=False, prompt=new_category_prompt)
-    _dropdown(ws, sources["scen"], 5, last, strict=False, prompt=scenario_prompt)
+    _dropdown(ws, sources["scen"], 5, last, prompt=scenario_prompt)
 
     # Help
     help_ws = wb.create_sheet("How to use", 0)
@@ -325,17 +337,22 @@ async def build_planning_sheet(db: AsyncSession, study: Study) -> SpooledTempora
         "How to use this file",
         "",
         "1. While planning, add one row per individual on the Individuals sheet and one row per item on the Items sheet.",
-        "2. Pick values from the dropdowns. Separate several scenarios with "
-        f"'{SCENARIO_SEPARATOR}'. If the scenarios aren't planned yet, leave the column empty - "
-        "you assign scenarios to these rows when uploading.",
+        "2. Pick values from the dropdowns."
+        + (
+            " The Scenarios column only offers the study's planned scenarios. Leave it empty "
+            "to choose the scenarios when uploading."
+            if with_scenarios
+            else " The study has no scenarios yet, so there is no Scenarios column - "
+            "you choose the scenarios for these rows when uploading."
+        ),
         "   For items you can also type a new category or subcategory; you are asked to confirm it when uploading.",
         "3. Leave the ID column empty for new rows. Rows with an ID already exist in the repository and are updated.",
         "4. When you add data to the repository, open the study's Data entry step and upload this file "
         "with 'Upload planning sheet'.",
         "",
         "Removing a row from this file does not delete anything in the repository.",
-        "Scenarios must be planned in the repository before they can be used here; "
-        "download a fresh copy to get new scenarios in the dropdowns.",
+        "Scenarios must be planned in the repository before they can be picked here; "
+        "download a fresh copy to get new scenarios.",
     ]:
         help_ws.append([line])
     help_ws["A1"].font = Font(bold=True, size=14)
@@ -402,17 +419,22 @@ def _text(value: Any) -> Optional[str]:
     return text or None
 
 
-def _rows(ws: Worksheet, headers: list[str]) -> list[tuple[int, dict[str, Any]]]:
+def _rows(
+    ws: Worksheet, headers: list[str], optional: tuple[str, ...] = ()
+) -> list[tuple[int, dict[str, Any]]]:
+    """The non-empty rows by header. Optional columns missing from the sheet read as empty."""
     header_cells = [_text(c.value) for c in next(ws.iter_rows(min_row=1, max_row=1))]
-    columns: dict[str, int] = {}
-    for header in headers:
+    columns: dict[str, Optional[int]] = {}
+    for header in [*headers, *optional]:
         matches = [i for i, h in enumerate(header_cells) if h and _key(h) == _key(header)]
-        if not matches:
+        if not matches and header not in optional:
             raise PlanningSheetError([f"{ws.title}: column '{header}' is missing."])
-        columns[header] = matches[0]
+        columns[header] = matches[0] if matches else None
     rows = []
     for number, cells in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
-        values = {h: (cells[i] if i < len(cells) else None) for h, i in columns.items()}
+        values = {
+            h: (cells[i] if i is not None and i < len(cells) else None) for h, i in columns.items()
+        }
         if any(_text(v) is not None for v in values.values()):
             rows.append((number, values))
     return rows
@@ -442,8 +464,13 @@ class _RowReader:
         text = self.text(header)
         if text is None:
             return []
+        # One scenario from the dropdown - its name may contain any character.
+        whole = choices.by_key.get(_key(text), [])
+        if len(whole) == 1:
+            return whole
+        # Rows already linked to several scenarios are written as "A; B".
         ids: list[UUID] = []
-        for name in text.replace(",", SCENARIO_SEPARATOR).split(SCENARIO_SEPARATOR):
+        for name in text.split(SCENARIO_SEPARATOR):
             if not name.strip():
                 continue
             matches = choices.by_key.get(_key(name), [])
@@ -470,9 +497,9 @@ class _RowReader:
 
 def _scenario_cell(reader: _RowReader, lookups: _Lookups) -> Optional[list[UUID]]:
     """The row's scenarios, or None if the cell is empty."""
-    if reader.text("Scenarios") is None:
+    if reader.text(SCENARIOS_HEADER) is None:
         return None
-    return reader.scenarios("Scenarios", lookups.scenarios)
+    return reader.scenarios(SCENARIOS_HEADER, lookups.scenarios)
 
 
 def _age(reader: _RowReader) -> Optional[int]:
@@ -526,8 +553,8 @@ async def apply_planning_sheet(
     scenarios = {s.id: s for s in study.scenarios}
     errors: list[str] = []
 
-    individual_rows = _rows(wb[INDIVIDUALS_SHEET], INDIVIDUAL_HEADERS)
-    item_rows = _rows(wb[ITEMS_SHEET], ITEM_HEADERS)
+    individual_rows = _rows(wb[INDIVIDUALS_SHEET], INDIVIDUAL_HEADERS, (SCENARIOS_HEADER,))
+    item_rows = _rows(wb[ITEMS_SHEET], ITEM_HEADERS, (SCENARIOS_HEADER,))
     wb.close()
 
     individual_changes = []
