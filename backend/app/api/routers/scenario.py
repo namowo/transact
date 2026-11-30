@@ -1,4 +1,4 @@
-from typing import Iterable, List, Optional
+from typing import Iterable, List, Optional, Literal
 
 from uuid import UUID
 
@@ -9,7 +9,9 @@ from sqlalchemy.orm import selectinload
 
 from app.core import permissions as P
 from app.crud.study_scope import scenario_ids_of_study
-from app.core.deps import current_data_editor, get_async_session
+from app.core.deps import current_data_editor, get_async_session, current_optional_user
+from app.core import read_access as R
+from app.services.study_publication import published_view
 from app.models.contact_template import ContactTemplate
 from app.models.scenario import Scenario
 from app.models.study import Study
@@ -65,9 +67,17 @@ async def _assert_unique_name(
 
 @router.get("", response_model=List[ReadSchema])
 async def get_all(
-    study_id: Optional[UUID] = None, db: AsyncSession = Depends(get_async_session)
+    study_id: Optional[UUID] = None,
+    version: Literal["current", "published"] = "current",
+    db: AsyncSession = Depends(get_async_session),
+    user: Optional[User] = Depends(current_optional_user),
 ):
+    """The records of `study_id` (or every readable one); with
+    version=published, as in the study's published version."""
+    if version == "published":
+        return await published_view(db, user, study_id, "scenarios")
     if study_id is not None:
+        await R.assert_can_read_study(db, user, study_id)
         return await crud.get_all_where(
             db,
             Scenario.id.in_(scenario_ids_of_study(study_id)),
@@ -78,12 +88,27 @@ async def get_all(
                 selectinload(Scenario.contact_templates).noload(ContactTemplate.contacts),
             ],
         )
-    return await crud.get_all(db)
+    return await crud.get_all_where(db, R.readable_scenarios(user))
 
 
 @router.get("/{id}", response_model=ReadSchema)
-async def get_by_id(id: UUID, db: AsyncSession = Depends(get_async_session)):
-    return await crud.get(db, id)
+async def get_by_id(
+    id: UUID,
+    study_id: Optional[UUID] = None,
+    version: Literal["current", "published"] = "current",
+    db: AsyncSession = Depends(get_async_session),
+    user: Optional[User] = Depends(current_optional_user),
+):
+    """The scenario; with version=published, as in the published version of
+    `study_id`."""
+    if version == "published":
+        for scenario in await published_view(db, user, study_id, "scenarios"):
+            if scenario["id"] == str(id):
+                return scenario
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Scenario not found.")
+    record = await crud.get(db, id)
+    await R.assert_can_read(db, user, await R.studies_of_scenario(db, id))
+    return record
 
 
 @router.post(

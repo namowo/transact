@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import type { ContextMenuItem, TableColumn, TableRow } from '@nuxt/ui'
 import { listStudies } from '@/api/studies'
 import { useAuthStore } from '@/stores/auth'
-import { canEditStudy } from '@/composables/useStudyAccess'
+import { canEditStudy, isStudyLocked } from '@/composables/useStudyAccess'
 import type { ReviewStatus, Study } from '@/api/types'
 import { reviewStatusLabels, reviewStatusOf } from '@/components/studies/review/reviewLabels'
 import { manualSorting, useTableView } from '@/composables/useTableView'
@@ -13,7 +13,11 @@ import TableFilterDrawer from '@/components/ui/TableFilterDrawer.vue'
 import TablePagination from '@/components/ui/TablePagination.vue'
 import TableLoadingSkeleton from '@/components/ui/TableLoadingSkeleton.vue'
 
-const props = defineProps<{ scope: 'laboratory' | 'all' }>()
+// all: every laboratory's published studies, opening their published
+// version. laboratory: the user's own, as they are now. current: every
+// laboratory's studies as they are now (admins working on other
+// laboratories' studies).
+const props = defineProps<{ scope: 'laboratory' | 'all' | 'current' }>()
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -38,11 +42,17 @@ async function load() {
 
 onMounted(load)
 
-const scopedStudies = computed(() =>
-  props.scope === 'laboratory'
-    ? studies.value.filter((study) => study.laboratory_id === auth.user?.laboratory_id)
-    : studies.value,
-)
+const scopedStudies = computed(() => {
+  if (props.scope === 'laboratory') {
+    return studies.value.filter((study) => study.laboratory_id === auth.user?.laboratory_id)
+  }
+  if (props.scope === 'all') {
+    return studies.value.filter((study) => study.published && study.quality_check_passed)
+  }
+  return studies.value
+})
+// All studies shows the published versions, which all passed.
+const showsStatus = computed(() => props.scope !== 'all')
 
 const qcStatusOptions = (Object.keys(reviewStatusLabels) as ReviewStatus[]).map((value) => ({
   label: reviewStatusLabels[value].label,
@@ -67,10 +77,10 @@ const columns = computed<TableColumn<Study>[]>(() => [
   { id: 'doi', accessorKey: 'doi', header: 'DOI', meta: { class: { td: 'w-40' } } },
   { id: 'year', accessorKey: 'year', header: sortHeader('Year'), meta: { class: { td: 'w-24' } } },
   // Redundant when only the user's own laboratory is shown.
-  ...(props.scope === 'all'
+  ...(props.scope !== 'laboratory'
     ? [{ id: 'laboratory', header: sortHeader('Laboratory'), meta: { class: { td: 'w-48' } } }]
     : []),
-  { id: 'qc', header: 'QC', meta: { class: { td: 'w-32' } } },
+  ...(showsStatus.value ? [{ id: 'qc', header: 'QC', meta: { class: { td: 'w-32' } } }] : []),
   {
     id: 'created_at',
     accessorKey: 'created_at',
@@ -84,8 +94,9 @@ function isOwnLab(study: Study) {
   return study.laboratory_id === auth.user?.laboratory_id
 }
 
+// The published version is never edited.
 function canEdit(study: Study) {
-  return canEditStudy(study, auth.user)
+  return props.scope !== 'all' && canEditStudy(study, auth.user)
 }
 
 // Any signed-in user can open a study; other labs' studies open read-only.
@@ -94,7 +105,11 @@ function canOpen() {
 }
 
 function openStep(study: Study, step: 'details' | 'planning' | 'data-entry') {
-  router.push({ name: 'studies-edit', params: { id: study.id }, query: { step } })
+  router.push({
+    name: props.scope === 'all' ? 'studies-published' : 'studies-edit',
+    params: { id: study.id },
+    query: { step },
+  })
 }
 
 const showPurposeDialog = ref(false)
@@ -120,7 +135,8 @@ function menuItems(study: Study): ContextMenuItem[] {
     ...(study.add_data_to_repository
       ? [
           {
-            label: editable ? 'Add data' : 'Data',
+            // Passed studies have their data locked until a new version.
+            label: editable && !isStudyLocked(study) ? 'Add data' : 'Data',
             icon: 'i-lucide-database',
             onSelect: () => openStep(study, 'data-entry'),
           },
@@ -154,15 +170,20 @@ function onRowSelect(_event: Event, row: TableRow<Study>) {
     <div class="flex items-center justify-between">
       <div>
         <h1 class="text-2xl font-bold text-surface-900 dark:text-surface-0">
-          {{ props.scope === 'laboratory' ? 'Laboratory Studies' : 'All Studies' }}
+          {{
+            { laboratory: 'Laboratory Studies', all: 'All Studies', current: 'Current Studies' }[
+              props.scope
+            ]
+          }}
         </h1>
         <p class="text-surface-500 dark:text-surface-400 text-sm mt-1">
           {{
-            props.scope === 'laboratory'
-              ? 'Studies belonging to your laboratory.'
-              : auth.isAuthenticated
-                ? 'Studies from all laboratories. Studies from other laboratories open read-only.'
-                : 'Published studies from all laboratories.'
+            {
+              laboratory: 'Studies belonging to your laboratory, as they are now.',
+              all: 'Published studies from all laboratories, as they passed their quality check.',
+              current:
+                'Studies from all laboratories as they are now: unpublished ones, and new versions being prepared.',
+            }[props.scope]
           }}
         </p>
       </div>
@@ -190,14 +211,14 @@ function onRowSelect(_event: Event, row: TableRow<Study>) {
           <UFormField label="Year">
             <UInput v-model="view.filters.year" placeholder="Search by year" class="w-full" />
           </UFormField>
-          <UFormField v-if="props.scope === 'all'" label="Laboratory">
+          <UFormField v-if="props.scope !== 'laboratory'" label="Laboratory">
             <UInput
               v-model="view.filters.laboratory"
               placeholder="Search by laboratory"
               class="w-full"
             />
           </UFormField>
-          <UFormField label="Quality check">
+          <UFormField v-if="showsStatus" label="Quality check">
             <USelectMenu
               v-model="view.filters.qc"
               :items="qcStatusOptions"

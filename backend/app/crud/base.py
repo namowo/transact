@@ -19,6 +19,7 @@ from sqlalchemy.engine import Result
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
+from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.orm import aliased, joinedload, RelationshipProperty
 
 from app.crud.exceptions import DatabaseCommitError, NotFoundError
@@ -241,8 +242,8 @@ class CRUDBase(Generic[ModelType, CreateSchemaType, UpdateSchemaType]):
 
         if instance is None:
             raise HTTPException(
-                status_code=status.HTTP_204_NO_CONTENT,
-                detail=f"{self.model.__name__} with ID {self.model.id} not found",
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"{self.model.__name__} with ID {id} not found",
             )
             # raise NotFoundError(
             #     status_code=status.HTTP_204_NO_CONTENT,
@@ -286,7 +287,7 @@ class CRUDBase(Generic[ModelType, CreateSchemaType, UpdateSchemaType]):
             instance = result.scalars().first()
             if not instance:
                 raise HTTPException(
-                    status_code=status.HTTP_204_NO_CONTENT,
+                    status_code=status.HTTP_404_NOT_FOUND,
                     detail=f"Instance of model '{self.model.__name__}' with '{key}' not found",
                 )
             return instance
@@ -499,7 +500,7 @@ class CRUDBase(Generic[ModelType, CreateSchemaType, UpdateSchemaType]):
             instance = result.scalars().first()
             if not instance:
                 raise HTTPException(
-                    status_code=status.HTTP_204_NO_CONTENT,
+                    status_code=status.HTTP_404_NOT_FOUND,
                     detail=f"Instance of model '{self.model.__name__}' with '{keys}' not found",
                 )
             return instance
@@ -635,25 +636,36 @@ class CRUDBase(Generic[ModelType, CreateSchemaType, UpdateSchemaType]):
 
         return new_instance
 
+    def apply_changes(self, instance: ModelType, changes: Dict[str, Any]) -> None:
+        """Set the sent fields on `instance`. A null empties a field - except
+        where it can't be empty (NOT NULL columns) or isn't a column (lists
+        of linked ids and the like): there it means "leave as it is"."""
+        columns = sa_inspect(self.model).columns
+        for field, value in changes.items():
+            if value is None:
+                column = columns.get(field)
+                if column is None or not column.nullable or column.primary_key:
+                    continue
+            setattr(instance, field, value)
+
     async def update(
         self,
         db: AsyncSession,
         id: Any,
         obj_in: UpdateSchemaType,
         exclude: Dict[str, Any] = {},
-        exclude_none: bool = True,
+        exclude_none: bool = False,
         exclude_unset: bool = True,
         user: Optional[User] = None,
     ) -> ModelType:
-        """Update a record by ID."""
+        """Update a record by ID: the fields sent, so null empties optional
+        fields (see `apply_changes`)."""
         instance = await self.get(db, id)
 
         update_data = obj_in.model_dump(
             exclude=exclude, exclude_none=exclude_none, exclude_unset=exclude_unset
         )
-
-        for field, value in update_data.items():
-            setattr(instance, field, value)
+        self.apply_changes(instance, update_data)
         try:
             await db.commit()
             await db.refresh(instance)
@@ -672,7 +684,7 @@ class CRUDBase(Generic[ModelType, CreateSchemaType, UpdateSchemaType]):
         association_fields: Dict[
             str, Tuple[Type[ModelType], str]
         ],  # {"tag_ids": (Tag, "tags"), "indicator_ids": (Indicator, "indicators")}
-        exclude_none: bool = True,
+        exclude_none: bool = False,
         exclude_unset: bool = True,
     ) -> Optional[ModelType]:
 

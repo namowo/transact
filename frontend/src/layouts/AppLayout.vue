@@ -73,7 +73,10 @@ const navGroups = computed<NavigationMenuItem[][]>(() =>
             to: { name: 'studies-all' },
             // The laboratory's own studies have their own entry below.
             active:
-              routeName.value.startsWith('studies-') && routeName.value !== 'studies-laboratory',
+              routeName.value.startsWith('studies-') &&
+              !['studies-laboratory', 'studies-current', 'studies-quality-check'].includes(
+                routeName.value,
+              ),
             class: 'tour-nav-studies',
           },
           {
@@ -116,10 +119,19 @@ const navGroups = computed<NavigationMenuItem[][]>(() =>
               ],
             ]
           : []),
-        ...(auth.isAdmin
+        ...(auth.isAdmin || auth.canSeeCurrentStudies
           ? [
               [
                 { label: 'Admin', type: 'label' as const },
+                ...(auth.canSeeCurrentStudies
+                  ? [
+                      {
+                        label: 'Current studies',
+                        icon: 'i-lucide-book-dashed',
+                        to: { name: 'studies-current' },
+                      },
+                    ]
+                  : []),
                 ...(auth.canAny('users.manage', 'groups.manage')
                   ? [
                       {

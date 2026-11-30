@@ -19,8 +19,8 @@ class NotFoundError(CRUDOperationError):
 
     def __init__(
         self,
-        status_code: status = status.HTTP_204_NO_CONTENT,
-        message: str = "Reource not found.",
+        status_code: status = status.HTTP_404_NOT_FOUND,
+        message: str = "Resource not found.",
     ):
         super().__init__(status_code=status_code, message=message)
 

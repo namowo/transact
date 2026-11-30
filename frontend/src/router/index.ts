@@ -54,10 +54,33 @@ const router = createRouter({
               meta: { requiresAuth: true, section: 'Laboratory', breadcrumb: 'Studies' },
             },
             {
+              // Every laboratory's studies as they are now - unpublished
+              // ones and new versions in progress - for admins working on
+              // other laboratories' studies.
+              path: 'current',
+              name: 'studies-current',
+              component: () => import('@/views/studies/StudiesView.vue'),
+              props: { scope: 'current' },
+              meta: {
+                requiresAuth: true,
+                requiresPermission: ['laboratories.edit_all_data', 'studies.view_all'],
+                section: 'Admin',
+                breadcrumb: 'Current studies',
+              },
+            },
+            {
               path: 'new',
               name: 'studies-new',
               component: () => import('@/views/studies/StudyFormView.vue'),
               meta: { requiresAuth: true, breadcrumb: 'Add study' },
+            },
+            {
+              // The published version, as checked in its quality check.
+              path: ':id',
+              name: 'studies-published',
+              component: () => import('@/views/studies/StudyFormView.vue'),
+              props: (route) => ({ id: String(route.params.id), version: 'published' }),
+              meta: { breadcrumb: 'Study' },
             },
             {
               path: ':id/edit',

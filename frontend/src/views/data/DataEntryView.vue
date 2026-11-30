@@ -22,6 +22,7 @@ import {
   canEnterStudyData,
   provideStudyReadOnly,
   useStudyReadOnly,
+  useStudyVersion,
 } from '@/composables/useStudyAccess'
 import { useAuthStore } from '@/stores/auth'
 import { useTourStore } from '@/stores/tour'
@@ -54,6 +55,7 @@ const props = defineProps<{ studyId: string }>()
 // works it out from the study itself and passes it on to its panels.
 const auth = useAuthStore()
 const providedReadOnly = useStudyReadOnly()
+const version = useStudyVersion()
 const ownStudy = ref<boolean | null>(null)
 const readOnly = computed(() => providedReadOnly.value || ownStudy.value === false)
 provideStudyReadOnly(readOnly)
@@ -90,8 +92,8 @@ async function load() {
       })
       .catch(() => {})
     const [scenariosOfStudy, studyContacts] = await Promise.all([
-      listScenarios(studyId.value),
-      listContacts(studyId.value),
+      listScenarios(studyId.value, version.value),
+      listContacts(studyId.value, version.value),
     ])
     studyScenarios.value = scenariosOfStudy
     const templates = scenariosOfStudy.flatMap((scenario) => scenario.contact_templates)

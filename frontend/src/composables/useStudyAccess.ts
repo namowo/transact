@@ -1,7 +1,7 @@
 import { computed, inject, provide, type ComputedRef, type InjectionKey, type Ref } from 'vue'
-import type { Study, User } from '@/api/types'
+import type { Study, StudyVersion, User } from '@/api/types'
 
-type StudyOwner = Pick<Study, 'laboratory_id' | 'laboratory'>
+type StudyOwner = Pick<Study, 'laboratory_id' | 'laboratory' | 'review_status'>
 
 function isMember(study: StudyOwner, user: User) {
   return !!user.laboratory_id && study.laboratory_id === user.laboratory_id
@@ -18,7 +18,7 @@ function actsForLaboratory(study: StudyOwner, user: User) {
 
 // A study can be viewed by anyone it is visible to, but only members of the
 // laboratory that owns it - or admins acting for it - may change it. Mirrors
-// backend app/core/permissions.py.
+// backend app/core/permissions.py. Ignores the lock (see isStudyLocked).
 export function canEditStudy(
   study: StudyOwner | null | undefined,
   user: User | null | undefined,
@@ -27,15 +27,37 @@ export function canEditStudy(
   return isMember(study, user) || actsForLaboratory(study, user)
 }
 
+// A study that passed its quality check is locked: neither the study nor its
+// data can be changed until its laboratory unlocks it, which withdraws the
+// quality check. Mirrors is_locked in backend app/core/permissions.py.
+export function isStudyLocked(study: Pick<Study, 'review_status'> | null | undefined): boolean {
+  return study?.review_status === 'passed'
+}
+
 // Adding and changing a study's data (scenarios, samples, results, ...)
-// additionally needs the "Enter study data" permission for members.
+// additionally needs the "Enter study data" permission for members, and the
+// study must not be locked.
 export function canEnterStudyData(
   study: StudyOwner | null | undefined,
   user: User | null | undefined,
 ): boolean {
-  if (!study || !user) return false
+  if (!study || !user || isStudyLocked(study)) return false
   if (isMember(study, user) && !!user.permissions?.includes('data.enter')) return true
   return actsForLaboratory(study, user)
+}
+
+const studyVersionKey: InjectionKey<Ref<StudyVersion> | ComputedRef<StudyVersion>> =
+  Symbol('studyVersion')
+
+// Called by the study page when it shows the published version, so the
+// planning and data-entry components below it load that version.
+export function provideStudyVersion(version: Ref<StudyVersion> | ComputedRef<StudyVersion>) {
+  provide(studyVersionKey, version)
+}
+
+export function useStudyVersion(): ComputedRef<StudyVersion> {
+  const version = inject(studyVersionKey, null)
+  return computed(() => version?.value ?? 'current')
 }
 
 const studyReadOnlyKey: InjectionKey<Ref<boolean> | ComputedRef<boolean>> = Symbol('studyReadOnly')

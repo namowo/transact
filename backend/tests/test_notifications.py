@@ -112,7 +112,9 @@ async def test_quality_check_notifies_data_entrants_of_the_lab(
     data_entrant: User,
     regular_user: User,
 ):
-    study = Study(title="A study", laboratory_id=laboratory.id, published=False)
+    study = Study(
+        title="A study", laboratory_id=laboratory.id, published=False, review_status="in_review"
+    )
     db_session.add(study)
     await db_session.commit()
 
@@ -130,7 +132,9 @@ async def test_quality_check_mail_can_be_turned_off(
     data_entrant: User,
 ):
     data_entrant.notification_settings = {"study_quality_checked": {"email": False}}
-    study = Study(title="A study", laboratory_id=laboratory.id, published=False)
+    study = Study(
+        title="A study", laboratory_id=laboratory.id, published=False, review_status="in_review"
+    )
     db_session.add_all([data_entrant, study])
     await db_session.commit()
 

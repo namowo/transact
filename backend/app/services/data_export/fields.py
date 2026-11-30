@@ -1179,6 +1179,16 @@ def _studies_dataset() -> Dataset:
             .scalar_subquery(),
         ),
         Field(
+            "count.scenarios",
+            "Number of scenarios",
+            g,
+            "number",
+            select(func.count())
+            .select_from(study_scenario)
+            .where(study_scenario.c.study_id == st.id)
+            .scalar_subquery(),
+        ),
+        Field(
             "count.samples",
             "Number of samples",
             g,
