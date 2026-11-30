@@ -10,16 +10,31 @@ import { createStudy, deleteStudy, getStudy, updateStudy } from '@/api/studies'
 import { listLaboratories } from '@/api/laboratories'
 import { useAuthStore } from '@/stores/auth'
 import { useTourStore } from '@/stores/tour'
-import { canEditStudy, canEnterStudyData, provideStudyReadOnly } from '@/composables/useStudyAccess'
+import {
+  canEditStudy,
+  canEnterStudyData,
+  isStudyLocked,
+  provideStudyReadOnly,
+  provideStudyVersion,
+} from '@/composables/useStudyAccess'
 import ScenariosList from '@/components/scenarios/ScenariosList.vue'
 import PlanningChecklistModal from '@/components/studies/PlanningChecklistModal.vue'
 import StudyReviewPanel from '@/components/studies/review/StudyReviewPanel.vue'
 import { reviewStatusLabels } from '@/components/studies/review/reviewLabels'
+import { useUnlockStudy } from '@/components/studies/review/useUnlockStudy'
 import { getStudyReview } from '@/api/studyReview'
+import { getErrorMessage } from '@/api/errors'
 import DataEntryView from '@/views/data/DataEntryView.vue'
-import type { Laboratory, Study, StudyCreate, StudyReview, StudyUpdate } from '@/api/types'
+import type {
+  Laboratory,
+  Study,
+  StudyCreate,
+  StudyReview,
+  StudyUpdate,
+  StudyVersion,
+} from '@/api/types'
 
-const props = defineProps<{ id?: string }>()
+const props = defineProps<{ id?: string; version?: StudyVersion }>()
 
 const route = useRoute()
 const router = useRouter()
@@ -32,10 +47,38 @@ const loadingStudy = ref(false)
 const loadError = ref('')
 const loadedStudy = ref<Study | null>(null)
 
+// The published version (All studies): the data as it passed its quality
+// check, for everyone - read-only. The details are always the current ones.
+const published = computed(() => props.version === 'published')
+provideStudyVersion(computed(() => (published.value ? 'published' : 'current')))
+const hasPublishedVersion = computed(
+  () => !!loadedStudy.value?.published && !!loadedStudy.value.qualityCheckPassed,
+)
+// Who may open the study as it is now, from its published version.
+const canOpenCurrent = computed(
+  () =>
+    !!loadedStudy.value &&
+    (canEditStudy(loadedStudy.value, auth.user) || auth.canSeeCurrentStudies),
+)
+
 // Studies of other laboratories can be opened but not changed.
-const readOnly = computed(
+const otherLaboratory = computed(
   () =>
     editingId.value !== null && !!loadedStudy.value && !canEditStudy(loadedStudy.value, auth.user),
+)
+const readOnly = computed(() => published.value || otherLaboratory.value)
+// A study that passed its quality check has its data locked until its
+// laboratory starts a new version. Its details stay editable: corrections
+// to them are minor edits, which go public right away.
+const locked = computed(() => editingId.value !== null && isStudyLocked(loadedStudy.value))
+// No planning, data entry, purpose switch or deleting.
+const viewOnly = computed(() => readOnly.value || locked.value)
+// Outsiders don't see the data of a new version in progress (only its
+// published version); a published version needs one.
+const dataHidden = computed(() =>
+  published.value
+    ? !!loadedStudy.value && !hasPublishedVersion.value
+    : loadedStudy.value?.dataVisible === false,
 )
 // Admins with "Edit data of all laboratories" can create a study for
 // another laboratory (to prepare its data); everyone else creates studies
@@ -71,9 +114,10 @@ watch(
 provideStudyReadOnly(
   computed(
     () =>
-      editingId.value !== null &&
-      !!loadedStudy.value &&
-      !canEnterStudyData(loadedStudy.value, auth.user),
+      published.value ||
+      (editingId.value !== null &&
+        !!loadedStudy.value &&
+        !canEnterStudyData(loadedStudy.value, auth.user)),
   ),
 )
 
@@ -100,6 +144,11 @@ const activeStep = computed<string>({
 })
 
 // Steps mount on their first visit and then stay mounted while the page is open.
+// A link to the planning or data step of a study whose data is hidden
+// opens its details instead.
+watch(dataHidden, (hidden) => {
+  if (hidden && activeStep.value !== '1') activeStep.value = '1'
+})
 const visitedSteps = ref(new Set<string>())
 watch(activeStep, (step) => visitedSteps.value.add(step), { immediate: true })
 // Bumped when the planning step changes scenarios, so the kept-alive data
@@ -108,9 +157,9 @@ const dataEntryKey = ref(0)
 
 const stepItems = computed<StepperItem[]>(() => [
   { value: '1', title: 'Study details' },
-  { value: '2', title: 'Planning', disabled: editingId.value === null },
+  { value: '2', title: 'Planning', disabled: editingId.value === null || dataHidden.value },
   ...(purpose.value === 'repository'
-    ? [{ value: '3', title: 'Add data', disabled: editingId.value === null }]
+    ? [{ value: '3', title: 'Add data', disabled: editingId.value === null || dataHidden.value }]
     : []),
 ])
 
@@ -178,7 +227,6 @@ const schema = yup.object({
     .string()
     .nullable()
     .required('Please choose either "Plan a transfer experiment" or "Add data to repository".'),
-  qualityCheckPassed: yup.boolean().defined(),
 })
 
 const { defineField, errors, handleSubmit, setValues, submitCount } = useForm({
@@ -194,7 +242,6 @@ const { defineField, errors, handleSubmit, setValues, submitCount } = useForm({
     correspondingAuthorIndex: null as number | null,
     correspondingAuthorEmail: '',
     purpose: null as 'transfer' | 'repository' | null,
-    qualityCheckPassed: false,
   },
 })
 
@@ -316,7 +363,6 @@ onMounted(async () => {
         : study.addDataToRepository
           ? 'repository'
           : null,
-      qualityCheckPassed: !!study.qualityCheckPassed,
     })
     loadReview()
   } catch {
@@ -342,7 +388,8 @@ const unresolvedComments = computed(() =>
 )
 
 async function loadReview() {
-  if (editingId.value === null) return
+  // The review is about the current version.
+  if (editingId.value === null || published.value) return
   try {
     review.value = await getStudyReview(editingId.value)
   } catch {
@@ -352,13 +399,21 @@ async function loadReview() {
 
 function onReviewChanged(value: StudyReview) {
   review.value = value
-  if (loadedStudy.value) {
-    loadedStudy.value = {
-      ...loadedStudy.value,
-      reviewStatus: value.status,
-      qualityCheckPassed: value.status === 'passed' || loadedStudy.value.qualityCheckPassed,
-    }
-  }
+  const study = loadedStudy.value
+  if (!study || study.reviewStatus === value.status) return
+  // Passing publishes and locks the study, unlocking withdraws both.
+  loadedStudy.value = { ...study, reviewStatus: value.status }
+  getStudy(study.id)
+    .then((fresh) => {
+      if (loadedStudy.value?.id === fresh.id) loadedStudy.value = fresh
+    })
+    .catch(() => {})
+}
+
+const { unlocking, requestUnlock } = useUnlockStudy()
+
+function unlock() {
+  if (editingId.value !== null) requestUnlock(String(editingId.value), onReviewChanged)
 }
 
 const submitting = ref(false)
@@ -405,7 +460,6 @@ const onSubmit = handleSubmit(async (values) => {
       correspondingAuthorEmail: values.correspondingAuthorEmail.trim() || null,
       planATransferExperiment: values.purpose === 'transfer',
       addDataToRepository: values.purpose === 'repository',
-      qualityCheckPassed: values.qualityCheckPassed,
       authors: values.authors.map((author) => ({
         title: author.title?.trim() || null,
         firstName: author.firstName.trim(),
@@ -421,16 +475,18 @@ const onSubmit = handleSubmit(async (values) => {
       router.push({ name: 'studies-edit', params: { id: created.id }, query: { step: 'planning' } })
     } else {
       const payload: StudyUpdate = shared
-      await updateStudy(editingId.value, payload)
+      loadedStudy.value = await updateStudy(editingId.value, payload)
       if (continueAfterSubmit.value) {
         activeStep.value = '2'
+        // Corrections to a published study show up in its review.
+        loadReview()
       } else {
         router.push({ name: 'studies-laboratory' })
       }
     }
   } catch (error) {
     console.error(error)
-    submitError.value = 'Could not save the study. Please try again.'
+    submitError.value = getErrorMessage(error, 'Could not save the study. Please try again.')
   } finally {
     submitting.value = false
     continueAfterSubmit.value = false
@@ -530,7 +586,7 @@ function confirmDeleteStudy() {
     <!-- Existing study: restart the guide from the step that's open. The data
          entry step has its own guide and button. -->
     <div
-      v-if="editingId !== null && !loadingStudy && (review || (!readOnly && activeStep !== '3'))"
+      v-if="editingId !== null && !loadingStudy && (review || (!viewOnly && activeStep !== '3'))"
       class="flex flex-wrap items-center justify-end gap-2 -mb-4"
     >
       <UButton
@@ -552,7 +608,7 @@ function confirmDeleteStudy() {
         <span v-else class="text-muted font-normal">· {{ reviewStatus.label }}</span>
       </UButton>
       <UButton
-        v-if="!readOnly && activeStep !== '3'"
+        v-if="!viewOnly && activeStep !== '3'"
         label="Guide me"
         icon="i-lucide-circle-help"
         color="neutral"
@@ -562,12 +618,90 @@ function confirmDeleteStudy() {
     </div>
 
     <UAlert
-      v-if="readOnly"
+      v-if="published && hasPublishedVersion"
+      color="success"
+      variant="subtle"
+      icon="i-lucide-badge-check"
+      title="Published version"
+      description="The study's data as it passed its quality check."
+      :actions="
+        canOpenCurrent
+          ? [
+              {
+                label: 'Open current version',
+                icon: 'i-lucide-pencil',
+                color: 'neutral',
+                variant: 'outline',
+                to: { name: 'studies-edit', params: { id: editingId }, query: route.query },
+              },
+            ]
+          : undefined
+      "
+    />
+    <UAlert
+      v-else-if="published && loadedStudy"
+      color="neutral"
+      variant="subtle"
+      icon="i-lucide-file-clock"
+      title="Not published yet"
+      description="This study has not passed its quality check yet, so there is no published version of its data."
+      :actions="
+        canOpenCurrent
+          ? [
+              {
+                label: 'Open current version',
+                icon: 'i-lucide-pencil',
+                color: 'neutral',
+                variant: 'outline',
+                to: { name: 'studies-edit', params: { id: editingId } },
+              },
+            ]
+          : undefined
+      "
+    />
+
+    <UAlert
+      v-if="otherLaboratory && !published"
       color="neutral"
       variant="subtle"
       icon="i-lucide-eye"
       title="View only"
       :description="`This study belongs to ${loadedStudy?.laboratory?.laboratoryName ?? 'another laboratory'}. Only members of that laboratory can edit it.`"
+    />
+
+    <UAlert
+      v-if="dataHidden && !published"
+      color="info"
+      variant="subtle"
+      icon="i-lucide-git-branch"
+      title="New version in preparation"
+      description="The laboratory is preparing a new version of this study's data, which has to pass the quality check before it is shown. The checked version stays available."
+      :actions="[
+        {
+          label: 'View published version',
+          icon: 'i-lucide-badge-check',
+          to: { name: 'studies-published', params: { id: editingId } },
+        },
+      ]"
+    />
+
+    <UAlert
+      v-if="locked && !readOnly"
+      color="success"
+      variant="subtle"
+      icon="i-lucide-lock"
+      title="Published - data locked"
+      description="This study passed its quality check. You can still correct its details (title, authors, ...): those corrections go public right away and are shown to quality checkers. To change its data, start a new version - the checked version stays published until the new one passes the quality check."
+      :actions="[
+        {
+          label: 'Start new version',
+          icon: 'i-lucide-git-branch-plus',
+          color: 'warning',
+          variant: 'outline',
+          loading: unlocking,
+          onClick: unlock,
+        },
+      ]"
     />
 
     <UAlert
@@ -800,6 +934,7 @@ function confirmDeleteStudy() {
               @click="onCancel"
             />
             <UButton
+              v-if="!dataHidden"
               label="Next step"
               trailing-icon="i-lucide-arrow-right"
               variant="ghost"
@@ -842,7 +977,7 @@ function confirmDeleteStudy() {
           </template>
         </form>
 
-        <template v-if="editingId !== null && !readOnly">
+        <template v-if="editingId !== null && !viewOnly">
           <div class="max-w-2xl pt-16">
             <div class="flex items-center gap-2 mb-3">
               <UIcon name="i-lucide-triangle-alert" class="text-error size-4" />
@@ -909,7 +1044,7 @@ function confirmDeleteStudy() {
       </div>
 
       <div v-if="visitedSteps.has('2')" v-show="activeStep === '2'">
-        <div v-if="editingId !== null" class="flex justify-end mb-2">
+        <div v-if="editingId !== null && !published" class="flex justify-end mb-2">
           <UButton
             data-tour="planning-checklist"
             label="Planning checklist"

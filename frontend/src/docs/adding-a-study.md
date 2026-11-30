@@ -41,3 +41,10 @@ Fill in the tables directly, or upload a planning sheet to create individuals an
 2. A quality checker reviews it and comments on fields and records. They either **pass** it or **request changes**.
 3. If changes are requested, answer the comments, fix the data and **resubmit**. The reviewer sees what changed since the last round.
 4. A study that passes is **published**: everyone can see it and download its data.
+
+### Changing a published study
+
+- **Minor edits**: you can still correct the study's details (title, authors, abstract, journal, year, DOI and the corresponding author). The corrections go public right away. Quality checkers can see them under **Minor edits** in the quality review.
+- **Major edits**: the study's data (scenarios, individuals, items, contacts, samples and results) is locked once it passes. To change it, choose **Start new version** on the study. The checked version stays published and available for download. Once your changes are done, resubmit the study. The new version replaces the published one only after it passes the quality check. Until then, others see the study's details and can download the checked version, but not the data you are changing.
+
+**All studies** always shows the published version of each study, as it passed its quality check; your laboratory's own list shows your studies as they are now. Admins who work on other laboratories' studies find them as they are now under **Admin > Current studies**.

@@ -1,8 +1,14 @@
 import apiClient from './client'
-import type { Item, ItemGroup, ItemInput } from './types'
+import type { Item, ItemGroup, ItemInput, StudyVersion } from './types'
 
-export function listItems() {
-  return apiClient.get<Item[]>('/items').then((r) => r.data)
+// The item catalog - or, with version 'published', the items of the
+// published version of `studyId`.
+export function listItems(studyId?: string, version: StudyVersion = 'current') {
+  return apiClient
+    .get<Item[]>('/items', {
+      params: version === 'published' ? { studyId, version } : {},
+    })
+    .then((r) => r.data)
 }
 
 export function listItemsGrouped() {

@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import current_active_user, current_quality_checker, get_async_session
 from app.core.permissions import (
+    EDIT_FORBIDDEN_MESSAGE,
     assert_can_edit_study,
     can_edit_study,
     can_review_study,
@@ -70,7 +71,9 @@ async def _read(db: AsyncSession, study: Study, user: User) -> StudyReviewRead:
     return StudyReviewRead(
         study_id=study.id,
         status=study.review_status,
+        published=bool(study.published and study.quality_check_passed),
         rounds=await review.list_rounds(db, study.id),
+        minor_edits=await review.list_minor_edits(db, study.id),
         comments=comments,
         progress=review.progress_of(c.status for c in comments),
         sections=[ReviewSection(key=s.key, label=s.label) for s in COMMENT_SECTIONS],
@@ -140,6 +143,23 @@ async def submit_for_review(
     for checker in await crud_user.list_quality_checkers(db):
         if checker.id != user.id and checker.is_active and not checker.invitation_pending:
             await send_study_submitted_for_review_mail(checker, study, round_.number)
+    return await _read(db, study, user)
+
+
+@router.post("/{id}/review/unlock", response_model=StudyReviewRead)
+async def unlock_study(
+    id: UUID,
+    db: AsyncSession = Depends(get_async_session),
+    user: User = Depends(current_active_user),
+):
+    """Start a new version of a study that passed its quality check, so its
+    laboratory can change its data again. The checked version stays public
+    for download until the new version passes; the study goes back to draft
+    and has to be resubmitted."""
+    study = await _study(db, id, user)
+    if not can_edit_study(study, user):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, EDIT_FORBIDDEN_MESSAGE)
+    await review.unlock(db, study)
     return await _read(db, study, user)
 
 

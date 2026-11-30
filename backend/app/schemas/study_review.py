@@ -66,13 +66,37 @@ class ReviewProgress(BaseModel):
     resolved: int = 0
 
 
+class MinorEditChange(BaseModel):
+    key: str
+    label: str
+    old: Any = None
+    new: Any = None
+
+
+class MinorEditRead(BaseModel):
+    """Corrections to the details of a published study, which went public
+    without another quality check."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    edited_at: datetime
+    edited_by: Optional[ReviewUser] = None
+    changes: List[MinorEditChange]
+
+
 class StudyReviewRead(BaseModel):
     study_id: UUID
     status: ReviewStatusValue
+    # Whether a checked version of the study is public. Stays true while
+    # the laboratory works on a new version.
+    published: bool = False
     rounds: List[ReviewRoundRead]
     comments: List[ReviewCommentRead]
     progress: ReviewProgress
     sections: List[ReviewSection]
+    # Newest first.
+    minor_edits: List[MinorEditRead] = []
     # Whether the current user may comment/decide as a quality checker, and
     # whether they may work on the study (reply, mark addressed, submit).
     can_review: bool

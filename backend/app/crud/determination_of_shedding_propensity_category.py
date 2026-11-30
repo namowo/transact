@@ -111,10 +111,9 @@ class CRUDDeterminationOfSheddingPropensityCategory(
     ) -> DeterminationOfSheddingPropensityCategory:
         instance = await self.get(db, id)
         update_data = obj_in.model_dump(
-            exclude=ASSOCIATION_FIELDS, exclude_none=True, exclude_unset=True
+            exclude=ASSOCIATION_FIELDS, exclude_unset=True
         )
-        for field, value in update_data.items():
-            setattr(instance, field, value)
+        self.apply_changes(instance, update_data)
 
         if obj_in.authors is not None:
             instance.authors = await self._authors_from(db, obj_in.authors)

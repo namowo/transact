@@ -45,13 +45,12 @@ class CRUDStudy(CRUDBase[Study, StudyCreate, StudyUpdate]):
 
     async def update(self, db: AsyncSession, id: UUID, obj_in: StudyUpdate) -> Study:
         study = await self.get(db, id)
-        update_data = obj_in.model_dump(
-            exclude={"authors"}, exclude_none=True, exclude_unset=True
-        )
-        for field, value in update_data.items():
-            setattr(study, field, value)
+        changes = obj_in.changes()
+        for field, value in changes.items():
+            if field != "authors":
+                setattr(study, field, value)
 
-        if obj_in.authors is not None:
+        if "authors" in changes:
             study.study_authors = await _study_authors_from(db, obj_in.authors)
 
         try:

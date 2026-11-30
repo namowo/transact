@@ -56,6 +56,12 @@ export const useAuthStore = defineStore('auth', () => {
     ),
   )
 
+  // Sees every laboratory's studies as they are now, not only the
+  // published versions (Studies > Current studies).
+  const canSeeCurrentStudies = computed(() =>
+    canAny('laboratories.edit_all_data', 'studies.view_all'),
+  )
+
   // How numbers are typed and shown (BCP 47 tag from the user's profile).
   const locale = computed(() => user.value?.locale || 'en-US')
   const decimalSeparator = computed<'.' | ','>(() => {
@@ -189,6 +195,7 @@ export const useAuthStore = defineStore('auth', () => {
     canManageMethods,
     canAny,
     isAdmin,
+    canSeeCurrentStudies,
     canQualityCheck,
     isLabAdmin,
     locale,

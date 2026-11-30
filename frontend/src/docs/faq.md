@@ -7,7 +7,7 @@ description: Short answers to common questions.
 
 ## Who can see my study?
 
-Until it is published: the members of your laboratory, quality checkers reviewing it, and administrators. Once it passes quality check, everyone.
+Until it is published: the members of your laboratory, quality checkers reviewing it, and administrators. Once it passes quality check, everyone. While you prepare a new version of a published study, everyone else only gets the checked version: its details on the study page, and its data through Data download.
 
 ## Can I change another laboratory's study?
 

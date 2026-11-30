@@ -6,7 +6,7 @@ import SkinDiseaseCategorySelect from '@/components/scenarios/SkinDiseaseCategor
 import DeterminationOfSheddingPropensityCategorySelect from '@/components/scenarios/DeterminationOfSheddingPropensityCategorySelect.vue'
 import NamedCategoryRadioGroup from '@/components/scenarios/NamedCategoryRadioGroup.vue'
 import { useConfirm } from '@/composables/useConfirm'
-import { useStudyReadOnly } from '@/composables/useStudyAccess'
+import { useStudyReadOnly, useStudyVersion } from '@/composables/useStudyAccess'
 import { sexApi, dnaSheddingPropensityCategoryApi } from '@/api/categories'
 import {
   createIndividual,
@@ -28,6 +28,7 @@ import TableLoadingSkeleton from '@/components/ui/TableLoadingSkeleton.vue'
 const props = defineProps<{ studyId: string; scenarios: Scenario[]; scenarioId: string | null }>()
 
 const readOnly = useStudyReadOnly()
+const version = useStudyVersion()
 const emit = defineEmits<{ 'update:count': [count: number] }>()
 
 const confirm = useConfirm()
@@ -54,8 +55,8 @@ async function load() {
   loadError.value = ''
   try {
     const [loadedIndividuals, contacts] = await Promise.all([
-      listIndividuals(props.studyId),
-      listContacts(props.studyId),
+      listIndividuals(props.studyId, version.value),
+      listContacts(props.studyId, version.value),
     ])
     individuals.value = loadedIndividuals
     const used = new Set<string>()

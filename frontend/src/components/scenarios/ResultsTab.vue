@@ -8,7 +8,7 @@ import SamplePicker from '@/components/scenarios/SamplePicker.vue'
 import { surfaceLabel } from '@/components/data/sampleLabel'
 import ScenarioBadges from '@/components/data/ScenarioBadges.vue'
 import { useAuthStore } from '@/stores/auth'
-import { useStudyReadOnly } from '@/composables/useStudyAccess'
+import { useStudyReadOnly, useStudyVersion } from '@/composables/useStudyAccess'
 import CsvRoundTrip from '@/components/data/CsvRoundTrip.vue'
 import { sortRows, useTableSort } from '@/composables/useTableSort'
 import TableSortHint from '@/components/data/TableSortHint.vue'
@@ -58,6 +58,7 @@ const props = defineProps<{
 
 const auth = useAuthStore()
 const readOnly = useStudyReadOnly()
+const version = useStudyVersion()
 const FIXED4 = { minimumFractionDigits: 4, maximumFractionDigits: 4 }
 const toast = useToast()
 
@@ -482,7 +483,7 @@ async function load() {
   loading.value = true
   loadError.value = ''
   try {
-    allResults.value = await resultApi.list({ studyId: props.studyId })
+    allResults.value = await resultApi.list({ studyId: props.studyId, version: version.value })
   } catch {
     loadError.value = 'Could not load results. Please try again.'
   } finally {

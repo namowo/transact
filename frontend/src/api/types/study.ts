@@ -38,7 +38,14 @@ export interface Study {
   qualityCheckedBy?: User | null
   qualityCheckedAt?: string | null
   reviewStatus?: ReviewStatus
+  /** False while a new version is prepared that the viewer isn't working on:
+   * only the checked version is available, through data downloads. */
+  dataVisible?: boolean
 }
+
+/** Which version of a study's data to show: what's being worked on, or
+ * the version that passed the quality check and is published. */
+export type StudyVersion = 'current' | 'published'
 
 export interface StudyCreate {
   laboratoryId: string
@@ -51,8 +58,6 @@ export interface StudyCreate {
   journal?: string | null
   planATransferExperiment?: boolean | null
   addDataToRepository?: boolean | null
-  qualityCheckPassed?: boolean | null
-  published?: boolean | null
   correspondingAuthorName?: string | null
   correspondingAuthorEmail?: string | null
   correspondingAuthorPhone?: string | null
@@ -69,8 +74,6 @@ export interface StudyUpdate {
   journal?: string | null
   planATransferExperiment?: boolean | null
   addDataToRepository?: boolean | null
-  qualityCheckPassed?: boolean | null
-  published?: boolean | null
   correspondingAuthorName?: string | null
   correspondingAuthorEmail?: string | null
   correspondingAuthorPhone?: string | null

@@ -106,4 +106,5 @@ from .wetting_agent import WettingAgent
 from .polymer import Polymer
 from .planning_checklist import PlanningChecklist
 from .study_checklist_progress import StudyChecklistProgress
+from .study_publication import PublishedRow, StudyMinorEdit, StudyPublication
 from .study_review import StudyReviewComment, StudyReviewRound

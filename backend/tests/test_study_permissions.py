@@ -254,3 +254,32 @@ async def test_foreign_studys_item_can_be_used_in_own_surface_templates(
         f"/api/v1/surface-templates/{their_surface_template['id']}"
     )
     assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_saving_a_study_can_empty_optional_fields(auth_client, own_study):
+    resp = await auth_client.patch(
+        f"/api/v1/studies/{own_study.id}", json={"doi": "10.1/x", "journal": "J"}
+    )
+    assert resp.json()["doi"] == "10.1/x"
+    # Null empties optional fields, but never the title or laboratory.
+    resp = await auth_client.patch(
+        f"/api/v1/studies/{own_study.id}",
+        json={"doi": None, "journal": None, "title": None, "laboratory_id": None},
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["doi"] is None and body["journal"] is None
+    assert body["title"] == "A study"
+    assert body["laboratory_id"] == str(own_study.laboratory_id)
+
+
+@pytest.mark.asyncio
+async def test_creating_a_study_for_an_unknown_laboratory_is_forbidden(auth_client):
+    import uuid
+
+    resp = await auth_client.post(
+        "/api/v1/studies", json={"title": "Nowhere", "laboratory_id": str(uuid.uuid4())}
+    )
+    assert resp.status_code == 403, resp.text
+    assert resp.json()["detail"] == "You can't add studies to this laboratory."

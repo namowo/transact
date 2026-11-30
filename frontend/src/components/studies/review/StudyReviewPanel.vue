@@ -10,7 +10,9 @@ import { useConfirm } from '@/composables/useConfirm'
 import ReviewCommentForm, { type CommentDraft } from './ReviewCommentForm.vue'
 import ReviewCommentThread from './ReviewCommentThread.vue'
 import ReviewDiff from './ReviewDiff.vue'
+import ReviewMinorEdits from './ReviewMinorEdits.vue'
 import { reviewStatusLabels } from './reviewLabels'
+import { useUnlockStudy } from './useUnlockStudy'
 
 // The quality review of a study, beside the study page. The laboratory
 // submits the study; quality checkers comment on it (on the study, a section
@@ -64,6 +66,9 @@ const status = computed(() => (review.value ? reviewStatusLabels[review.value.st
 const currentRound = computed(() => review.value?.rounds.at(-1) ?? null)
 const progress = computed(() => review.value?.progress ?? { total: 0, open: 0, addressed: 0, resolved: 0 })
 const unresolved = computed(() => progress.value.open + progress.value.addressed)
+// A draft with earlier rounds is a new version of a study that passed (or,
+// for older studies, one that was unpublished to be changed).
+const unlocked = computed(() => review.value?.status === 'draft' && !!review.value.rounds.length)
 
 // --- Workflow ---
 
@@ -81,8 +86,8 @@ async function act(kind: 'submit' | 'request' | 'pass', action: () => Promise<un
 }
 
 function submit() {
-  const resubmit = review.value?.status === 'changes_requested'
-  const pending = progress.value.open
+  const resubmit = review.value?.status === 'changes_requested' || unlocked.value
+  const pending = review.value?.status === 'changes_requested' ? progress.value.open : 0
   confirm.require({
     header: resubmit ? 'Resubmit for quality check' : 'Submit for quality check',
     message: resubmit
@@ -119,6 +124,12 @@ function pass() {
     acceptColor: 'success',
     accept: () => act('pass', () => passQualityCheck(props.studyId), 'Quality check passed.'),
   })
+}
+
+const { unlocking, requestUnlock } = useUnlockStudy()
+
+function unlock() {
+  requestUnlock(props.studyId, setReview)
 }
 
 // --- Comments ---
@@ -169,10 +180,13 @@ function onCommentCreated(value: StudyReview) {
 
 // --- Tabs ---
 
-const tab = ref<'comments' | 'changes'>('comments')
+const tab = ref<'comments' | 'changes' | 'minor'>('comments')
 const tabItems = computed<TabsItem[]>(() => [
   { label: 'Comments', value: 'comments', icon: 'i-lucide-messages-square', badge: unresolved.value || undefined },
   { label: 'Changes', value: 'changes', icon: 'i-lucide-git-compare' },
+  ...(review.value?.minorEdits.length
+    ? [{ label: 'Minor edits', value: 'minor', icon: 'i-lucide-pencil-line', badge: review.value.minorEdits.length }]
+    : []),
 ])
 
 function commentOn(target: { section: string; targetId: string; targetLabel: string; fieldLabel: string | null }) {
@@ -205,7 +219,20 @@ function commentOn(target: { section: string; targetId: string; targetLabel: str
         </div>
 
         <UAlert
-          v-if="review.status === 'draft' && review.canRespond"
+          v-if="unlocked && review.canRespond"
+          color="warning"
+          variant="subtle"
+          icon="i-lucide-lock-open"
+          title="Working on a new version"
+          :description="
+            review.published
+              ? 'The checked version stays published until this one passes. Make your changes, then resubmit the study for quality check.'
+              : 'Make your changes, then resubmit the study - it has to pass the quality check before it is published again.'
+          "
+          :actions="[{ label: 'Resubmit for quality check', icon: 'i-lucide-send', loading: acting === 'submit', onClick: submit }]"
+        />
+        <UAlert
+          v-else-if="review.status === 'draft' && review.canRespond"
           color="neutral"
           variant="subtle"
           icon="i-lucide-send"
@@ -244,7 +271,16 @@ function commentOn(target: { section: string; targetId: string; targetLabel: str
           variant="subtle"
           icon="i-lucide-badge-check"
           title="Quality check passed"
-          description="The study is published."
+          :description="
+            review.canRespond
+              ? 'The study is published and its data is locked. You can still correct its details (title, authors, ...). To change its data, start a new version - the checked one stays published until the new one passes.'
+              : 'The study is published and its data is locked against changes.'
+          "
+          :actions="
+            review.canRespond
+              ? [{ label: 'Start new version', icon: 'i-lucide-git-branch-plus', color: 'warning', variant: 'outline', loading: unlocking, onClick: unlock }]
+              : undefined
+          "
         />
 
         <div v-if="review.status === 'in_review' && review.canReview" class="flex flex-wrap gap-2">
@@ -321,6 +357,8 @@ function commentOn(target: { section: string; targetId: string; targetLabel: str
             />
           </section>
         </template>
+
+        <ReviewMinorEdits v-else-if="tab === 'minor'" :edits="review.minorEdits" />
 
         <ReviewDiff
           v-else

@@ -24,6 +24,12 @@ export function submitForReview(studyId: string) {
   return apiClient.post<StudyReview>(`${base(studyId)}/submit`).then((r) => r.data)
 }
 
+/** Starts a new version of a study that passed its quality check, so its data
+ * can be changed. The checked version stays public until the new one passes. */
+export function unlockStudy(studyId: string) {
+  return apiClient.post<StudyReview>(`${base(studyId)}/unlock`).then((r) => r.data)
+}
+
 /** Sends the study back to its laboratory (quality checkers). */
 export function requestChanges(studyId: string) {
   return apiClient.post<StudyReview>(`${base(studyId)}/request-changes`).then((r) => r.data)

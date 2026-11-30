@@ -54,9 +54,28 @@ export interface ReviewProgress {
   resolved: number
 }
 
+export interface MinorEditChange {
+  key: string
+  label: string
+  old: unknown
+  new: unknown
+}
+
+/** Corrections to the details of a published study, public without another check. */
+export interface MinorEdit {
+  id: string
+  editedAt: string
+  editedBy: ReviewUser | null
+  changes: MinorEditChange[]
+}
+
 export interface StudyReview {
   studyId: string
   status: ReviewStatus
+  /** A checked version is public; stays true while a new version is in the works. */
+  published: boolean
+  /** Newest first. */
+  minorEdits: MinorEdit[]
   rounds: ReviewRound[]
   comments: ReviewComment[]
   progress: ReviewProgress

@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import List, Optional
+from typing import ClassVar, List, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, model_validator
@@ -15,8 +15,6 @@ class StudyBase(BaseModel):
     journal: Optional[str] = None
     plan_a_transfer_experiment: Optional[bool] = None
     add_data_to_repository: Optional[bool] = None
-    quality_check_passed: Optional[bool] = None
-    published: Optional[bool] = None
     corresponding_author_name: Optional[str] = None
     corresponding_author_email: Optional[str] = None
     corresponding_author_phone: Optional[str] = None
@@ -40,6 +38,18 @@ class StudyCreate(StudyBase):
 class StudyUpdate(StudyBase):
     authors: Optional[List["AuthorCreate"]] = None
 
+    # Can't be emptied: null means "leave as it is".
+    REQUIRED_FIELDS: ClassVar[frozenset[str]] = frozenset({"title", "laboratory_id", "authors"})
+
+    def changes(self) -> dict:
+        """The fields to change: every field sent, so null empties optional
+        fields (DOI, journal, ...)."""
+        return {
+            key: value
+            for key, value in self.model_dump(exclude_unset=True).items()
+            if value is not None or key not in self.REQUIRED_FIELDS
+        }
+
 
 class StudyReadNested(StudyBase):
     """Study as embedded in a ScenarioRead, ItemRead or PersistenceRead -
@@ -52,6 +62,10 @@ class StudyReadNested(StudyBase):
     created_at: datetime
     laboratory: Optional["LaboratoryRead"] = None
     authors: List["AuthorRead"] = []
+    # Read-only: set by passing the quality check (POST /studies/{id}/quality-check)
+    # and cleared by unlocking the study again.
+    quality_check_passed: Optional[bool] = None
+    published: Optional[bool] = None
     quality_checked_by_id: Optional[UUID] = None
     quality_checked_by: Optional["UserRead"] = None
     quality_checked_at: Optional[datetime] = None
@@ -62,6 +76,11 @@ class StudyReadNested(StudyBase):
 class StudyRead(StudyReadNested):
     scenarios: List["ScenarioReadNested"] = []
     samples: List["SampleRead"] = []
+    # False when the viewer may see the study's details but not its live
+    # data: a new version is being prepared (app.core.read_access). The
+    # checked version is then only available through data downloads, and
+    # `scenarios` and `samples` are left empty.
+    data_visible: bool = True
 
 
 from app.schemas.author import AuthorCreate, AuthorRead

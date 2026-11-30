@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useConfirm } from '@/composables/useConfirm'
-import { useStudyReadOnly } from '@/composables/useStudyAccess'
+import { useStudyReadOnly, useStudyVersion } from '@/composables/useStudyAccess'
 import ScenarioViewDialog from './ScenarioViewDialog.vue'
 import ScenarioFormDialog from './ScenarioFormDialog.vue'
 import ScenarioDetails from './ScenarioDetails.vue'
@@ -21,6 +21,7 @@ const emit = defineEmits<{ changed: [] }>()
 
 const confirm = useConfirm()
 const readOnly = useStudyReadOnly()
+const version = useStudyVersion()
 
 const allScenarios = ref<Scenario[]>([])
 const loading = ref(false)
@@ -56,7 +57,12 @@ const realisticOptions = [
 async function load() {
   loading.value = true
   try {
-    allScenarios.value = await listScenarios()
+    // The published version only has the study's own scenarios; the full
+    // list is for linking other studies' scenarios while editing.
+    allScenarios.value =
+      version.value === 'published'
+        ? await listScenarios(props.studyId, 'published')
+        : await listScenarios()
   } finally {
     loading.value = false
   }
@@ -248,7 +254,7 @@ async function openViewDialog(scenario: Scenario) {
   viewedScenario.value = null
   viewLoading.value = true
   try {
-    viewedScenario.value = await getScenario(scenario.id)
+    viewedScenario.value = await getScenario(scenario.id, props.studyId, version.value)
   } finally {
     viewLoading.value = false
   }

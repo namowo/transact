@@ -59,7 +59,7 @@ class CRUDEPGInterpretationMethod(
         id,
         obj_in: EPGInterpretationMethodUpdate,
         exclude: dict = {},
-        exclude_none: bool = True,
+        exclude_none: bool = False,
         exclude_unset: bool = True,
         user: Optional[User] = None,
     ) -> EPGInterpretationMethod:
@@ -70,8 +70,7 @@ class CRUDEPGInterpretationMethod(
             exclude_none=exclude_none,
             exclude_unset=exclude_unset,
         )
-        for field, value in update_data.items():
-            setattr(instance, field, value)
+        self.apply_changes(instance, update_data)
 
         if obj_in.modelled_parameter_ids is not None:
             instance.modelled_parameters = await self._modelled_parameters_from(

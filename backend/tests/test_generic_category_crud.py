@@ -84,14 +84,14 @@ async def test_superuser_crud_lifecycle(superuser_client: AsyncClient, endpoint:
     assert delete_resp.status_code == 204
 
     missing_resp = await superuser_client.get(f"{endpoint}/{obj_id}")
-    assert missing_resp.status_code == 204
+    assert missing_resp.status_code == 404
 
 
 @pytest.mark.parametrize("endpoint", CATEGORY_ENDPOINTS)
-async def test_get_by_unknown_id_returns_no_content(
+async def test_get_by_unknown_id_returns_not_found(
     superuser_client: AsyncClient, endpoint: str
 ):
     import uuid
 
     resp = await superuser_client.get(f"{endpoint}/{uuid.uuid4()}")
-    assert resp.status_code == 204
+    assert resp.status_code == 404
