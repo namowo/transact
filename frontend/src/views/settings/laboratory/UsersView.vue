@@ -44,17 +44,17 @@ function canRemove(target: User) {
 }
 
 const view = useTableView(users, {
-  searchFields: ['first_name', 'last_name', 'email'],
+  searchFields: ['firstName', 'lastName', 'email'],
   filters: {
-    first_name: { field: 'first_name' },
-    last_name: { field: 'last_name' },
+    firstName: { field: 'firstName' },
+    lastName: { field: 'lastName' },
     email: { field: 'email' },
   },
 })
 
 const columns: TableColumn<User>[] = [
-  { id: 'first_name', accessorKey: 'first_name', header: sortHeader('First name') },
-  { id: 'last_name', accessorKey: 'last_name', header: sortHeader('Last name') },
+  { id: 'firstName', accessorKey: 'firstName', header: sortHeader('First name') },
+  { id: 'lastName', accessorKey: 'lastName', header: sortHeader('Last name') },
   { id: 'email', accessorKey: 'email', header: sortHeader('Email') },
   { id: 'groups', header: 'Groups', meta: { class: { td: 'w-56 whitespace-normal' } } },
   { id: 'actions', header: '', meta: { class: { td: 'w-12' } } },
@@ -63,7 +63,7 @@ const columns: TableColumn<User>[] = [
 const requestColumns: TableColumn<LabMembershipRequest>[] = [
   { id: 'requester', header: 'Requester' },
   { id: 'email', accessorKey: 'email', header: 'Email' },
-  { id: 'created_at', accessorKey: 'created_at', header: 'Requested' },
+  { id: 'createdAt', accessorKey: 'createdAt', header: 'Requested' },
   { id: 'actions', header: '', meta: { class: { td: 'w-56' } } },
 ]
 
@@ -74,13 +74,13 @@ const requestsActionError = ref('')
 const actingOnId = ref<string | null>(null)
 
 async function load() {
-  if (!auth.user?.laboratory_id) return
+  if (!auth.user?.laboratoryId) return
   loading.value = true
   loadError.value = ''
   try {
     const [loadedUsers, loadedGroups] = await Promise.all([
-      listLabUsers(auth.user.laboratory_id),
-      listUserGroups(auth.user.laboratory_id),
+      listLabUsers(auth.user.laboratoryId),
+      listUserGroups(auth.user.laboratoryId),
     ])
     users.value = loadedUsers
     groups.value = loadedGroups
@@ -126,14 +126,14 @@ function rowMenuItems(user: User): DropdownMenuItem[] {
       onSelect: () => openGroupsDialog(user),
     },
   ]
-  if (user.invitation_pending && auth.config.invitations_enabled) {
+  if (user.invitationPending && auth.config.invitationsEnabled) {
     items.push({
       label: 'Resend invitation',
       icon: 'i-lucide-send',
       onSelect: () => resendInvitationTo(user),
     })
   }
-  if (user.invitation_pending) {
+  if (user.invitationPending) {
     items.push(
       { type: 'separator' },
       {
@@ -173,7 +173,7 @@ async function resendInvitationTo(user: User) {
 
 function confirmWithdrawInvitation(user: User) {
   confirm.require({
-    message: `Withdraw the invitation for ${user.first_name} ${user.last_name} (${user.email})? Their invitation link stops working.`,
+    message: `Withdraw the invitation for ${user.firstName} ${user.lastName} (${user.email})? Their invitation link stops working.`,
     header: 'Withdraw invitation',
     rejectLabel: 'Cancel',
     acceptLabel: 'Withdraw',
@@ -197,7 +197,7 @@ function onInvited(user: User) {
   toast.add({
     color: 'success',
     title: 'Invitation sent',
-    description: `${user.first_name} ${user.last_name} gets an email to activate their account.`,
+    description: `${user.firstName} ${user.lastName} gets an email to activate their account.`,
   })
 }
 
@@ -213,7 +213,7 @@ async function removeUser(user: User) {
 
 function confirmRemoveUser(user: User) {
   confirm.require({
-    message: `Remove ${user.first_name} ${user.last_name} from this laboratory?`,
+    message: `Remove ${user.firstName} ${user.lastName} from this laboratory?`,
     header: 'Remove user',
     rejectLabel: 'Cancel',
     acceptLabel: 'Remove',
@@ -258,7 +258,7 @@ async function deny(request: LabMembershipRequest) {
         groups.
       </p>
       <UButton
-        v-if="auth.config.invitations_enabled"
+        v-if="auth.config.invitationsEnabled"
         label="Invite user"
         icon="i-lucide-user-plus"
         @click="inviteDialogVisible = true"
@@ -291,11 +291,11 @@ async function deny(request: LabMembershipRequest) {
           <TableLoadingSkeleton />
         </template>
         <template #requester-cell="{ row }">
-          {{ row.original.user.first_name }} {{ row.original.user.last_name }}
+          {{ row.original.user.firstName }} {{ row.original.user.lastName }}
         </template>
         <template #email-cell="{ row }">{{ row.original.user.email }}</template>
-        <template #created_at-cell="{ row }">
-          {{ new Date(row.original.created_at).toLocaleDateString() }}
+        <template #createdAt-cell="{ row }">
+          {{ new Date(row.original.createdAt).toLocaleDateString() }}
         </template>
         <template #actions-cell="{ row }">
           <div class="flex gap-1 justify-end">
@@ -336,14 +336,14 @@ async function deny(request: LabMembershipRequest) {
         <TableFilterDrawer :active-count="view.activeFilterCount" @reset="view.resetFilters()">
           <UFormField label="First name">
             <UInput
-              v-model="view.filters.first_name"
+              v-model="view.filters.firstName"
               placeholder="Search by first name"
               class="w-full"
             />
           </UFormField>
           <UFormField label="Last name">
             <UInput
-              v-model="view.filters.last_name"
+              v-model="view.filters.lastName"
               placeholder="Search by last name"
               class="w-full"
             />
@@ -370,7 +370,7 @@ async function deny(request: LabMembershipRequest) {
           <div class="flex items-center gap-2">
             <span>{{ row.original.email }}</span>
             <UBadge
-              v-if="row.original.invitation_pending"
+              v-if="row.original.invitationPending"
               label="Invited"
               color="warning"
               variant="subtle"
@@ -405,7 +405,7 @@ async function deny(request: LabMembershipRequest) {
     <InviteUserModal
       v-model:open="inviteDialogVisible"
       :groups="groups"
-      :laboratory-id="auth.user?.laboratory_id"
+      :laboratory-id="auth.user?.laboratoryId"
       @invited="onInvited"
     />
 

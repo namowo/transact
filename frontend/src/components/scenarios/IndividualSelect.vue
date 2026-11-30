@@ -13,7 +13,7 @@ const { individualOptions: allIndividualOptions, loading } = useIndividualOption
 
 const individualOptions = computed(() =>
   props.scenarioId
-    ? allIndividualOptions.value.filter((individual) => individual.scenario_ids?.includes(props.scenarioId!))
+    ? allIndividualOptions.value.filter((individual) => individual.scenarioIds?.includes(props.scenarioId!))
     : allIndividualOptions.value,
 )
 </script>

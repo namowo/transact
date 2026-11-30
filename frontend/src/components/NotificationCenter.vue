@@ -27,15 +27,15 @@ function notifyAboutNew() {
     ...labRequests.value.map((r) => ({
       id: r.id,
       type: 'lab_membership_request' as const,
-      title: `${r.user.first_name} ${r.user.last_name} wants to join`,
-      body: r.laboratory.laboratory_name,
+      title: `${r.user.firstName} ${r.user.lastName} wants to join`,
+      body: r.laboratory.laboratoryName,
       route: 'lab-users',
     })),
     ...newLabRequests.value.map((r) => ({
       id: r.id,
       type: 'laboratory_request' as const,
-      title: `New laboratory: ${r.laboratory.laboratory_name}`,
-      body: `Requested by ${r.user.first_name} ${r.user.last_name}`,
+      title: `New laboratory: ${r.laboratory.laboratoryName}`,
+      body: `Requested by ${r.user.firstName} ${r.user.lastName}`,
       route: 'laboratories',
     })),
   ]
@@ -45,7 +45,7 @@ function notifyAboutNew() {
 
   for (const request of current) {
     if (previous.has(request.id)) continue
-    if (!auth.user?.notification_settings[request.type]?.browser) continue
+    if (!auth.user?.notificationSettings[request.type]?.browser) continue
     browserNotifications.show(request.title, {
       body: request.body,
       tag: `request-${request.id}`,
@@ -83,8 +83,8 @@ const items = computed<DropdownMenuItem[][]>(() => {
   if (labRequests.value.length > 0) {
     groups.push(
       labRequests.value.map((r) => ({
-        label: `${r.user.first_name} ${r.user.last_name} wants to join`,
-        description: r.laboratory.laboratory_name,
+        label: `${r.user.firstName} ${r.user.lastName} wants to join`,
+        description: r.laboratory.laboratoryName,
         icon: 'i-lucide-user-plus',
         onSelect: () => router.push({ name: 'lab-users' }),
       })),
@@ -94,8 +94,8 @@ const items = computed<DropdownMenuItem[][]>(() => {
   if (newLabRequests.value.length > 0) {
     groups.push(
       newLabRequests.value.map((r) => ({
-        label: `New laboratory: ${r.laboratory.laboratory_name}`,
-        description: `${r.user.first_name} ${r.user.last_name}`,
+        label: `New laboratory: ${r.laboratory.laboratoryName}`,
+        description: `${r.user.firstName} ${r.user.lastName}`,
         icon: 'i-lucide-building-2',
         onSelect: () => router.push({ name: 'laboratories' }),
       })),

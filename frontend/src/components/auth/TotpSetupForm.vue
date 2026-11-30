@@ -23,7 +23,7 @@ async function start() {
   try {
     const setup = await authApi.startTotpSetup()
     secret.value = setup.secret
-    qrDataUrl.value = await QRCode.toDataURL(setup.provisioning_uri, { margin: 1, width: 192 })
+    qrDataUrl.value = await QRCode.toDataURL(setup.provisioningUri, { margin: 1, width: 192 })
   } catch (err) {
     error.value = getErrorMessage(err, 'Could not start setting up the authenticator app.')
   } finally {
@@ -36,8 +36,8 @@ async function confirm(value = code.value) {
   confirming.value = true
   error.value = ''
   try {
-    const { recovery_codes } = await authApi.enableTotp(value)
-    emit('enabled', recovery_codes)
+    const { recoveryCodes } = await authApi.enableTotp(value)
+    emit('enabled', recoveryCodes)
   } catch (err) {
     error.value = getErrorMessage(err, 'Could not confirm this code.')
     code.value = ''

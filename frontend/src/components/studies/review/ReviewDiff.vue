@@ -11,7 +11,7 @@ import { formatDateTime, formatValue } from './reviewLabels'
 
 const props = defineProps<{ studyId: string; rounds: ReviewRound[]; canComment: boolean }>()
 const emit = defineEmits<{
-  comment: [target: { section: string; target_id: string; target_label: string; field_label: string | null }]
+  comment: [target: { section: string; targetId: string; targetLabel: string; fieldLabel: string | null }]
 }>()
 
 const CURRENT = 0
@@ -32,7 +32,7 @@ function resetRange() {
 
 watch(() => props.rounds.length, resetRange, { immediate: true })
 
-const roundLabel = (r: ReviewRound) => `Round ${r.number} · ${formatDateTime(r.submitted_at)}`
+const roundLabel = (r: ReviewRound) => `Round ${r.number} · ${formatDateTime(r.submittedAt)}`
 const fromItems = computed(() => props.rounds.map((r) => ({ label: roundLabel(r), value: r.number })))
 const toItems = computed(() => [
   ...props.rounds.filter((r) => r.number > fromRound.value).map((r) => ({ label: roundLabel(r), value: r.number })),
@@ -147,7 +147,7 @@ function toggle(key: string) {
                 size="xs"
                 class="ml-auto"
                 aria-label="Comment on this record"
-                @click="emit('comment', { section: section.key, target_id: row.id, target_label: row.label, field_label: null })"
+                @click="emit('comment', { section: section.key, targetId: row.id, targetLabel: row.label, fieldLabel: null })"
               />
             </div>
 
@@ -171,7 +171,7 @@ function toggle(key: string) {
                         size="xs"
                         class="opacity-0 group-hover:opacity-100 focus:opacity-100"
                         :aria-label="`Comment on ${field.label}`"
-                        @click="emit('comment', { section: section.key, target_id: row.id, target_label: row.label, field_label: field.label })"
+                        @click="emit('comment', { section: section.key, targetId: row.id, targetLabel: row.label, fieldLabel: field.label })"
                       />
                     </td>
                   </tr>

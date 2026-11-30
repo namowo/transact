@@ -16,15 +16,15 @@ function makeUser(overrides: Partial<User> = {}): User {
   return {
     id: 'user-1',
     email: 'user@example.com',
-    first_name: 'Test',
-    last_name: 'User',
-    is_active: true,
-    is_verified: true,
+    firstName: 'Test',
+    lastName: 'User',
+    isActive: true,
+    isVerified: true,
     groups: [],
     permissions: [],
-    passkey_prompt_dismissed: false,
-    laboratory_id: null,
-    created_at: '2026-01-01T00:00:00Z',
+    passkeyPromptDismissed: false,
+    laboratoryId: null,
+    createdAt: '2026-01-01T00:00:00Z',
     ...overrides,
   } as User
 }
@@ -53,8 +53,8 @@ describe('auth store', () => {
 
   it('returns the challenge when a second factor is needed', async () => {
     const challenge = {
-      two_factor_required: true as const,
-      login_token: 'token',
+      twoFactorRequired: true as const,
+      loginToken: 'token',
       methods: ['totp' as const],
     }
     vi.mocked(authApi.login).mockResolvedValue(challenge)

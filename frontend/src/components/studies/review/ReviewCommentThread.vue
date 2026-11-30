@@ -111,8 +111,8 @@ const menuItems = computed<DropdownMenuItem[]>(() => [
 
 const statusHint = computed(() => {
   const c = props.comment
-  if (!c.status_changed_at || c.status === 'open') return ''
-  return `${status.value.label} by ${userName(c.status_changed_by)}, ${formatDateTime(c.status_changed_at)}`
+  if (!c.statusChangedAt || c.status === 'open') return ''
+  return `${status.value.label} by ${userName(c.statusChangedBy)}, ${formatDateTime(c.statusChangedAt)}`
 })
 </script>
 
@@ -123,9 +123,9 @@ const statusHint = computed(() => {
   >
     <div class="flex flex-wrap items-center gap-2">
       <UBadge :label="status.label" :color="status.color" :icon="status.icon" variant="subtle" size="sm" />
-      <span v-if="comment.target_label" class="text-sm font-medium truncate">
+      <span v-if="comment.targetLabel" class="text-sm font-medium truncate">
         <UIcon name="i-lucide-crosshair" class="size-3.5 align-middle text-muted" />
-        {{ comment.target_label }}<template v-if="comment.field_label"> · {{ comment.field_label }}</template>
+        {{ comment.targetLabel }}<template v-if="comment.fieldLabel"> · {{ comment.fieldLabel }}</template>
       </span>
       <UDropdownMenu v-if="isAuthor" :items="menuItems" class="ml-auto">
         <UButton icon="i-lucide-ellipsis" color="neutral" variant="ghost" size="xs" aria-label="Comment actions" />
@@ -142,9 +142,9 @@ const statusHint = computed(() => {
     <p v-else class="text-sm whitespace-pre-wrap">{{ comment.body }}</p>
 
     <p class="text-xs text-muted">
-      {{ userName(comment.author) }} · {{ formatDateTime(comment.created_at) }}
-      <template v-if="comment.round_number"> · Round {{ comment.round_number }}</template>
-      <template v-if="comment.edited_at"> · edited</template>
+      {{ userName(comment.author) }} · {{ formatDateTime(comment.createdAt) }}
+      <template v-if="comment.roundNumber"> · Round {{ comment.roundNumber }}</template>
+      <template v-if="comment.editedAt"> · edited</template>
     </p>
     <p v-if="statusHint" class="text-xs text-muted">{{ statusHint }}</p>
 
@@ -152,7 +152,7 @@ const statusHint = computed(() => {
       <div v-for="reply in comment.replies" :key="reply.id" class="flex flex-col gap-0.5">
         <p class="text-sm whitespace-pre-wrap">{{ reply.body }}</p>
         <p class="text-xs text-muted flex items-center gap-1">
-          {{ userName(reply.author) }} · {{ formatDateTime(reply.created_at) }}
+          {{ userName(reply.author) }} · {{ formatDateTime(reply.createdAt) }}
           <UButton
             v-if="auth.user && reply.author?.id === auth.user.id"
             icon="i-lucide-trash-2"

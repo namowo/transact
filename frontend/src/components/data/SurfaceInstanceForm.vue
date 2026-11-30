@@ -24,11 +24,11 @@ const props = defineProps<{
 const draft = defineModel<SurfaceInstanceDraft>({ required: true })
 
 function templateSummary(template: SurfaceTemplate): string {
-  if (template.item_id) {
-    const part = template.item_parts_category?.name
+  if (template.itemId) {
+    const part = template.itemPartsCategory?.name
     return `Item${part ? ` — ${part}` : ''}`
   }
-  const part = template.location_of_body_category?.name
+  const part = template.locationOfBodyCategory?.name
   return `Individual${part ? ` — ${part}` : ''}`
 }
 
@@ -90,7 +90,7 @@ watch(
       </template>
 
       <IndividualSelect
-        v-else-if="!props.template.item_id"
+        v-else-if="!props.template.itemId"
         v-model="draft.individualId"
         :study-id="props.studyId"
         :scenario-id="props.scenarioId"

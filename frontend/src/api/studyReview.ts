@@ -39,7 +39,7 @@ export function requestChanges(studyId: string) {
 export function getReviewDiff(studyId: string, fromRound: number, toRound?: number | null) {
   return apiClient
     .get<StudyReviewDiff>(`${base(studyId)}/diff`, {
-      params: { from_round: fromRound, to_round: toRound ?? undefined },
+      params: { fromRound, toRound: toRound ?? undefined },
     })
     .then((r) => r.data)
 }

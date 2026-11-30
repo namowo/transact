@@ -8,34 +8,34 @@ import type { SurfaceTemplate } from './surfaceTemplate'
 // entry. A null override means the template's value applies.
 export interface Surface {
   id: string
-  surface_template_id?: string | null
-  surface_template?: SurfaceTemplate | null
-  individual_id?: string | null
+  surfaceTemplateId?: string | null
+  surfaceTemplate?: SurfaceTemplate | null
+  individualId?: string | null
   individual?: Individual | null
-  location_of_body_category_id?: string | null
-  location_of_body_category?: NamedCategory | null
-  body_part_condition_category_id?: string | null
-  body_part_condition_category?: NamedCategory | null
-  item_parts_category_id?: string | null
-  item_parts_category?: ItemPartsCategory | null
-  condition_of_item_part_category_id?: string | null
-  condition_of_item_part_category?: NamedCategory | null
-  surface_material_category_id?: string | null
-  surface_material_category?: NamedCategory | null
-  item_surface_material_category_id?: string | null
-  item_surface_material_category?: NamedCategory | null
-  source_of_dna_category_ids?: string[]
-  source_of_dna_categories?: NamedCategory[]
+  locationOfBodyCategoryId?: string | null
+  locationOfBodyCategory?: NamedCategory | null
+  bodyPartConditionCategoryId?: string | null
+  bodyPartConditionCategory?: NamedCategory | null
+  itemPartsCategoryId?: string | null
+  itemPartsCategory?: ItemPartsCategory | null
+  conditionOfItemPartCategoryId?: string | null
+  conditionOfItemPartCategory?: NamedCategory | null
+  surfaceMaterialCategoryId?: string | null
+  surfaceMaterialCategory?: NamedCategory | null
+  itemSurfaceMaterialCategoryId?: string | null
+  itemSurfaceMaterialCategory?: NamedCategory | null
+  sourceOfDnaCategoryIds?: string[]
+  sourceOfDnaCategories?: NamedCategory[]
 }
 
 export interface SurfaceInput {
-  surface_template_id?: string | null
-  individual_id?: string | null
-  location_of_body_category_id?: string | null
-  body_part_condition_category_id?: string | null
-  item_parts_category_id?: string | null
-  condition_of_item_part_category_id?: string | null
-  surface_material_category_id?: string | null
-  item_surface_material_category_id?: string | null
-  source_of_dna_category_ids?: string[]
+  surfaceTemplateId?: string | null
+  individualId?: string | null
+  locationOfBodyCategoryId?: string | null
+  bodyPartConditionCategoryId?: string | null
+  itemPartsCategoryId?: string | null
+  conditionOfItemPartCategoryId?: string | null
+  surfaceMaterialCategoryId?: string | null
+  itemSurfaceMaterialCategoryId?: string | null
+  sourceOfDnaCategoryIds?: string[]
 }

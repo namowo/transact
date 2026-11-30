@@ -96,7 +96,7 @@ async function load() {
       listContacts(studyId.value, version.value),
     ])
     studyScenarios.value = scenariosOfStudy
-    const templates = scenariosOfStudy.flatMap((scenario) => scenario.contact_templates)
+    const templates = scenariosOfStudy.flatMap((scenario) => scenario.contactTemplates)
     contactTemplates.value = templates
 
     // The study filter also returns contacts that only involve the study's
@@ -104,7 +104,7 @@ async function load() {
     const templateIds = new Set(templates.map((t) => t.id))
     contacts.value = studyContacts.filter(
       (contact) =>
-        contact.contact_template_id != null && templateIds.has(contact.contact_template_id),
+        contact.contactTemplateId != null && templateIds.has(contact.contactTemplateId),
     )
   } catch {
     loadError.value = 'Could not load data for this study.'
@@ -132,19 +132,19 @@ const assignScenarioIds = ref<string[]>([])
 
 const pendingNewCategoryCount = computed(
   () =>
-    (pendingConfirmation.value?.new_categories.length ?? 0) +
-    (pendingConfirmation.value?.new_subcategories.length ?? 0),
+    (pendingConfirmation.value?.newCategories.length ?? 0) +
+    (pendingConfirmation.value?.newSubcategories.length ?? 0),
 )
 const pendingUnassigned = computed(() => {
   const pending = pendingConfirmation.value
   if (!pending) return null
   const parts = []
-  if (pending.unassigned_individuals)
+  if (pending.unassignedIndividuals)
     parts.push(
-      `${pending.unassigned_individuals} individual${pending.unassigned_individuals === 1 ? '' : 's'}`,
+      `${pending.unassignedIndividuals} individual${pending.unassignedIndividuals === 1 ? '' : 's'}`,
     )
-  if (pending.unassigned_items)
-    parts.push(`${pending.unassigned_items} item${pending.unassigned_items === 1 ? '' : 's'}`)
+  if (pending.unassignedItems)
+    parts.push(`${pending.unassignedItems} item${pending.unassignedItems === 1 ? '' : 's'}`)
   return parts.length ? parts.join(' and ') : null
 })
 const scenarioAssignOptions = computed(() =>
@@ -197,9 +197,9 @@ async function runPlanningSheetUpload() {
     panelsKey.value++
     await Promise.all([reloadIndividuals(), load()])
     const summary = [
-      countText(result.individuals_created, result.individuals_updated, 'Individuals'),
-      countText(result.items_created, result.items_updated, 'Items'),
-      countText(result.categories_created + result.subcategories_created, 0, 'New categories'),
+      countText(result.individualsCreated, result.individualsUpdated, 'Individuals'),
+      countText(result.itemsCreated, result.itemsUpdated, 'Items'),
+      countText(result.categoriesCreated + result.subcategoriesCreated, 0, 'New categories'),
     ].filter(Boolean)
     toast.add({
       color: 'success',
@@ -258,18 +258,18 @@ function onContactSaved(newContacts: Contact[]) {
 }
 
 function contactTemplateFor(contact: Contact): ContactTemplate | null {
-  return contactTemplates.value.find((t) => t.id === contact.contact_template_id) ?? null
+  return contactTemplates.value.find((t) => t.id === contact.contactTemplateId) ?? null
 }
 
-// Which surface slot ('donor_surface' | 'recipient_surface') holds the item,
+// Which surface slot ('donorSurface' | 'recipientSurface') holds the item,
 // for contact templates shaped item-on-one-side/individual-on-the-other.
 // Mirrors ContactInstanceDialog's batching rule: only applies when exactly
 // one side is an item.
-function itemSideOf(template: ContactTemplate): 'donor_surface' | 'recipient_surface' | null {
-  const donorIsItem = !!template.donor_surface_template?.item_id
-  const recipientIsItem = !!template.recipient_surface_template?.item_id
-  if (donorIsItem && !recipientIsItem) return 'donor_surface'
-  if (recipientIsItem && !donorIsItem) return 'recipient_surface'
+function itemSideOf(template: ContactTemplate): 'donorSurface' | 'recipientSurface' | null {
+  const donorIsItem = !!template.donorSurfaceTemplate?.itemId
+  const recipientIsItem = !!template.recipientSurfaceTemplate?.itemId
+  if (donorIsItem && !recipientIsItem) return 'donorSurface'
+  if (recipientIsItem && !donorIsItem) return 'recipientSurface'
   return null
 }
 
@@ -319,7 +319,7 @@ const exportName = computed(() => {
 const visibleTemplates = computed<ContactTemplate[]>(() => {
   if (selectedScenarioId.value === null) return contactTemplates.value
   return (
-    studyScenarios.value.find((s) => s.id === selectedScenarioId.value)?.contact_templates ?? []
+    studyScenarios.value.find((s) => s.id === selectedScenarioId.value)?.contactTemplates ?? []
   )
 })
 
@@ -327,7 +327,7 @@ const visibleTemplates = computed<ContactTemplate[]>(() => {
 // results inherit them through the contact surface they were taken from.
 function contactScenarioNames(contact: Contact): string[] {
   return studyScenarios.value
-    .filter((s) => s.contact_templates.some((t) => t.id === contact.contact_template_id))
+    .filter((s) => s.contactTemplates.some((t) => t.id === contact.contactTemplateId))
     .map((s) => s.name)
 }
 
@@ -335,7 +335,7 @@ const surfaceScenarios = computed<Record<string, string[]>>(() => {
   const map: Record<string, Set<string>> = {}
   for (const contact of contacts.value) {
     const names = contactScenarioNames(contact)
-    for (const surface of [contact.donor_surface, contact.recipient_surface]) {
+    for (const surface of [contact.donorSurface, contact.recipientSurface]) {
       if (!surface) continue
       for (const name of names) (map[surface.id] ??= new Set()).add(name)
     }
@@ -348,14 +348,14 @@ const visibleContacts = computed<Contact[]>(() => {
   const templateIds = new Set(visibleTemplates.value.map((t) => t.id))
   return contacts.value.filter(
     (contact) =>
-      contact.contact_template_id != null && templateIds.has(contact.contact_template_id),
+      contact.contactTemplateId != null && templateIds.has(contact.contactTemplateId),
   )
 })
 
 interface ContactGroup {
   key: string
   template: ContactTemplate | null
-  itemSide: 'donor_surface' | 'recipient_surface' | null
+  itemSide: 'donorSurface' | 'recipientSurface' | null
   itemSurfaceId: string | null
   members: Contact[]
   scenarioNames: string
@@ -372,7 +372,7 @@ const contactGroups = computed<ContactGroup[]>(() => {
     const itemSide = template ? itemSideOf(template) : null
     const itemSurfaceId = itemSide ? (contact[itemSide]?.id ?? null) : null
     const key = itemSide
-      ? `${contact.contact_template_id}::${itemSurfaceId}`
+      ? `${contact.contactTemplateId}::${itemSurfaceId}`
       : `single::${contact.id}`
 
     const existing = groups.get(key)
@@ -395,10 +395,10 @@ const contactGroups = computed<ContactGroup[]>(() => {
   }))
 })
 
-// Icon + text for one side ('donor_surface' | 'recipient_surface') of a
+// Icon + text for one side ('donorSurface' | 'recipientSurface') of a
 // single contact, using the individual's position label when that side
 // holds an individual rather than an item.
-function sideDisplay(contact: Contact, side: 'donor_surface' | 'recipient_surface') {
+function sideDisplay(contact: Contact, side: 'donorSurface' | 'recipientSurface') {
   const surface = contact[side]
   const label = surface?.individual
     ? describeIndividual(surface.individual)
@@ -410,17 +410,17 @@ function sideDisplay(contact: Contact, side: 'donor_surface' | 'recipient_surfac
 // as separate badges next to the individual's name instead of baked into one
 // string (describeIndividual's "Name (sex, age)") - they're already visible
 // elsewhere on the row, no need to repeat them in prose form too.
-function sideIcon(contact: Contact, side: 'donor_surface' | 'recipient_surface'): string | null {
+function sideIcon(contact: Contact, side: 'donorSurface' | 'recipientSurface'): string | null {
   return surfaceInstanceIcon(contact[side])
 }
 
-function sideIndividual(contact: Contact, side: 'donor_surface' | 'recipient_surface') {
+function sideIndividual(contact: Contact, side: 'donorSurface' | 'recipientSurface') {
   return contact[side]?.individual ?? null
 }
 
 function sideIndividualLabel(
   contact: Contact,
-  side: 'donor_surface' | 'recipient_surface',
+  side: 'donorSurface' | 'recipientSurface',
 ): string | null {
   const individual = sideIndividual(contact, side)
   return individual ? individualName(individual) : null
@@ -429,7 +429,7 @@ function sideIndividualLabel(
 // Donor/Recipient column display for a group row: the fixed item side
 // shows the item once; the individual side shows either the single
 // individual (ungrouped contact) or a count badge (batch group).
-function groupSideDisplay(group: ContactGroup, side: 'donor_surface' | 'recipient_surface') {
+function groupSideDisplay(group: ContactGroup, side: 'donorSurface' | 'recipientSurface') {
   const first = group.members[0]
   if (!first) return { icon: null, label: '—' }
   if (group.itemSide === side || group.members.length === 1) {
@@ -443,9 +443,9 @@ function groupSideDisplay(group: ContactGroup, side: 'donor_surface' | 'recipien
 // ("Individual 2 (female, 26y)") is harder to scan than a name plus badges.
 function memberIndividual(
   contact: Contact,
-  itemSide: 'donor_surface' | 'recipient_surface' | null,
+  itemSide: 'donorSurface' | 'recipientSurface' | null,
 ) {
-  const side = itemSide === 'donor_surface' ? 'recipient_surface' : 'donor_surface'
+  const side = itemSide === 'donorSurface' ? 'recipientSurface' : 'donorSurface'
   return contact[side]?.individual ?? null
 }
 
@@ -479,10 +479,10 @@ async function applyLinkOps(ops: LinkOp[], recordUndo = true) {
   try {
     for (const op of ops) {
       const contact = contacts.value.find((c) => c.id === op.contactId)
-      if (!contact || (contact.previous_contact_id ?? null) === op.previousId) continue
-      const before = contact.previous_contact_id ?? null
-      await updateContact(op.contactId, { previous_contact_id: op.previousId })
-      contact.previous_contact_id = op.previousId
+      if (!contact || (contact.previousContactId ?? null) === op.previousId) continue
+      const before = contact.previousContactId ?? null
+      await updateContact(op.contactId, { previousContactId: op.previousId })
+      contact.previousContactId = op.previousId
       done.push({ contactId: op.contactId, previousId: before })
     }
   } catch {
@@ -505,15 +505,15 @@ const chaining = ref(false)
 // Contacts this one may follow: those of the template its own template follows.
 const chainCandidates = computed<Contact[]>(() => {
   const previousTemplateId = chainingContact.value
-    ? contactTemplateFor(chainingContact.value)?.previous_contact_template_id
+    ? contactTemplateFor(chainingContact.value)?.previousContactTemplateId
     : null
   if (!previousTemplateId) return []
   const own = chainingContact.value
   const followed = new Set(
-    contacts.value.filter((c) => c.id !== own?.id).map((c) => c.previous_contact_id),
+    contacts.value.filter((c) => c.id !== own?.id).map((c) => c.previousContactId),
   )
   return contacts.value.filter(
-    (c) => c.contact_template_id === previousTemplateId && !followed.has(c.id),
+    (c) => c.contactTemplateId === previousTemplateId && !followed.has(c.id),
   )
 })
 
@@ -523,12 +523,12 @@ const chainItems = computed(() => [
 ])
 
 function canChain(contact: Contact): boolean {
-  return !!contactTemplateFor(contact)?.previous_contact_template_id
+  return !!contactTemplateFor(contact)?.previousContactTemplateId
 }
 
 function openChainDialog(contact: Contact) {
   chainingContact.value = contact
-  chainValue.value = contact.previous_contact_id ?? '__none__'
+  chainValue.value = contact.previousContactId ?? '__none__'
   chainDialogVisible.value = true
 }
 
@@ -538,8 +538,8 @@ async function saveChain() {
   chaining.value = true
   try {
     const previousId = chainValue.value === '__none__' ? null : chainValue.value
-    await updateContact(contact.id, { previous_contact_id: previousId })
-    contact.previous_contact_id = previousId
+    await updateContact(contact.id, { previousContactId: previousId })
+    contact.previousContactId = previousId
     chainDialogVisible.value = false
   } finally {
     chaining.value = false
@@ -581,8 +581,8 @@ function contactFallbackName(contact: Contact): string {
 
 // Label used wherever a single contact must be picked or shown by itself.
 function contactLabel(contact: Contact): string {
-  const donor = sideDisplay(contact, 'donor_surface').label
-  const recipient = sideDisplay(contact, 'recipient_surface').label
+  const donor = sideDisplay(contact, 'donorSurface').label
+  const recipient = sideDisplay(contact, 'recipientSurface').label
   return `${contact.name || contactFallbackName(contact)} (${donor} → ${recipient})`
 }
 
@@ -591,8 +591,8 @@ function contactChainInfo(contact: Contact): ContactChainInfo {
   return {
     title: contact.name || contactFallbackName(contact),
     templateName: template ? templateName(template) : '—',
-    donor: sideDisplay(contact, 'donor_surface'),
-    recipient: sideDisplay(contact, 'recipient_surface'),
+    donor: sideDisplay(contact, 'donorSurface'),
+    recipient: sideDisplay(contact, 'recipientSurface'),
   }
 }
 
@@ -881,11 +881,11 @@ watch(
                   if one should be an existing category, fix it in the file and upload it again.
                 </p>
                 <ul class="list-disc pl-4 max-h-48 overflow-y-auto">
-                  <li v-for="name in pendingConfirmation?.new_categories" :key="`c-${name}`">
+                  <li v-for="name in pendingConfirmation?.newCategories" :key="`c-${name}`">
                     Category: <span class="font-medium">{{ name }}</span>
                   </li>
                   <li
-                    v-for="sub in pendingConfirmation?.new_subcategories"
+                    v-for="sub in pendingConfirmation?.newSubcategories"
                     :key="`s-${sub.category}-${sub.name}`"
                   >
                     Subcategory: <span class="font-medium">{{ sub.name }}</span> (in
@@ -1101,21 +1101,21 @@ watch(
                   <template #donor-cell="{ row: { original: data } }">
                     <span class="flex items-center gap-1.5">
                       <UIcon
-                        v-if="groupSideDisplay(data, 'donor_surface').icon"
-                        :name="groupSideDisplay(data, 'donor_surface').icon!"
+                        v-if="groupSideDisplay(data, 'donorSurface').icon"
+                        :name="groupSideDisplay(data, 'donorSurface').icon!"
                         class="shrink-0"
                       />
-                      {{ groupSideDisplay(data, 'donor_surface').label }}
+                      {{ groupSideDisplay(data, 'donorSurface').label }}
                     </span>
                   </template>
                   <template #recipient-cell="{ row: { original: data } }">
                     <span class="flex items-center gap-1.5">
                       <UIcon
-                        v-if="groupSideDisplay(data, 'recipient_surface').icon"
-                        :name="groupSideDisplay(data, 'recipient_surface').icon!"
+                        v-if="groupSideDisplay(data, 'recipientSurface').icon"
+                        :name="groupSideDisplay(data, 'recipientSurface').icon!"
                         class="shrink-0"
                       />
-                      {{ groupSideDisplay(data, 'recipient_surface').label }}
+                      {{ groupSideDisplay(data, 'recipientSurface').label }}
                     </span>
                   </template>
                   <template #scenarioNames-cell="{ row }">
@@ -1193,54 +1193,54 @@ watch(
                           <template #donor-cell="{ row: { original: data } }">
                             <span class="flex items-center gap-1.5">
                               <UIcon
-                                v-if="sideIcon(data, 'donor_surface')"
-                                :name="sideIcon(data, 'donor_surface')!"
+                                v-if="sideIcon(data, 'donorSurface')"
+                                :name="sideIcon(data, 'donorSurface')!"
                                 class="shrink-0"
                               />
                               {{
-                                sideIndividualLabel(data, 'donor_surface') ??
-                                sideDisplay(data, 'donor_surface').label
+                                sideIndividualLabel(data, 'donorSurface') ??
+                                sideDisplay(data, 'donorSurface').label
                               }}
                               <UBadge
-                                v-if="sideIndividual(data, 'donor_surface')?.sex?.name"
+                                v-if="sideIndividual(data, 'donorSurface')?.sex?.name"
                                 color="neutral"
                                 variant="outline"
                               >
-                                {{ sideIndividual(data, 'donor_surface')!.sex!.name }}
+                                {{ sideIndividual(data, 'donorSurface')!.sex!.name }}
                               </UBadge>
                               <UBadge
-                                v-if="sideIndividual(data, 'donor_surface')?.age != null"
+                                v-if="sideIndividual(data, 'donorSurface')?.age != null"
                                 color="neutral"
                                 variant="outline"
                               >
-                                {{ sideIndividual(data, 'donor_surface')!.age }}y
+                                {{ sideIndividual(data, 'donorSurface')!.age }}y
                               </UBadge>
                             </span>
                           </template>
                           <template #recipient-cell="{ row: { original: data } }">
                             <span class="flex items-center gap-1.5">
                               <UIcon
-                                v-if="sideIcon(data, 'recipient_surface')"
-                                :name="sideIcon(data, 'recipient_surface')!"
+                                v-if="sideIcon(data, 'recipientSurface')"
+                                :name="sideIcon(data, 'recipientSurface')!"
                                 class="shrink-0"
                               />
                               {{
-                                sideIndividualLabel(data, 'recipient_surface') ??
-                                sideDisplay(data, 'recipient_surface').label
+                                sideIndividualLabel(data, 'recipientSurface') ??
+                                sideDisplay(data, 'recipientSurface').label
                               }}
                               <UBadge
-                                v-if="sideIndividual(data, 'recipient_surface')?.sex?.name"
+                                v-if="sideIndividual(data, 'recipientSurface')?.sex?.name"
                                 color="neutral"
                                 variant="outline"
                               >
-                                {{ sideIndividual(data, 'recipient_surface')!.sex!.name }}
+                                {{ sideIndividual(data, 'recipientSurface')!.sex!.name }}
                               </UBadge>
                               <UBadge
-                                v-if="sideIndividual(data, 'recipient_surface')?.age != null"
+                                v-if="sideIndividual(data, 'recipientSurface')?.age != null"
                                 color="neutral"
                                 variant="outline"
                               >
-                                {{ sideIndividual(data, 'recipient_surface')!.age }}y
+                                {{ sideIndividual(data, 'recipientSurface')!.age }}y
                               </UBadge>
                             </span>
                           </template>

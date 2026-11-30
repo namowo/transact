@@ -43,7 +43,7 @@ onMounted(async () => {
 })
 
 const availableSubcategories = computed(() =>
-  allSubcategories.value.filter((s) => s.item_category_id === categoryId.value),
+  allSubcategories.value.filter((s) => s.itemCategoryId === categoryId.value),
 )
 
 // Changing the category (including clearing it) invalidates whichever
@@ -67,7 +67,7 @@ async function createCategory(name: string) {
 
 async function createSubcategory(name: string) {
   if (categoryId.value === null) throw new Error('No category selected')
-  const created = await itemSubcategoryApi.create({ name, item_category_id: categoryId.value })
+  const created = await itemSubcategoryApi.create({ name, itemCategoryId: categoryId.value })
   allSubcategories.value = [...allSubcategories.value, created]
   return created
 }

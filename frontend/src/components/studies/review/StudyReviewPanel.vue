@@ -166,7 +166,7 @@ const groups = computed(() => {
 })
 
 function emptyDraft(): CommentDraft {
-  return { section: 'general', target_id: null, target_label: null, field_label: null, body: '' }
+  return { section: 'general', targetId: null, targetLabel: null, fieldLabel: null, body: '' }
 }
 const composing = ref(false)
 const draft = ref<CommentDraft>(emptyDraft())
@@ -184,12 +184,12 @@ const tab = ref<'comments' | 'changes' | 'minor'>('comments')
 const tabItems = computed<TabsItem[]>(() => [
   { label: 'Comments', value: 'comments', icon: 'i-lucide-messages-square', badge: unresolved.value || undefined },
   { label: 'Changes', value: 'changes', icon: 'i-lucide-git-compare' },
-  ...(review.value?.minor_edits.length
-    ? [{ label: 'Minor edits', value: 'minor', icon: 'i-lucide-pencil-line', badge: review.value.minor_edits.length }]
+  ...(review.value?.minorEdits.length
+    ? [{ label: 'Minor edits', value: 'minor', icon: 'i-lucide-pencil-line', badge: review.value.minorEdits.length }]
     : []),
 ])
 
-function commentOn(target: { section: string; target_id: string; target_label: string; field_label: string | null }) {
+function commentOn(target: { section: string; targetId: string; targetLabel: string; fieldLabel: string | null }) {
   draft.value = { ...emptyDraft(), ...target }
   composing.value = true
   tab.value = 'comments'
@@ -219,7 +219,7 @@ function commentOn(target: { section: string; target_id: string; target_label: s
         </div>
 
         <UAlert
-          v-if="unlocked && review.can_respond"
+          v-if="unlocked && review.canRespond"
           color="warning"
           variant="subtle"
           icon="i-lucide-lock-open"
@@ -232,7 +232,7 @@ function commentOn(target: { section: string; target_id: string; target_label: s
           :actions="[{ label: 'Resubmit for quality check', icon: 'i-lucide-send', loading: acting === 'submit', onClick: submit }]"
         />
         <UAlert
-          v-else-if="review.status === 'draft' && review.can_respond"
+          v-else-if="review.status === 'draft' && review.canRespond"
           color="neutral"
           variant="subtle"
           icon="i-lucide-send"
@@ -241,7 +241,7 @@ function commentOn(target: { section: string; target_id: string; target_label: s
           :actions="[{ label: 'Submit for quality check', icon: 'i-lucide-send', loading: acting === 'submit', onClick: submit }]"
         />
         <UAlert
-          v-else-if="review.status === 'changes_requested' && review.can_respond"
+          v-else-if="review.status === 'changes_requested' && review.canRespond"
           color="warning"
           variant="subtle"
           icon="i-lucide-message-square-warning"
@@ -250,7 +250,7 @@ function commentOn(target: { section: string; target_id: string; target_label: s
           :actions="[{ label: 'Resubmit', icon: 'i-lucide-send', loading: acting === 'submit', onClick: submit }]"
         />
         <UAlert
-          v-else-if="review.status === 'in_review' && review.can_respond && !review.can_review"
+          v-else-if="review.status === 'in_review' && review.canRespond && !review.canReview"
           color="info"
           variant="subtle"
           icon="i-lucide-search-check"
@@ -258,7 +258,7 @@ function commentOn(target: { section: string; target_id: string; target_label: s
           description="A quality checker is reviewing the study. You can still reply to comments."
         />
         <UAlert
-          v-else-if="review.status === 'changes_requested' && review.can_review"
+          v-else-if="review.status === 'changes_requested' && review.canReview"
           color="warning"
           variant="subtle"
           icon="i-lucide-hourglass"
@@ -272,18 +272,18 @@ function commentOn(target: { section: string; target_id: string; target_label: s
           icon="i-lucide-badge-check"
           title="Quality check passed"
           :description="
-            review.can_respond
+            review.canRespond
               ? 'The study is published and its data is locked. You can still correct its details (title, authors, ...). To change its data, start a new version - the checked one stays published until the new one passes.'
               : 'The study is published and its data is locked against changes.'
           "
           :actions="
-            review.can_respond
+            review.canRespond
               ? [{ label: 'Start new version', icon: 'i-lucide-git-branch-plus', color: 'warning', variant: 'outline', loading: unlocking, onClick: unlock }]
               : undefined
           "
         />
 
-        <div v-if="review.status === 'in_review' && review.can_review" class="flex flex-wrap gap-2">
+        <div v-if="review.status === 'in_review' && review.canReview" class="flex flex-wrap gap-2">
           <UButton
             label="Request changes"
             icon="i-lucide-undo-2"
@@ -328,7 +328,7 @@ function commentOn(target: { section: string; target_id: string; target_label: s
           />
           <div v-else class="flex flex-wrap items-center gap-2">
             <UButton
-              v-if="review.can_review"
+              v-if="review.canReview"
               label="New comment"
               icon="i-lucide-message-square-plus"
               size="sm"
@@ -340,7 +340,7 @@ function commentOn(target: { section: string; target_id: string; target_label: s
 
           <p v-if="!review.comments.length" class="text-sm text-muted py-6 text-center">
             No comments yet.
-            <template v-if="review.can_review">Add comments for anything the laboratory should change.</template>
+            <template v-if="review.canReview">Add comments for anything the laboratory should change.</template>
           </p>
           <p v-else-if="!groups.length" class="text-sm text-muted py-6 text-center">No comments match the filter.</p>
 
@@ -351,20 +351,20 @@ function commentOn(target: { section: string; target_id: string; target_label: s
               :key="comment.id"
               :study-id="studyId"
               :comment="comment"
-              :can-review="review.can_review"
-              :can-respond="review.can_respond"
+              :can-review="review.canReview"
+              :can-respond="review.canRespond"
               @changed="onCommentChanged"
             />
           </section>
         </template>
 
-        <ReviewMinorEdits v-else-if="tab === 'minor'" :edits="review.minor_edits" />
+        <ReviewMinorEdits v-else-if="tab === 'minor'" :edits="review.minorEdits" />
 
         <ReviewDiff
           v-else
           :study-id="studyId"
           :rounds="review.rounds"
-          :can-comment="review.can_review"
+          :can-comment="review.canReview"
           @comment="commentOn"
         />
       </template>

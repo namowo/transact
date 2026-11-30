@@ -6,7 +6,7 @@ import type { Item, ItemGroup, ItemInput, StudyVersion } from './types'
 export function listItems(studyId?: string, version: StudyVersion = 'current') {
   return apiClient
     .get<Item[]>('/items', {
-      params: version === 'published' ? { study_id: studyId, version } : {},
+      params: version === 'published' ? { studyId, version } : {},
     })
     .then((r) => r.data)
 }

@@ -31,13 +31,13 @@ const scenarios = computed(() =>
 )
 
 const view = useTableView(scenarios, {
-  searchFields: ['name', 'scenario_category.name'],
+  searchFields: ['name', 'scenarioCategory.name'],
   filters: {
     name: { field: 'name' },
-    category: { field: 'scenario_category.name' },
+    category: { field: 'scenarioCategory.name' },
     realistic: { field: 'realistic', mode: 'equals' },
   },
-  sortAccessors: { category: 'scenario_category.name' },
+  sortAccessors: { category: 'scenarioCategory.name' },
 })
 
 const columns = computed<TableColumn<Scenario>[]>(() => [
@@ -45,7 +45,7 @@ const columns = computed<TableColumn<Scenario>[]>(() => [
   { id: 'category', header: sortHeader('Category') },
   { id: 'realistic', accessorKey: 'realistic', header: sortHeader('Realistic') },
   { id: 'shared', header: 'Shared' },
-  { id: 'contact_templates', accessorKey: 'contact_templates', header: 'Contact templates' },
+  { id: 'contactTemplates', accessorKey: 'contactTemplates', header: 'Contact templates' },
   { id: 'actions', header: '', meta: { class: { td: 'w-px' } } },
 ])
 
@@ -104,12 +104,12 @@ function scenarioLabel(scenario: Scenario): string {
 function citeStudy(study: Study): string {
   const authors = study.authors
     .map((author) => {
-      const initials = author.first_name
+      const initials = author.firstName
         .split(/\s+/)
         .filter(Boolean)
         .map((part) => `${part[0]}.`)
         .join(' ')
-      return [author.last_name, initials].filter(Boolean).join(', ')
+      return [author.lastName, initials].filter(Boolean).join(', ')
     })
     .join(', ')
 
@@ -127,7 +127,7 @@ function citeStudy(study: Study): string {
 // studies can only link/unlink it, since it's a shared record.
 function isScenarioEditable(scenario: Scenario): boolean {
   if (readOnly.value) return false
-  return scenario.owning_study_id == null || scenario.owning_study_id === props.studyId
+  return scenario.owningStudyId == null || scenario.owningStudyId === props.studyId
 }
 
 // Deleting removes the scenario everywhere, so only the owning study may do
@@ -271,7 +271,7 @@ function duplicateScenario(scenario: Scenario) {
 
 async function unlinkScenario(scenario: Scenario) {
   const studyIds = scenario.studies.map((s) => s.id).filter((id) => id !== props.studyId)
-  const updated = await updateScenario(scenario.id, { study_ids: studyIds })
+  const updated = await updateScenario(scenario.id, { studyIds })
   allScenarios.value = allScenarios.value.map((s) => (s.id === updated.id ? updated : s))
   emit('changed')
 }
@@ -301,7 +301,7 @@ const visibleBrowsableStudies = computed(() =>
   searchRows(browsableStudies.value, ['title', 'journal', 'year', citeStudy], browseFilter.value),
 )
 const visibleBrowsedScenarios = computed(() =>
-  searchRows(browsedStudyScenarios.value, ['name', 'scenario_category.name'], browseFilter.value),
+  searchRows(browsedStudyScenarios.value, ['name', 'scenarioCategory.name'], browseFilter.value),
 )
 const studyPages = usePagination(visibleBrowsableStudies, undefined, [browseFilter])
 const browseScenarioPages = usePagination(visibleBrowsedScenarios, undefined, [browseFilter])
@@ -448,7 +448,7 @@ defineExpose({ load })
 
           <template #category-cell="{ row }">
             <UBadge
-              :label="row.original.scenario_category?.name ?? 'Uncategorized'"
+              :label="row.original.scenarioCategory?.name ?? 'Uncategorized'"
               color="neutral"
             />
           </template>
@@ -469,15 +469,15 @@ defineExpose({ load })
             <span v-else class="text-sm text-surface-400 dark:text-surface-500">—</span>
           </template>
 
-          <template #contact_templates-cell="{ row }">
+          <template #contactTemplates-cell="{ row }">
             <span
-              v-if="!row.original.contact_templates.length"
+              v-if="!row.original.contactTemplates.length"
               class="text-sm text-surface-400 dark:text-surface-500"
               >—</span
             >
             <div v-else class="flex flex-wrap gap-1">
               <UBadge
-                v-for="(contactTemplate, index) in row.original.contact_templates"
+                v-for="(contactTemplate, index) in row.original.contactTemplates"
                 :key="contactTemplate.id"
                 :label="contactTemplate.name || `Contact template #${Number(index) + 1}`"
                 color="neutral"

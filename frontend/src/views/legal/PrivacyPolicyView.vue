@@ -56,7 +56,7 @@ function formatDate(value: string | null) {
     <div class="flex flex-col gap-1">
       <h1 class="text-2xl font-bold text-surface-900 dark:text-surface-0">Privacy Policy</h1>
       <p v-if="policy?.version" class="text-sm text-muted">
-        Version {{ policy.version }} · in force since {{ formatDate(policy.published_at) }}
+        Version {{ policy.version }} · in force since {{ formatDate(policy.publishedAt) }}
       </p>
     </div>
 

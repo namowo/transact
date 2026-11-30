@@ -87,10 +87,10 @@ const contributorOptions = computed(() => [
 function possibleIndividualIds(sampleId: string | null | undefined): Set<string> | null {
   const sample = props.samples.find((candidate) => candidate.id === sampleId)
   if (!sample) return null
-  const contact = props.contacts?.find((candidate) => candidate.id === sample.contact_id)
+  const contact = props.contacts?.find((candidate) => candidate.id === sample.contactId)
   const ids = contact
-    ? [contact.donor_surface?.individual_id, contact.recipient_surface?.individual_id]
-    : [sample.surface?.individual_id]
+    ? [contact.donorSurface?.individualId, contact.recipientSurface?.individualId]
+    : [sample.surface?.individualId]
   return new Set(ids.filter((id): id is string => !!id))
 }
 
@@ -102,7 +102,7 @@ function contributorOptionsFor(
   if (possible === null) return contributorOptions.value
   const keep = new Set([
     ...possible,
-    ...selected.map((c) => c.individual_id).filter((id): id is string => !!id),
+    ...selected.map((c) => c.individualId).filter((id): id is string => !!id),
   ])
   return contributorOptions.value.filter(
     (option) => option.unknownLabel !== null || keep.has(option.id),
@@ -110,20 +110,20 @@ function contributorOptionsFor(
 }
 
 function contributorKey(contributor: PCRContributorInput): string | null {
-  if (contributor.individual_id) return contributor.individual_id
-  if (contributor.unknown_label) {
+  if (contributor.individualId) return contributor.individualId
+  if (contributor.unknownLabel) {
     return (
-      unknownPersonOptions.find((up) => up.unknownLabel === contributor.unknown_label)?.id ?? null
+      unknownPersonOptions.find((up) => up.unknownLabel === contributor.unknownLabel)?.id ?? null
     )
   }
   return null
 }
 
 function emptyContributor(): PCRContributorInput {
-  return { individual_id: null, unknown_label: null, mixture_proportion: null }
+  return { individualId: null, unknownLabel: null, mixtureProportion: null }
 }
 
-// Keeps the contributors array in sync with no_of_contributors: growing it
+// Keeps the contributors array in sync with noOfContributors: growing it
 // adds blank rows, shrinking it drops the extra ones from the end.
 function syncContributors(
   contributors: PCRContributorInput[],
@@ -147,8 +147,8 @@ const loadError = ref('')
 
 const results = computed(() =>
   allResults.value
-    .filter((result) => result.sample_id != null && sampleOrder.value.has(result.sample_id))
-    .sort((a, b) => sampleOrder.value.get(a.sample_id!)! - sampleOrder.value.get(b.sample_id!)!),
+    .filter((result) => result.sampleId != null && sampleOrder.value.has(result.sampleId))
+    .sort((a, b) => sampleOrder.value.get(a.sampleId!)! - sampleOrder.value.get(b.sampleId!)!),
 )
 
 // The column sort is saved per user (all studies). With no sort, results
@@ -161,7 +161,7 @@ const resultRows = computed(() =>
   sortRows(
     results.value.map((result) => ({
       ...result,
-      scenarioNames: (props.surfaceScenarios[result.sample?.surface_id ?? ''] ?? []).join(', '),
+      scenarioNames: (props.surfaceScenarios[result.sample?.surfaceId ?? ''] ?? []).join(', '),
       sampleLabel: sampleLabel(result.sample),
       sampleName: result.sample?.name ?? null,
       pcrCount: result.pcrs.length,
@@ -173,7 +173,7 @@ const resultRows = computed(() =>
 // -- Quick entry: one result per sample, then fill in the numbers --
 
 const samplesWithoutResult = computed(() => {
-  const withResult = new Set(allResults.value.map((result) => result.sample_id))
+  const withResult = new Set(allResults.value.map((result) => result.sampleId))
   return props.samples.filter((sample) => !withResult.has(sample.id))
 })
 
@@ -188,11 +188,11 @@ async function addResultsForAllSamples() {
     const created = await Promise.all(
       missing.map((sample) =>
         resultApi.create({
-          sample_id: sample.id,
-          quantification_method_id: null,
-          dna_concentration: null,
-          degradation_index: null,
-          inhibition_category_id: null,
+          sampleId: sample.id,
+          quantificationMethodId: null,
+          dnaConcentration: null,
+          degradationIndex: null,
+          inhibitionCategoryId: null,
         }),
       ),
     )
@@ -215,18 +215,18 @@ const numberOrNull = (value: number | null | undefined) =>
 
 function resultInputFrom(result: Result, dnaConcentration: number | null): ResultInput {
   return {
-    sample_id: result.sample_id ?? null,
-    quantification_method_id: result.quantification_method_id ?? null,
-    dna_concentration: dnaConcentration,
-    degradation_index: result.degradation_index ?? null,
-    inhibition_category_id: result.inhibition_category_id ?? null,
+    sampleId: result.sampleId ?? null,
+    quantificationMethodId: result.quantificationMethodId ?? null,
+    dnaConcentration,
+    degradationIndex: result.degradationIndex ?? null,
+    inhibitionCategoryId: result.inhibitionCategoryId ?? null,
   }
 }
 
 // Edit mode: each DNA concentration is saved as soon as it is committed.
 async function saveConcentration(result: Result, value: number | null | undefined) {
   const next = numberOrNull(value)
-  if (next === (result.dna_concentration ?? null)) return
+  if (next === (result.dnaConcentration ?? null)) return
   try {
     const updated = await resultApi.update(result.id, resultInputFrom(result, next))
     allResults.value = allResults.value.map((item) => (item.id === updated.id ? updated : item))
@@ -246,14 +246,14 @@ const CSV_ID = 'id_do_not_edit'
 const CSV_PCR_ID = 'genotyping_id_do_not_edit'
 const CSV_CONCENTRATION = 'dna_concentration_ng_ul'
 const CSV_PCR_COLUMNS = {
-  sample_input_volume_in_pcr: 'sample_input_volume_in_pcr_ul',
-  dna_input_amount_in_pcr: 'dna_input_amount_in_pcr_pg',
-  no_of_contributors: 'no_of_contributors',
-  average_rfu: 'average_rfu',
-  total_no_of_alleles: 'total_no_of_alleles',
+  sampleInputVolumeInPcr: 'sample_input_volume_in_pcr_ul',
+  dnaInputAmountInPcr: 'dna_input_amount_in_pcr_pg',
+  noOfContributors: 'noOfContributors',
+  averageRfu: 'averageRfu',
+  totalNoOfAlleles: 'totalNoOfAlleles',
 } as const
 type PcrNumericField = keyof typeof CSV_PCR_COLUMNS
-const PCR_INTEGER_FIELDS: PcrNumericField[] = ['no_of_contributors', 'total_no_of_alleles']
+const PCR_INTEGER_FIELDS: PcrNumericField[] = ['noOfContributors', 'totalNoOfAlleles']
 const PCR_FIELDS = Object.keys(CSV_PCR_COLUMNS) as PcrNumericField[]
 
 const CSV_EDITABLE_COLUMNS = [CSV_CONCENTRATION, ...Object.values(CSV_PCR_COLUMNS)]
@@ -271,7 +271,7 @@ const CSV_NOTES = [
 ]
 
 function scenarioNamesOf(result: Result): string {
-  return (props.surfaceScenarios[result.sample?.surface_id ?? ''] ?? []).join('; ')
+  return (props.surfaceScenarios[result.sample?.surfaceId ?? ''] ?? []).join('; ')
 }
 
 function buildCsvRows() {
@@ -294,16 +294,16 @@ function buildCsvRows() {
       scenarioNamesOf(result),
       result.sample?.name,
       surfaceLabel(result.sample?.surface),
-      result.sample?.elution_volume,
+      result.sample?.elutionVolume,
     ]
     const pcrs: (PCR | null)[] = result.pcrs.length ? result.pcrs : [null]
     return pcrs.map((pcr) => [
       base[0],
       pcr?.id ?? null,
       ...base.slice(2),
-      result.dna_concentration,
-      result.dna_quantity,
-      pcr?.pcr_method ? methodLabel(pcr.pcr_method) : null,
+      result.dnaConcentration,
+      result.dnaQuantity,
+      pcr?.pcrMethod ? methodLabel(pcr.pcrMethod) : null,
       ...PCR_FIELDS.map((field) => pcr?.[field] ?? null),
     ])
   })
@@ -407,8 +407,8 @@ async function applyCsvImport(table: string[][], decimal: DecimalSeparator) {
           changed = true
         }
       }
-      if (changed && values.no_of_contributors !== undefined) {
-        target.contributors = syncContributors(target.contributors ?? [], target.no_of_contributors)
+      if (changed && values.noOfContributors !== undefined) {
+        target.contributors = syncContributors(target.contributors ?? [], target.noOfContributors)
       }
       return changed
     }
@@ -454,15 +454,15 @@ async function applyCsvImport(table: string[][], decimal: DecimalSeparator) {
     (plan) =>
       plan.pcrsChanged ||
       (plan.concentration !== undefined &&
-        plan.concentration !== (plan.result.dna_concentration ?? null)),
+        plan.concentration !== (plan.result.dnaConcentration ?? null)),
   )
   const updated = await Promise.all(
     jobs.map((plan) => {
       const input: ResultInput = {
         ...resultInputOf(plan.result),
-        dna_concentration:
+        dnaConcentration:
           plan.concentration === undefined
-            ? (plan.result.dna_concentration ?? null)
+            ? (plan.result.dnaConcentration ?? null)
             : plan.concentration,
       }
       if (plan.pcrsChanged) input.pcrs = plan.pcrs
@@ -483,7 +483,7 @@ async function load() {
   loading.value = true
   loadError.value = ''
   try {
-    allResults.value = await resultApi.list({ study_id: props.studyId, version: version.value })
+    allResults.value = await resultApi.list({ studyId: props.studyId, version: version.value })
   } catch {
     loadError.value = 'Could not load results. Please try again.'
   } finally {
@@ -532,19 +532,19 @@ function methodLabel(
     | EPGInterpretationMethod,
 ): string {
   if ('kit' in method && method.kit?.name) return method.kit.name
-  if ('pcr_kit' in method && method.pcr_kit?.name) return method.pcr_kit.name
-  if ('ce_device' in method && method.ce_device?.name) return method.ce_device.name
-  if ('genotyping_software' in method && method.genotyping_software?.name)
-    return method.genotyping_software.name
-  if ('determination_of_noc' in method && method.determination_of_noc)
-    return method.determination_of_noc
+  if ('pcrKit' in method && method.pcrKit?.name) return method.pcrKit.name
+  if ('ceDevice' in method && method.ceDevice?.name) return method.ceDevice.name
+  if ('genotypingSoftware' in method && method.genotypingSoftware?.name)
+    return method.genotypingSoftware.name
+  if ('determinationOfNoc' in method && method.determinationOfNoc)
+    return method.determinationOfNoc
   return `#${method.id}`
 }
 
 type ResultRow = (typeof resultRows.value)[number]
 
 const view = useTableView(resultRows, {
-  searchFields: ['sampleLabel', 'sampleName', 'scenarioNames', 'dna_concentration'],
+  searchFields: ['sampleLabel', 'sampleName', 'scenarioNames', 'dnaConcentration'],
   filters: { scenario: { field: 'scenarioNames' } },
   sorting,
 })
@@ -559,18 +559,18 @@ const columns = computed<TableColumn<ResultRow>[]>(() => [
     header: sortHeader('Scenario', { multi: true }),
   },
   {
-    id: 'dna_concentration',
-    accessorKey: 'dna_concentration',
+    id: 'dnaConcentration',
+    accessorKey: 'dnaConcentration',
     header: sortHeader('DNA concentration', { multi: true }),
   },
   {
-    id: 'dna_quantity',
-    accessorKey: 'dna_quantity',
+    id: 'dnaQuantity',
+    accessorKey: 'dnaQuantity',
     header: sortHeader('DNA quantity', { multi: true }),
   },
   {
-    id: 'degradation_index',
-    accessorKey: 'degradation_index',
+    id: 'degradationIndex',
+    accessorKey: 'degradationIndex',
     header: sortHeader('Degradation index', { multi: true }),
   },
   {
@@ -582,9 +582,9 @@ const columns = computed<TableColumn<ResultRow>[]>(() => [
 ])
 
 const pcrColumns = computed<TableColumn<PCR>[]>(() => [
-  { id: 'pcr_method', header: 'PCR method' },
-  { id: 'no_of_contributors', accessorKey: 'no_of_contributors', header: 'No. of contributors' },
-  { id: 'average_rfu', accessorKey: 'average_rfu', header: 'Average RFU' },
+  { id: 'pcrMethod', header: 'PCR method' },
+  { id: 'noOfContributors', accessorKey: 'noOfContributors', header: 'No. of contributors' },
+  { id: 'averageRfu', accessorKey: 'averageRfu', header: 'Average RFU' },
   ...(readOnly.value ? [] : [{ id: 'actions', header: '', meta: { class: { td: 'w-12' } } }]),
 ])
 
@@ -598,41 +598,41 @@ const pcrColumns = computed<TableColumn<PCR>[]>(() => [
 
 function emptyPcrForm(): PCRInput {
   return {
-    pcr_method_id: null,
-    sample_input_volume_in_pcr: null,
-    dna_input_amount_in_pcr: null,
-    post_pcr_treatment_method_id: null,
-    ce_method_id: null,
-    epg_analysis_method_id: null,
-    epg_interpretation_method_id: null,
-    no_of_contributors: null,
-    average_rfu: null,
-    total_no_of_alleles: null,
+    pcrMethodId: null,
+    sampleInputVolumeInPcr: null,
+    dnaInputAmountInPcr: null,
+    postPcrTreatmentMethodId: null,
+    ceMethodId: null,
+    epgAnalysisMethodId: null,
+    epgInterpretationMethodId: null,
+    noOfContributors: null,
+    averageRfu: null,
+    totalNoOfAlleles: null,
     contributors: [],
   }
 }
 
 const pcrSchema = yup.object({
-  pcr_method_id: yup.string().nullable().defined(),
-  sample_input_volume_in_pcr: yup
+  pcrMethodId: yup.string().nullable().defined(),
+  sampleInputVolumeInPcr: yup
     .number()
     .nullable()
     .min(0, 'Sample input volume must be zero or greater.'),
-  dna_input_amount_in_pcr: yup
+  dnaInputAmountInPcr: yup
     .number()
     .nullable()
     .min(0, 'DNA input amount must be zero or greater.'),
-  post_pcr_treatment_method_id: yup.string().nullable().defined(),
-  ce_method_id: yup.string().nullable().defined(),
-  epg_analysis_method_id: yup.string().nullable().defined(),
-  epg_interpretation_method_id: yup.string().nullable().defined(),
-  no_of_contributors: yup
+  postPcrTreatmentMethodId: yup.string().nullable().defined(),
+  ceMethodId: yup.string().nullable().defined(),
+  epgAnalysisMethodId: yup.string().nullable().defined(),
+  epgInterpretationMethodId: yup.string().nullable().defined(),
+  noOfContributors: yup
     .number()
     .nullable()
     .integer('No. of contributors must be a whole number.')
     .min(0, 'No. of contributors must be zero or greater.'),
-  average_rfu: yup.number().nullable().min(0, 'Average RFU must be zero or greater.'),
-  total_no_of_alleles: yup
+  averageRfu: yup.number().nullable().min(0, 'Average RFU must be zero or greater.'),
+  totalNoOfAlleles: yup
     .number()
     .nullable()
     .integer('Total no. of alleles must be a whole number.')
@@ -641,9 +641,9 @@ const pcrSchema = yup.object({
     .array()
     .of(
       yup.object({
-        individual_id: yup.string().nullable().defined(),
-        unknown_label: yup.string().nullable().defined(),
-        mixture_proportion: yup
+        individualId: yup.string().nullable().defined(),
+        unknownLabel: yup.string().nullable().defined(),
+        mixtureProportion: yup
           .number()
           .nullable()
           .min(0, 'Mixture proportion must be between 0 and 1.')
@@ -665,22 +665,22 @@ const {
   initialValues: emptyPcrForm(),
 })
 
-const [pcrMethodId] = definePcrField('pcr_method_id')
-const [postPcrTreatmentMethodId] = definePcrField('post_pcr_treatment_method_id')
-const [ceMethodId] = definePcrField('ce_method_id')
-const [epgAnalysisMethodId] = definePcrField('epg_analysis_method_id')
-const [epgInterpretationMethodId] = definePcrField('epg_interpretation_method_id')
-const [sampleInputVolumeInPcr] = definePcrField('sample_input_volume_in_pcr')
-const [dnaInputAmountInPcr] = definePcrField('dna_input_amount_in_pcr')
-const [noOfContributors] = definePcrField('no_of_contributors')
-const [averageRfu] = definePcrField('average_rfu')
-const [totalNoOfAlleles] = definePcrField('total_no_of_alleles')
+const [pcrMethodId] = definePcrField('pcrMethodId')
+const [postPcrTreatmentMethodId] = definePcrField('postPcrTreatmentMethodId')
+const [ceMethodId] = definePcrField('ceMethodId')
+const [epgAnalysisMethodId] = definePcrField('epgAnalysisMethodId')
+const [epgInterpretationMethodId] = definePcrField('epgInterpretationMethodId')
+const [sampleInputVolumeInPcr] = definePcrField('sampleInputVolumeInPcr')
+const [dnaInputAmountInPcr] = definePcrField('dnaInputAmountInPcr')
+const [noOfContributors] = definePcrField('noOfContributors')
+const [averageRfu] = definePcrField('averageRfu')
+const [totalNoOfAlleles] = definePcrField('totalNoOfAlleles')
 
 // CE methods available for the currently-selected PCR method, falling back
 // to the full list when none are linked yet (e.g. the lab hasn't set this
 // up in Settings yet), so the dropdown is never left empty.
 const ceMethodOptions = computed(() => {
-  const matching = ceMethods.value.filter((method) => method.pcr_method_id === pcrMethodId.value)
+  const matching = ceMethods.value.filter((method) => method.pcrMethodId === pcrMethodId.value)
   return matching.length ? matching : ceMethods.value
 })
 const ceMethodOptionLabels = computed(() => ceMethodLabels(ceMethodOptions.value))
@@ -701,8 +701,8 @@ function updateContributor(index: number, patch: Partial<PCRContributorInput>) {
 function setContributorKey(index: number, key: string | null) {
   const option = contributorOptions.value.find((candidate) => candidate.id === key)
   updateContributor(index, {
-    individual_id: option && !option.unknownLabel ? option.id : null,
-    unknown_label: option?.unknownLabel ?? null,
+    individualId: option && !option.unknownLabel ? option.id : null,
+    unknownLabel: option?.unknownLabel ?? null,
   })
 }
 
@@ -721,20 +721,20 @@ function isBlankPcr(pcr: PCRInput): boolean {
 
 function emptyForm(): ResultInput {
   return {
-    sample_id: null,
-    quantification_method_id: null,
-    dna_concentration: null,
-    degradation_index: null,
-    inhibition_category_id: null,
+    sampleId: null,
+    quantificationMethodId: null,
+    dnaConcentration: null,
+    degradationIndex: null,
+    inhibitionCategoryId: null,
   }
 }
 
 const schema = yup.object({
-  sample_id: yup.string().nullable().required('Please select a sample.'),
-  quantification_method_id: yup.string().nullable().defined(),
-  dna_concentration: yup.number().nullable().min(0, 'DNA concentration must be zero or greater.'),
-  degradation_index: yup.number().nullable(),
-  inhibition_category_id: yup.string().nullable().defined(),
+  sampleId: yup.string().nullable().required('Please select a sample.'),
+  quantificationMethodId: yup.string().nullable().defined(),
+  dnaConcentration: yup.number().nullable().min(0, 'DNA concentration must be zero or greater.'),
+  degradationIndex: yup.number().nullable(),
+  inhibitionCategoryId: yup.string().nullable().defined(),
 })
 
 const { defineField, errors, handleSubmit, resetForm } = useForm<ResultInput>({
@@ -742,11 +742,11 @@ const { defineField, errors, handleSubmit, resetForm } = useForm<ResultInput>({
   initialValues: emptyForm(),
 })
 
-const [sampleId] = defineField('sample_id')
-const [quantificationMethodId] = defineField('quantification_method_id')
-const [dnaConcentration] = defineField('dna_concentration')
-const [degradationIndex] = defineField('degradation_index')
-const [inhibitionCategoryId] = defineField('inhibition_category_id')
+const [sampleId] = defineField('sampleId')
+const [quantificationMethodId] = defineField('quantificationMethodId')
+const [dnaConcentration] = defineField('dnaConcentration')
+const [degradationIndex] = defineField('degradationIndex')
+const [inhibitionCategoryId] = defineField('inhibitionCategoryId')
 
 const dialogVisible = ref(false)
 const editingId = ref<string | null>(null)
@@ -774,11 +774,11 @@ function openEditDialog(row: Result) {
   editingId.value = row.id
   resetForm({
     values: {
-      sample_id: row.sample_id ?? null,
-      quantification_method_id: row.quantification_method_id ?? null,
-      dna_concentration: row.dna_concentration ?? null,
-      degradation_index: row.degradation_index ?? null,
-      inhibition_category_id: row.inhibition_category_id ?? null,
+      sampleId: row.sampleId ?? null,
+      quantificationMethodId: row.quantificationMethodId ?? null,
+      dnaConcentration: row.dnaConcentration ?? null,
+      degradationIndex: row.degradationIndex ?? null,
+      inhibitionCategoryId: row.inhibitionCategoryId ?? null,
     },
   })
   submitError.value = ''
@@ -854,7 +854,7 @@ const submitPcrError = ref('')
 // live and locked whenever both values are known.
 const pcrConcentration = computed(() =>
   pcrDialogVisible.value
-    ? (pcrDialogResult.value?.dna_concentration ?? null)
+    ? (pcrDialogResult.value?.dnaConcentration ?? null)
     : (dnaConcentration.value ?? null),
 )
 const derivedDnaInputAmount = computed(() => {
@@ -868,25 +868,25 @@ const dnaInputAmountHelp = computed(() =>
     : 'Calculated automatically once the DNA concentration and sample input volume are entered.',
 )
 watch(derivedDnaInputAmount, (amount) => {
-  if (amount !== null) setPcrFieldValue('dna_input_amount_in_pcr', amount)
+  if (amount !== null) setPcrFieldValue('dnaInputAmountInPcr', amount)
 })
 
 function pcrInputOf(pcr: PCR): PCRInput {
   return {
-    pcr_method_id: pcr.pcr_method_id ?? null,
-    sample_input_volume_in_pcr: pcr.sample_input_volume_in_pcr ?? null,
-    dna_input_amount_in_pcr: pcr.dna_input_amount_in_pcr ?? null,
-    post_pcr_treatment_method_id: pcr.post_pcr_treatment_method_id ?? null,
-    ce_method_id: pcr.ce_method_id ?? null,
-    epg_analysis_method_id: pcr.epg_analysis_method_id ?? null,
-    epg_interpretation_method_id: pcr.epg_interpretation_method_id ?? null,
-    no_of_contributors: pcr.no_of_contributors ?? null,
-    average_rfu: pcr.average_rfu ?? null,
-    total_no_of_alleles: pcr.total_no_of_alleles ?? null,
+    pcrMethodId: pcr.pcrMethodId ?? null,
+    sampleInputVolumeInPcr: pcr.sampleInputVolumeInPcr ?? null,
+    dnaInputAmountInPcr: pcr.dnaInputAmountInPcr ?? null,
+    postPcrTreatmentMethodId: pcr.postPcrTreatmentMethodId ?? null,
+    ceMethodId: pcr.ceMethodId ?? null,
+    epgAnalysisMethodId: pcr.epgAnalysisMethodId ?? null,
+    epgInterpretationMethodId: pcr.epgInterpretationMethodId ?? null,
+    noOfContributors: pcr.noOfContributors ?? null,
+    averageRfu: pcr.averageRfu ?? null,
+    totalNoOfAlleles: pcr.totalNoOfAlleles ?? null,
     contributors: (pcr.contributors ?? []).map((contributor) => ({
-      individual_id: contributor.individual_id ?? null,
-      unknown_label: contributor.unknown_label ?? null,
-      mixture_proportion: contributor.mixture_proportion ?? null,
+      individualId: contributor.individualId ?? null,
+      unknownLabel: contributor.unknownLabel ?? null,
+      mixtureProportion: contributor.mixtureProportion ?? null,
     })),
   }
 }
@@ -929,11 +929,11 @@ const submitPcrForm = handlePcrSubmit(async (formValues) => {
 
 function resultInputOf(result: Result): ResultInput {
   return {
-    sample_id: result.sample_id ?? null,
-    quantification_method_id: result.quantification_method_id ?? null,
-    dna_concentration: result.dna_concentration ?? null,
-    degradation_index: result.degradation_index ?? null,
-    inhibition_category_id: result.inhibition_category_id ?? null,
+    sampleId: result.sampleId ?? null,
+    quantificationMethodId: result.quantificationMethodId ?? null,
+    dnaConcentration: result.dnaConcentration ?? null,
+    degradationIndex: result.degradationIndex ?? null,
+    inhibitionCategoryId: result.inhibitionCategoryId ?? null,
   }
 }
 
@@ -1076,13 +1076,13 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
           <template #sampleName-cell="{ row }">{{ row.original.sampleName || '—' }}</template>
           <template #scenarioNames-cell="{ row }">
             <ScenarioBadges
-              :names="surfaceScenarios[row.original.sample?.surface_id ?? ''] ?? []"
+              :names="surfaceScenarios[row.original.sample?.surfaceId ?? ''] ?? []"
             />
           </template>
-          <template #dna_concentration-cell="{ row: { original: data } }">
+          <template #dnaConcentration-cell="{ row: { original: data } }">
             <UFieldGroup v-if="editMode" class="w-full min-w-44">
               <UInputNumber
-                :model-value="data.dna_concentration ?? undefined"
+                :model-value="data.dnaConcentration ?? undefined"
                 :min="0"
                 :step="0.1"
                 :step-snapping="false"
@@ -1095,19 +1095,19 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
             </UFieldGroup>
             <template v-else>
               {{
-                data.dna_concentration != null
-                  ? `${auth.formatNumber(data.dna_concentration, FIXED4)} ng/µL`
+                data.dnaConcentration != null
+                  ? `${auth.formatNumber(data.dnaConcentration, FIXED4)} ng/µL`
                   : '—'
               }}
             </template>
           </template>
-          <template #dna_quantity-cell="{ row: { original: data } }">
+          <template #dnaQuantity-cell="{ row: { original: data } }">
             {{
-              data.dna_quantity != null ? `${auth.formatNumber(data.dna_quantity, FIXED4)} ng` : '—'
+              data.dnaQuantity != null ? `${auth.formatNumber(data.dnaQuantity, FIXED4)} ng` : '—'
             }}
           </template>
-          <template #degradation_index-cell="{ row: { original: data } }">
-            {{ data.degradation_index != null ? auth.formatNumber(data.degradation_index) : '—' }}
+          <template #degradationIndex-cell="{ row: { original: data } }">
+            {{ data.degradationIndex != null ? auth.formatNumber(data.degradationIndex) : '—' }}
           </template>
           <template #actions-cell="{ row }">
             <UDropdownMenu :items="resultMenuItems(row.original)" :content="{ align: 'end' }">
@@ -1143,16 +1143,16 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
                   empty="No genotyping results recorded yet."
                   :on-contextmenu="(_e: Event, row: TableRow<PCR>) => onPcrContextMenu(result, row)"
                 >
-                  <template #pcr_method-cell="{ row }">
-                    {{ row.original.pcr_method ? methodLabel(row.original.pcr_method) : '—' }}
+                  <template #pcrMethod-cell="{ row }">
+                    {{ row.original.pcrMethod ? methodLabel(row.original.pcrMethod) : '—' }}
                   </template>
-                  <template #no_of_contributors-cell="{ row }">{{
-                    row.original.no_of_contributors ?? '—'
+                  <template #noOfContributors-cell="{ row }">{{
+                    row.original.noOfContributors ?? '—'
                   }}</template>
-                  <template #average_rfu-cell="{ row }">
+                  <template #averageRfu-cell="{ row }">
                     {{
-                      row.original.average_rfu != null
-                        ? `${auth.formatNumber(row.original.average_rfu)} RFU`
+                      row.original.averageRfu != null
+                        ? `${auth.formatNumber(row.original.averageRfu)} RFU`
                         : '—'
                     }}
                   </template>
@@ -1190,7 +1190,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
     >
       <template #body>
         <div v-if="editingId !== null" class="flex flex-col gap-4" data-tour="result-dialog">
-          <SamplePicker v-model="sampleId" :samples="samples" :error="errors.sample_id" />
+          <SamplePicker v-model="sampleId" :samples="samples" :error="errors.sampleId" />
 
           <EntitySelect
             v-model="quantificationMethodId"
@@ -1212,7 +1212,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
             >.
           </p>
 
-          <UFormField label="DNA concentration" :error="errors.dna_concentration">
+          <UFormField label="DNA concentration" :error="errors.dnaConcentration">
             <UFieldGroup>
               <UInputNumber
                 v-model="dnaConcentration"
@@ -1226,7 +1226,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
               <UBadge color="neutral" variant="outline" size="lg" label="ng/µL" />
             </UFieldGroup>
           </UFormField>
-          <UFormField label="Degradation index" :error="errors.degradation_index">
+          <UFormField label="Degradation index" :error="errors.degradationIndex">
             <UInputNumber
               v-model="degradationIndex"
               :step="0.01"
@@ -1250,7 +1250,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
         >
           <template #result>
             <div class="flex flex-col gap-4">
-              <SamplePicker v-model="sampleId" :samples="samples" :error="errors.sample_id" />
+              <SamplePicker v-model="sampleId" :samples="samples" :error="errors.sampleId" />
 
               <EntitySelect
                 v-model="quantificationMethodId"
@@ -1272,7 +1272,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
                 >.
               </p>
 
-              <UFormField label="DNA concentration" :error="errors.dna_concentration">
+              <UFormField label="DNA concentration" :error="errors.dnaConcentration">
                 <UFieldGroup>
                   <UInputNumber
                     v-model="dnaConcentration"
@@ -1285,7 +1285,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
                   <UBadge color="neutral" variant="outline" size="lg" label="ng/µL" />
                 </UFieldGroup>
               </UFormField>
-              <UFormField label="Degradation index" :error="errors.degradation_index">
+              <UFormField label="Degradation index" :error="errors.degradationIndex">
                 <UInputNumber
                   v-model="degradationIndex"
                   :step="0.01"
@@ -1425,7 +1425,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <UFormField
                   label="Sample input volume in PCR"
-                  :error="pcrErrors.sample_input_volume_in_pcr"
+                  :error="pcrErrors.sampleInputVolumeInPcr"
                 >
                   <UFieldGroup>
                     <UInputNumber
@@ -1444,7 +1444,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
                     {{ dnaInputAmountInPcr != null ? `${auth.formatNumber(dnaInputAmountInPcr)} pg` : '—' }}
                   </p>
                 </UFormField>
-                <UFormField label="No. of contributors" :error="pcrErrors.no_of_contributors">
+                <UFormField label="No. of contributors" :error="pcrErrors.noOfContributors">
                   <UInputNumber
                     v-model="noOfContributors"
                     :min="0"
@@ -1452,7 +1452,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
                     class="w-full"
                   />
                 </UFormField>
-                <UFormField label="Average RFU" :error="pcrErrors.average_rfu">
+                <UFormField label="Average RFU" :error="pcrErrors.averageRfu">
                   <UFieldGroup>
                     <UInputNumber
                       v-model="averageRfu"
@@ -1466,7 +1466,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
                     <UBadge color="neutral" variant="outline" size="lg" label="RFU" />
                   </UFieldGroup>
                 </UFormField>
-                <UFormField label="Total no. of alleles" :error="pcrErrors.total_no_of_alleles">
+                <UFormField label="Total no. of alleles" :error="pcrErrors.totalNoOfAlleles">
                   <UInputNumber v-model="totalNoOfAlleles" orientation="vertical" class="w-full" />
                 </UFormField>
               </div>
@@ -1491,9 +1491,9 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
                   </UFormField>
                   <UFormField label="Mx" class="w-28">
                     <UInputNumber
-                      :model-value="contributor.mixture_proportion"
+                      :model-value="contributor.mixtureProportion"
                       @update:model-value="
-                        updateContributor(index, { mixture_proportion: $event ?? null })
+                        updateContributor(index, { mixtureProportion: $event ?? null })
                       "
                       :min="0"
                       :max="1"
@@ -1640,7 +1640,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <UFormField
               label="Sample input volume in PCR"
-              :error="pcrErrors.sample_input_volume_in_pcr"
+              :error="pcrErrors.sampleInputVolumeInPcr"
             >
               <UFieldGroup>
                 <UInputNumber
@@ -1659,7 +1659,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
                 {{ dnaInputAmountInPcr != null ? `${auth.formatNumber(dnaInputAmountInPcr)} pg` : '—' }}
               </p>
             </UFormField>
-            <UFormField label="Average RFU" :error="pcrErrors.average_rfu">
+            <UFormField label="Average RFU" :error="pcrErrors.averageRfu">
               <UFieldGroup>
                 <UInputNumber
                   v-model="averageRfu"
@@ -1673,7 +1673,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
                 <UBadge color="neutral" variant="outline" size="lg" label="RFU" />
               </UFieldGroup>
             </UFormField>
-            <UFormField label="Total no. of alleles" :error="pcrErrors.total_no_of_alleles">
+            <UFormField label="Total no. of alleles" :error="pcrErrors.totalNoOfAlleles">
               <UInputNumber v-model="totalNoOfAlleles" orientation="vertical" class="w-full" />
             </UFormField>
           </div>
@@ -1681,7 +1681,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
           <UCard variant="subtle" :ui="{ body: 'flex flex-col gap-4' }">
             <UFormField
               label="No. of contributors"
-              :error="pcrErrors.no_of_contributors"
+              :error="pcrErrors.noOfContributors"
               class="sm:w-1/2 sm:pr-2"
             >
               <UInputNumber
@@ -1704,7 +1704,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
                     :model-value="contributorKey(contributor)"
                     :items="
                       contributorOptionsFor(
-                        pcrDialogResult?.sample_id,
+                        pcrDialogResult?.sampleId,
                         pcrFormValues.contributors ?? [],
                       )
                     "
@@ -1717,9 +1717,9 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
                 </UFormField>
                 <UFormField label="Mx" class="w-28">
                   <UInputNumber
-                    :model-value="contributor.mixture_proportion"
+                    :model-value="contributor.mixtureProportion"
                     @update:model-value="
-                      updateContributor(index, { mixture_proportion: $event ?? null })
+                      updateContributor(index, { mixtureProportion: $event ?? null })
                     "
                     :min="0"
                     :max="1"

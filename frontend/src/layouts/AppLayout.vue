@@ -88,7 +88,7 @@ const navGroups = computed<NavigationMenuItem[][]>(() =>
         ],
         [
           { label: 'Laboratory', type: 'label' },
-          ...(auth.user?.laboratory_id
+          ...(auth.user?.laboratoryId
             ? [
                 {
                   label: 'Studies',
@@ -333,9 +333,9 @@ const footerLinks = [
             :square="collapsed"
             class="data-[state=open]:bg-elevated"
           >
-            <UAvatar :text="initials(auth.user?.first_name, auth.user?.last_name)" size="xs" />
+            <UAvatar :text="initials(auth.user?.firstName, auth.user?.lastName)" size="xs" />
             <span v-if="!collapsed" class="truncate"
-              >{{ auth.user?.first_name }} {{ auth.user?.last_name }}</span
+              >{{ auth.user?.firstName }} {{ auth.user?.lastName }}</span
             >
           </UButton>
         </UDropdownMenu>

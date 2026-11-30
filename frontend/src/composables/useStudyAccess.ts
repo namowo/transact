@@ -1,10 +1,10 @@
 import { computed, inject, provide, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import type { Study, StudyVersion, User } from '@/api/types'
 
-type StudyOwner = Pick<Study, 'laboratory_id' | 'laboratory' | 'review_status'>
+type StudyOwner = Pick<Study, 'laboratoryId' | 'laboratory' | 'reviewStatus'>
 
 function isMember(study: StudyOwner, user: User) {
-  return !!user.laboratory_id && study.laboratory_id === user.laboratory_id
+  return !!user.laboratoryId && study.laboratoryId === user.laboratoryId
 }
 
 // Admins with "Edit data of all laboratories" may work on a laboratory's
@@ -12,7 +12,7 @@ function isMember(study: StudyOwner, user: User) {
 function actsForLaboratory(study: StudyOwner, user: User) {
   return (
     !!user.permissions?.includes('laboratories.edit_all_data') &&
-    study.laboratory?.allow_admin_data_entry !== false
+    study.laboratory?.allowAdminDataEntry !== false
   )
 }
 
@@ -30,8 +30,8 @@ export function canEditStudy(
 // A study that passed its quality check is locked: neither the study nor its
 // data can be changed until its laboratory unlocks it, which withdraws the
 // quality check. Mirrors is_locked in backend app/core/permissions.py.
-export function isStudyLocked(study: Pick<Study, 'review_status'> | null | undefined): boolean {
-  return study?.review_status === 'passed'
+export function isStudyLocked(study: Pick<Study, 'reviewStatus'> | null | undefined): boolean {
+  return study?.reviewStatus === 'passed'
 }
 
 // Adding and changing a study's data (scenarios, samples, results, ...)

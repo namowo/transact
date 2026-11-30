@@ -67,10 +67,10 @@ const nothingSelected = computed(() => studySelection.value?.length === 0)
 function narrowed(model: DataModel) {
   const selected = studySelection.value
   if (!selected?.length) return model.definition
-  const own = model.definition.study_ids
+  const own = model.definition.studyIds
   return {
     ...model.definition,
-    study_ids: own ? selected.filter((id) => own.includes(id)) : selected,
+    studyIds: own ? selected.filter((id) => own.includes(id)) : selected,
   }
 }
 
@@ -287,14 +287,14 @@ const sections = computed(() => [
                 icon="i-lucide-filter"
               />
               <UBadge
-                v-if="model.source === 'mine' && model.is_public"
+                v-if="model.source === 'mine' && model.isPublic"
                 label="Public"
                 variant="subtle"
                 color="success"
               />
               <UBadge
-                v-if="model.source === 'public' && model.owner_name"
-                :label="model.owner_name"
+                v-if="model.source === 'public' && model.ownerName"
+                :label="model.ownerName"
                 variant="subtle"
                 color="info"
                 icon="i-lucide-user"

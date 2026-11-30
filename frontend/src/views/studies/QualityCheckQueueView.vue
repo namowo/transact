@@ -27,16 +27,16 @@ const statusOptions = (['in_review', 'changes_requested'] as ReviewStatus[]).map
 }))
 
 const view = useTableView(entries, {
-  searchFields: ['title', 'laboratory_name', 'year'],
+  searchFields: ['title', 'laboratoryName', 'year'],
   filters: {
     title: { field: 'title' },
-    laboratory: { field: 'laboratory_name' },
+    laboratory: { field: 'laboratoryName' },
     status: { field: 'status', mode: 'equals' },
   },
   // Waiting for a checker first, oldest submission first.
-  sorting: [{ id: 'submitted_at', desc: false }],
+  sorting: [{ id: 'submittedAt', desc: false }],
   sortAccessors: {
-    laboratory: 'laboratory_name',
+    laboratory: 'laboratoryName',
     progress: (entry) =>
       entry.progress.total ? entry.progress.resolved / entry.progress.total : 1,
   },
@@ -52,15 +52,15 @@ const columns: TableColumn<ReviewQueueEntry>[] = [
     meta: { class: { td: 'w-44' } },
   },
   {
-    id: 'round_number',
-    accessorKey: 'round_number',
+    id: 'roundNumber',
+    accessorKey: 'roundNumber',
     header: sortHeader('Round'),
     meta: { class: { td: 'w-20' } },
   },
   { id: 'progress', header: sortHeader('Comments resolved'), meta: { class: { td: 'w-48' } } },
   {
-    id: 'submitted_at',
-    accessorKey: 'submitted_at',
+    id: 'submittedAt',
+    accessorKey: 'submittedAt',
     header: sortHeader('Submitted'),
     meta: { class: { td: 'w-44' } },
   },
@@ -126,7 +126,7 @@ onMounted(load)
         :data="view.rows"
         :columns="columns"
         :loading="loading"
-        :get-row-id="(entry: ReviewQueueEntry) => entry.study_id"
+        :get-row-id="(entry: ReviewQueueEntry) => entry.studyId"
         empty="No studies are waiting for a quality check."
       >
         <template #title-cell="{ row }">
@@ -134,7 +134,7 @@ onMounted(load)
           <span v-if="row.original.year" class="text-muted"> ({{ row.original.year }})</span>
         </template>
         <template #laboratory-cell="{ row }">
-          {{ row.original.laboratory_name ?? '—' }}
+          {{ row.original.laboratoryName ?? '—' }}
         </template>
         <template #status-cell="{ row }">
           <UBadge
@@ -162,8 +162,8 @@ onMounted(load)
           </div>
           <span v-else class="text-xs text-muted">No comments</span>
         </template>
-        <template #submitted_at-cell="{ row }">
-          <span class="text-sm">{{ formatDateTime(row.original.submitted_at) }}</span>
+        <template #submittedAt-cell="{ row }">
+          <span class="text-sm">{{ formatDateTime(row.original.submittedAt) }}</span>
         </template>
         <template #actions-cell="{ row }">
           <UButton
@@ -172,7 +172,7 @@ onMounted(load)
             size="sm"
             :to="{
               name: 'studies-edit',
-              params: { id: row.original.study_id },
+              params: { id: row.original.studyId },
               query: { review: '1' },
             }"
           />

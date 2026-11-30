@@ -47,19 +47,19 @@ const groupsDialogVisible = ref(false)
 const groupsDialogUser = ref<User | null>(null)
 
 const view = useTableView(users, {
-  searchFields: ['first_name', 'last_name', 'email', 'laboratory.laboratory_name'],
+  searchFields: ['firstName', 'lastName', 'email', 'laboratory.laboratoryName'],
   filters: {
-    first_name: { field: 'first_name' },
-    last_name: { field: 'last_name' },
+    firstName: { field: 'firstName' },
+    lastName: { field: 'lastName' },
     email: { field: 'email' },
-    laboratory: { field: 'laboratory.laboratory_name', mode: 'equals' },
+    laboratory: { field: 'laboratory.laboratoryName', mode: 'equals' },
   },
-  sortAccessors: { laboratory: 'laboratory.laboratory_name' },
+  sortAccessors: { laboratory: 'laboratory.laboratoryName' },
 })
 
 const columns: TableColumn<User>[] = [
-  { id: 'first_name', accessorKey: 'first_name', header: sortHeader('First name') },
-  { id: 'last_name', accessorKey: 'last_name', header: sortHeader('Last name') },
+  { id: 'firstName', accessorKey: 'firstName', header: sortHeader('First name') },
+  { id: 'lastName', accessorKey: 'lastName', header: sortHeader('Last name') },
   { id: 'email', accessorKey: 'email', header: sortHeader('Email') },
   { id: 'laboratory', header: sortHeader('Laboratory') },
   { id: 'groups', header: 'Groups', meta: { class: { td: 'w-56 whitespace-normal' } } },
@@ -110,28 +110,28 @@ function rowMenuItems(user: User): DropdownMenuItem[] {
       onSelect: () => openLabDialog(user),
     },
   ]
-  if (user.is_locked) {
+  if (user.isLocked) {
     items.push({
       label: 'Unlock account',
       icon: 'i-lucide-lock-open',
       onSelect: () => unlock(user),
     })
   }
-  if (!user.invitation_pending && user.id !== auth.user?.id) {
+  if (!user.invitationPending && user.id !== auth.user?.id) {
     items.push({
       label: 'Reset two-factor',
       icon: 'i-lucide-shield-off',
       onSelect: () => confirmResetTwoFactor(user),
     })
   }
-  if (user.invitation_pending && auth.config.invitations_enabled) {
+  if (user.invitationPending && auth.config.invitationsEnabled) {
     items.push({
       label: 'Resend invitation',
       icon: 'i-lucide-send',
       onSelect: () => resendInvitationTo(user),
     })
   }
-  if (user.invitation_pending) {
+  if (user.invitationPending) {
     items.push(
       { type: 'separator' },
       {
@@ -185,7 +185,7 @@ async function unlock(user: User) {
 
 function confirmResetTwoFactor(user: User) {
   confirm.require({
-    message: `Remove the authenticator app and all passkeys of ${user.first_name} ${user.last_name} (${user.email})? Use this when they lost them. They sign in with their password alone${auth.config.two_factor_required ? ' and then have to set up a new second factor' : ''}.`,
+    message: `Remove the authenticator app and all passkeys of ${user.firstName} ${user.lastName} (${user.email})? Use this when they lost them. They sign in with their password alone${auth.config.twoFactorRequired ? ' and then have to set up a new second factor' : ''}.`,
     header: 'Reset two-factor authentication',
     rejectLabel: 'Cancel',
     acceptLabel: 'Reset',
@@ -210,7 +210,7 @@ async function resetTwoFactorConfirmed(user: User) {
 
 function confirmWithdrawInvitation(user: User) {
   confirm.require({
-    message: `Withdraw the invitation for ${user.first_name} ${user.last_name} (${user.email})? Their invitation link stops working.`,
+    message: `Withdraw the invitation for ${user.firstName} ${user.lastName} (${user.email})? Their invitation link stops working.`,
     header: 'Withdraw invitation',
     rejectLabel: 'Cancel',
     acceptLabel: 'Withdraw',
@@ -234,14 +234,14 @@ function onInvited(user: User) {
   toast.add({
     color: 'success',
     title: 'Invitation sent',
-    description: `${user.first_name} ${user.last_name} gets an email to activate their account.`,
+    description: `${user.firstName} ${user.lastName} gets an email to activate their account.`,
   })
 }
 
 function openLabDialog(user: User) {
   actionError.value = ''
   labDialogUser.value = user
-  labDialogValue.value = user.laboratory_id
+  labDialogValue.value = user.laboratoryId
   labDialogVisible.value = true
 }
 
@@ -265,9 +265,9 @@ async function saveLabDialog() {
     }
   }
 
-  if (isReset && user.laboratory_id !== null) {
+  if (isReset && user.laboratoryId !== null) {
     confirm.require({
-      message: `Remove ${user.first_name} ${user.last_name} from ${user.laboratory?.laboratory_name ?? 'their laboratory'}?`,
+      message: `Remove ${user.firstName} ${user.lastName} from ${user.laboratory?.laboratoryName ?? 'their laboratory'}?`,
       header: 'Reset laboratory',
       rejectLabel: 'Cancel',
       acceptLabel: 'Remove',
@@ -278,7 +278,7 @@ async function saveLabDialog() {
   }
 
   confirm.require({
-    message: `Change ${user.first_name} ${user.last_name}'s laboratory?`,
+    message: `Change ${user.firstName} ${user.lastName}'s laboratory?`,
     header: 'Change laboratory',
     rejectLabel: 'Cancel',
     acceptLabel: 'Change',
@@ -288,7 +288,7 @@ async function saveLabDialog() {
 
 function confirmDeleteUser(user: User) {
   confirm.require({
-    message: `Permanently delete ${user.first_name} ${user.last_name} (${user.email})? This cannot be undone.`,
+    message: `Permanently delete ${user.firstName} ${user.lastName} (${user.email})? This cannot be undone.`,
     header: 'Delete account',
     rejectLabel: 'Cancel',
     acceptLabel: 'Delete',
@@ -316,7 +316,7 @@ async function deleteUserConfirmed(user: User) {
         tab.
       </p>
       <UButton
-        v-if="auth.config.invitations_enabled"
+        v-if="auth.config.invitationsEnabled"
         label="Invite user"
         icon="i-lucide-user-plus"
         @click="inviteDialogVisible = true"
@@ -337,14 +337,14 @@ async function deleteUserConfirmed(user: User) {
         <TableFilterDrawer :active-count="view.activeFilterCount" @reset="view.resetFilters()">
           <UFormField label="First name">
             <UInput
-              v-model="view.filters.first_name"
+              v-model="view.filters.firstName"
               placeholder="Search by first name"
               class="w-full"
             />
           </UFormField>
           <UFormField label="Last name">
             <UInput
-              v-model="view.filters.last_name"
+              v-model="view.filters.lastName"
               placeholder="Search by last name"
               class="w-full"
             />
@@ -356,8 +356,8 @@ async function deleteUserConfirmed(user: User) {
             <USelectMenu
               v-model="view.filters.laboratory"
               :items="laboratories"
-              label-key="laboratory_name"
-              value-key="laboratory_name"
+              label-key="laboratoryName"
+              value-key="laboratoryName"
               placeholder="Any laboratory"
               clear
               class="w-full"
@@ -382,14 +382,14 @@ async function deleteUserConfirmed(user: User) {
           <div class="flex items-center gap-2">
             <span>{{ row.original.email }}</span>
             <UBadge
-              v-if="row.original.invitation_pending"
+              v-if="row.original.invitationPending"
               label="Invited"
               color="warning"
               variant="subtle"
               size="sm"
             />
             <UBadge
-              v-if="row.original.is_locked"
+              v-if="row.original.isLocked"
               label="Locked"
               icon="i-lucide-lock"
               color="error"
@@ -399,7 +399,7 @@ async function deleteUserConfirmed(user: User) {
           </div>
         </template>
         <template #laboratory-cell="{ row }">
-          {{ row.original.laboratory?.laboratory_name ?? '—' }}
+          {{ row.original.laboratory?.laboratoryName ?? '—' }}
         </template>
         <template #groups-cell="{ row }">
           <UserGroupBadges :user="row.original" />
@@ -433,7 +433,7 @@ async function deleteUserConfirmed(user: User) {
       <template #body>
         <div v-if="labDialogUser" class="flex flex-col gap-4">
           <p class="text-sm text-surface-600 dark:text-surface-300">
-            {{ labDialogUser.first_name }} {{ labDialogUser.last_name }} ({{ labDialogUser.email }})
+            {{ labDialogUser.firstName }} {{ labDialogUser.lastName }} ({{ labDialogUser.email }})
           </p>
           <LaboratorySelect v-model="labDialogValue" />
         </div>

@@ -61,9 +61,8 @@ async function load() {
     individuals.value = loadedIndividuals
     const used = new Set<string>()
     for (const contact of contacts) {
-      if (contact.donor_surface?.individual_id) used.add(contact.donor_surface.individual_id)
-      if (contact.recipient_surface?.individual_id)
-        used.add(contact.recipient_surface.individual_id)
+      if (contact.donorSurface?.individualId) used.add(contact.donorSurface.individualId)
+      if (contact.recipientSurface?.individualId) used.add(contact.recipientSurface.individualId)
     }
     usedIndividualIds.value = used
   } catch {
@@ -79,9 +78,7 @@ onMounted(load)
 const visibleIndividuals = computed(() =>
   props.scenarioId === null
     ? individuals.value
-    : individuals.value.filter((individual) =>
-        individual.scenario_ids?.includes(props.scenarioId!),
-      ),
+    : individuals.value.filter((individual) => individual.scenarioIds?.includes(props.scenarioId!)),
 )
 
 watch(
@@ -103,11 +100,11 @@ interface IndividualGroup {
 
 function groupKey(individual: Individual): string {
   return [
-    individual.sex_id,
+    individual.sexId,
     individual.age,
-    individual.dna_shedding_propensity_category_id,
-    individual.skin_disease_category_id,
-    individual.determination_of_shedding_propensity_category_id,
+    individual.dnaSheddingPropensityCategoryId,
+    individual.skinDiseaseCategoryId,
+    individual.determinationOfSheddingPropensityCategoryId,
   ]
     .map((value) => value ?? '')
     .join('::')
@@ -123,12 +120,11 @@ const individualGroups = computed<IndividualGroup[]>(() => {
     } else {
       groups.set(key, {
         key,
-        sexId: individual.sex_id ?? null,
+        sexId: individual.sexId ?? null,
         age: individual.age ?? null,
-        dnaSheddingPropensityCategoryId: individual.dna_shedding_propensity_category_id ?? null,
-        skinDiseaseCategoryId: individual.skin_disease_category_id ?? null,
-        determinationCategoryId:
-          individual.determination_of_shedding_propensity_category_id ?? null,
+        dnaSheddingPropensityCategoryId: individual.dnaSheddingPropensityCategoryId ?? null,
+        skinDiseaseCategoryId: individual.skinDiseaseCategoryId ?? null,
+        determinationCategoryId: individual.determinationOfSheddingPropensityCategoryId ?? null,
         members: [individual],
         scenarioNames: '',
       })
@@ -145,7 +141,7 @@ function scenarioNames(ids: string[]): string[] {
 }
 
 function groupScenarioNames(group: IndividualGroup): string[] {
-  return scenarioNames([...new Set(group.members.flatMap((member) => member.scenario_ids ?? []))])
+  return scenarioNames([...new Set(group.members.flatMap((member) => member.scenarioIds ?? []))])
 }
 
 function usedMembers(group: IndividualGroup): Individual[] {
@@ -160,7 +156,7 @@ function memberLabel(member: Individual, group: IndividualGroup): string {
 
 const sexName = (group: IndividualGroup) => group.members[0]?.sex?.name
 const sheddingName = (group: IndividualGroup) =>
-  group.members[0]?.dna_shedding_propensity_category?.name
+  group.members[0]?.dnaSheddingPropensityCategory?.name
 
 const view = useTableView(individualGroups, {
   searchFields: [sexName, 'age', sheddingName, 'scenarioNames'],
@@ -257,7 +253,7 @@ const scenarioRequiredMessage = 'Select at least one scenario.'
 
 function openEditGroupDialog(group: IndividualGroup) {
   editingGroup.value = group
-  editScenarioIds.value = [...new Set(group.members.flatMap((member) => member.scenario_ids ?? []))]
+  editScenarioIds.value = [...new Set(group.members.flatMap((member) => member.scenarioIds ?? []))]
   editScenarioError.value = ''
   resetIndividualForm({ values: emptyIndividualForm(group) })
   individualSaveError.value = ''
@@ -301,12 +297,12 @@ async function applyIndividualFormSave(values: IndividualFormState) {
   savingIndividual.value = true
   individualSaveError.value = ''
   const payload = {
-    sex_id: values.sexId,
+    sexId: values.sexId,
     age: values.age,
-    dna_shedding_propensity_category_id: values.dnaSheddingPropensityCategoryId,
-    skin_disease_category_id: values.skinDiseaseCategoryId,
-    determination_of_shedding_propensity_category_id: values.determinationCategoryId,
-    scenario_ids: editScenarioIds.value,
+    dnaSheddingPropensityCategoryId: values.dnaSheddingPropensityCategoryId,
+    skinDiseaseCategoryId: values.skinDiseaseCategoryId,
+    determinationOfSheddingPropensityCategoryId: values.determinationCategoryId,
+    scenarioIds: editScenarioIds.value,
   }
   try {
     const members = editingGroup.value.members
@@ -331,7 +327,7 @@ async function applyIndividualFormSave(values: IndividualFormState) {
     }
     const created: Individual[] = []
     for (let i = 0; i < toCreate; i++) {
-      created.push(await createIndividual({ ...payload, study_id: props.studyId }))
+      created.push(await createIndividual({ ...payload, studyId: props.studyId }))
       savingIndividualProgress.value.done += 1
     }
 
@@ -454,17 +450,17 @@ const submitBatchForm = handleBatchSubmit(async (values) => {
   const total = values.count ?? 0
   batchProgress.value = { done: 0, total }
   const payload = {
-    sex_id: values.sexId,
+    sexId: values.sexId,
     age: values.age,
-    dna_shedding_propensity_category_id: values.dnaSheddingPropensityCategoryId,
-    skin_disease_category_id: values.skinDiseaseCategoryId,
-    determination_of_shedding_propensity_category_id: values.determinationCategoryId,
-    scenario_ids: batchScenarioIds.value,
+    dnaSheddingPropensityCategoryId: values.dnaSheddingPropensityCategoryId,
+    skinDiseaseCategoryId: values.skinDiseaseCategoryId,
+    determinationOfSheddingPropensityCategoryId: values.determinationCategoryId,
+    scenarioIds: batchScenarioIds.value,
   }
   try {
     const created: Individual[] = []
     for (let i = 0; i < total; i++) {
-      created.push(await createIndividual({ ...payload, study_id: props.studyId }))
+      created.push(await createIndividual({ ...payload, studyId: props.studyId }))
       batchProgress.value = { done: i + 1, total }
     }
     individuals.value = [...individuals.value, ...created]
@@ -587,18 +583,18 @@ async function saveMemberField(member: Individual, patch: Partial<Individual>) {
   try {
     const updated = await updateIndividual(member.id, {
       name: patch.name !== undefined ? patch.name : member.name,
-      sex_id: patch.sex_id !== undefined ? patch.sex_id : member.sex_id,
+      sexId: patch.sexId !== undefined ? patch.sexId : member.sexId,
       age: patch.age !== undefined ? patch.age : member.age,
-      skin_disease_category_id:
-        patch.skin_disease_category_id !== undefined
-          ? patch.skin_disease_category_id
-          : member.skin_disease_category_id,
-      dna_shedding_propensity_category_id:
-        patch.dna_shedding_propensity_category_id !== undefined
-          ? patch.dna_shedding_propensity_category_id
-          : member.dna_shedding_propensity_category_id,
-      determination_of_shedding_propensity_category_id:
-        member.determination_of_shedding_propensity_category_id,
+      skinDiseaseCategoryId:
+        patch.skinDiseaseCategoryId !== undefined
+          ? patch.skinDiseaseCategoryId
+          : member.skinDiseaseCategoryId,
+      dnaSheddingPropensityCategoryId:
+        patch.dnaSheddingPropensityCategoryId !== undefined
+          ? patch.dnaSheddingPropensityCategoryId
+          : member.dnaSheddingPropensityCategoryId,
+      determinationOfSheddingPropensityCategoryId:
+        member.determinationOfSheddingPropensityCategoryId,
     })
     individuals.value = individuals.value.map((candidate) =>
       candidate.id === updated.id ? updated : candidate,
@@ -698,11 +694,11 @@ async function saveMemberField(member: Individual, patch: Partial<Individual>) {
           <template #age-cell="{ row }">{{ row.original.age ?? '—' }}</template>
           <template #shedding-cell="{ row: { original: data } }">
             <UBadge
-              v-if="data.members[0].dna_shedding_propensity_category?.name"
+              v-if="data.members[0].dnaSheddingPropensityCategory?.name"
               color="neutral"
               variant="outline"
             >
-              {{ data.members[0].dna_shedding_propensity_category.name }}
+              {{ data.members[0].dnaSheddingPropensityCategory.name }}
             </UBadge>
             <span v-else>—</span>
           </template>
@@ -769,7 +765,7 @@ async function saveMemberField(member: Individual, patch: Partial<Individual>) {
                 <template #sex-cell="{ row: { original: member } }">
                   <USelectMenu
                     v-if="editMode"
-                    :model-value="member.sex_id ?? undefined"
+                    :model-value="member.sexId ?? undefined"
                     :items="sexOptions.map((s) => ({ label: s.name, value: s.id }))"
                     value-key="value"
                     :search-input="false"
@@ -778,7 +774,7 @@ async function saveMemberField(member: Individual, patch: Partial<Individual>) {
                     size="sm"
                     :loading="savingMemberIds.has(member.id)"
                     @update:model-value="
-                      (value: string) => saveMemberField(member, { sex_id: value ?? null })
+                      (value: string) => saveMemberField(member, { sexId: value ?? null })
                     "
                   />
                   <template v-else>
@@ -805,7 +801,7 @@ async function saveMemberField(member: Individual, patch: Partial<Individual>) {
                 <template #shedding-cell="{ row: { original: member } }">
                   <USelectMenu
                     v-if="editMode"
-                    :model-value="member.dna_shedding_propensity_category_id ?? undefined"
+                    :model-value="member.dnaSheddingPropensityCategoryId ?? undefined"
                     :items="sheddingPropensityOptions.map((c) => ({ label: c.name, value: c.id }))"
                     value-key="value"
                     :search-input="false"
@@ -816,17 +812,17 @@ async function saveMemberField(member: Individual, patch: Partial<Individual>) {
                     @update:model-value="
                       (value: string) =>
                         saveMemberField(member, {
-                          dna_shedding_propensity_category_id: value ?? null,
+                          dnaSheddingPropensityCategoryId: value ?? null,
                         })
                     "
                   />
                   <template v-else>
                     <UBadge
-                      v-if="member.dna_shedding_propensity_category?.name"
+                      v-if="member.dnaSheddingPropensityCategory?.name"
                       color="neutral"
                       variant="outline"
                     >
-                      {{ member.dna_shedding_propensity_category.name }}
+                      {{ member.dnaSheddingPropensityCategory.name }}
                     </UBadge>
                     <span v-else>—</span>
                   </template>
@@ -841,13 +837,13 @@ async function saveMemberField(member: Individual, patch: Partial<Individual>) {
                     @click="
                       confirmDeleteGroup({
                         key: member.id,
-                        sexId: member.sex_id ?? null,
+                        sexId: member.sexId ?? null,
                         age: member.age ?? null,
                         dnaSheddingPropensityCategoryId:
-                          member.dna_shedding_propensity_category_id ?? null,
-                        skinDiseaseCategoryId: member.skin_disease_category_id ?? null,
+                          member.dnaSheddingPropensityCategoryId ?? null,
+                        skinDiseaseCategoryId: member.skinDiseaseCategoryId ?? null,
                         determinationCategoryId:
-                          member.determination_of_shedding_propensity_category_id ?? null,
+                          member.determinationOfSheddingPropensityCategoryId ?? null,
                         members: [member],
                         scenarioNames: '',
                       })

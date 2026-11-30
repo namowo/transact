@@ -46,7 +46,12 @@ export function decodeSharedModel(text: string): SharedDataModel | null {
         joins: Array.isArray(definition.joins) ? definition.joins : null,
         columns: definition.columns,
         filters: Array.isArray(definition.filters) ? definition.filters : [],
-        study_ids: Array.isArray(definition.study_ids) ? definition.study_ids : null,
+        // Links shared before the switch to camelCase carry `study_ids`.
+        studyIds: Array.isArray(definition.studyIds)
+          ? definition.studyIds
+          : Array.isArray(definition.study_ids)
+            ? definition.study_ids
+            : null,
         sort: Array.isArray(definition.sort) ? definition.sort : [],
       },
     }

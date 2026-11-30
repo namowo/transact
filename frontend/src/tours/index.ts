@@ -14,7 +14,7 @@ const onboarding: TourDefinition = {
       icon: 'i-lucide-hand',
       title: 'Welcome to TransAct',
       description: ({ auth }) =>
-        `Hi ${auth.user?.first_name ?? 'there'}! TransAct is the shared repository for raw DNA/RNA transfer data. This short tour shows you around and takes about a minute.`,
+        `Hi ${auth.user?.firstName ?? 'there'}! TransAct is the shared repository for raw DNA/RNA transfer data. This short tour shows you around and takes about a minute.`,
       nextLabel: 'Start tour',
     },
     {

@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { startGlobalLoading } from '@/composables/useGlobalLoading'
+import { keysToCamel, keysToSnake } from './caseConversion'
 
 declare module 'axios' {
   interface AxiosRequestConfig {
@@ -19,18 +20,24 @@ const apiClient = axios.create({
   withCredentials: true,
 })
 
+// The backend speaks snake_case, the frontend camelCase: convert keys of
+// request bodies, query params and (error) response bodies at the boundary.
 apiClient.interceptors.request.use((config) => {
   if (!config.silent) config._stopLoading = startGlobalLoading()
+  if (config.data !== undefined) config.data = keysToSnake(config.data)
+  if (config.params !== undefined) config.params = keysToSnake(config.params)
   return config
 })
 
 apiClient.interceptors.response.use(
   (response) => {
     response.config._stopLoading?.()
+    response.data = keysToCamel(response.data)
     return response
   },
   async (error) => {
     error.config?._stopLoading?.()
+    if (error.response) error.response.data = keysToCamel(error.response.data)
     if (error.response?.status === 401) {
       const { useAuthStore } = await import('@/stores/auth')
       useAuthStore().handleUnauthorized()

@@ -94,15 +94,15 @@ const selectedCategory = computed(
 )
 
 const selectedCategorySubcategories = computed(() =>
-  subcategories.value.filter((s) => s.item_category_id === selectedCategoryId.value),
+  subcategories.value.filter((s) => s.itemCategoryId === selectedCategoryId.value),
 )
 
 const selectedCategoryParts = computed(() =>
-  parts.value.filter((p) => p.item_category_id === selectedCategoryId.value),
+  parts.value.filter((p) => p.itemCategoryId === selectedCategoryId.value),
 )
 
 function itemsForSubcategory(subcategoryId: string) {
-  return items.value.filter((i) => i.item_subcategory_id === subcategoryId)
+  return items.value.filter((i) => i.itemSubcategoryId === subcategoryId)
 }
 
 function selectCategory(id: string) {
@@ -189,14 +189,14 @@ async function saveRename() {
       const existing = subcategories.value.find((s) => s.id === renameId.value)
       const updated = await itemSubcategoryApi.update(renameId.value, {
         ...payload,
-        item_category_id: existing?.item_category_id ?? null,
+        itemCategoryId: existing?.itemCategoryId ?? null,
       })
       subcategories.value = subcategories.value.map((s) => (s.id === updated.id ? updated : s))
     } else {
       const existing = parts.value.find((p) => p.id === renameId.value)
       const updated = await itemPartsCategoryApi.update(renameId.value, {
         ...payload,
-        item_category_id: existing?.item_category_id ?? null,
+        itemCategoryId: existing?.itemCategoryId ?? null,
       })
       parts.value = parts.value.map((p) => (p.id === updated.id ? updated : p))
     }
@@ -314,7 +314,7 @@ async function saveAddSubcategory() {
     const created = await itemSubcategoryApi.create({
       name: addSubcategoryName.value.trim(),
       description: addSubcategoryDescription.value.trim() || null,
-      item_category_id: selectedCategoryId.value,
+      itemCategoryId: selectedCategoryId.value,
     })
     subcategories.value = [...subcategories.value, created]
     addSubcategoryDialogVisible.value = false
@@ -350,7 +350,7 @@ async function saveAddPart() {
     const created = await itemPartsCategoryApi.create({
       name: addPartName.value.trim(),
       description: addPartDescription.value.trim() || null,
-      item_category_id: selectedCategoryId.value,
+      itemCategoryId: selectedCategoryId.value,
     })
     parts.value = [...parts.value, created]
     addPartDialogVisible.value = false
@@ -370,8 +370,8 @@ interface ItemFormState {
 
 function emptyItemForm(item: Item | null, subcategoryId: string | null = null): ItemFormState {
   return {
-    itemCategoryId: item?.item_category_id ?? selectedCategoryId.value,
-    itemSubcategoryId: item?.item_subcategory_id ?? subcategoryId,
+    itemCategoryId: item?.itemCategoryId ?? selectedCategoryId.value,
+    itemSubcategoryId: item?.itemSubcategoryId ?? subcategoryId,
     description: item?.description ?? '',
   }
 }
@@ -421,15 +421,15 @@ const saveEditItem = handleItemSubmit(async (values) => {
   try {
     if (editingItem.value) {
       const updated = await updateItem(editingItem.value.id, {
-        item_category_id: values.itemCategoryId,
-        item_subcategory_id: values.itemSubcategoryId,
+        itemCategoryId: values.itemCategoryId,
+        itemSubcategoryId: values.itemSubcategoryId,
         description: values.description.trim(),
       })
       items.value = items.value.map((i) => (i.id === updated.id ? updated : i))
     } else {
       const created = await createItem({
-        item_category_id: values.itemCategoryId,
-        item_subcategory_id: values.itemSubcategoryId,
+        itemCategoryId: values.itemCategoryId,
+        itemSubcategoryId: values.itemSubcategoryId,
         description: values.description.trim(),
       })
       items.value = [...items.value, created]

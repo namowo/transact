@@ -6,27 +6,27 @@ import type {
 
 export interface Individual {
   id: string
-  scenario_ids?: string[]
-  study_id?: string | null
+  scenarioIds?: string[]
+  studyId?: string | null
   name?: string | null
-  sex_id?: string | null
+  sexId?: string | null
   sex?: NamedCategory | null
   age?: number | null
-  dna_shedding_propensity_category_id?: string | null
-  dna_shedding_propensity_category?: NamedCategory | null
-  skin_disease_category_id?: string | null
-  skin_disease_category?: SkinDiseaseCategory | null
-  determination_of_shedding_propensity_category_id?: string | null
-  determination_of_shedding_propensity_category?: DeterminationOfSheddingPropensityCategory | null
+  dnaSheddingPropensityCategoryId?: string | null
+  dnaSheddingPropensityCategory?: NamedCategory | null
+  skinDiseaseCategoryId?: string | null
+  skinDiseaseCategory?: SkinDiseaseCategory | null
+  determinationOfSheddingPropensityCategoryId?: string | null
+  determinationOfSheddingPropensityCategory?: DeterminationOfSheddingPropensityCategory | null
 }
 
 export interface IndividualInput {
-  scenario_ids?: string[]
-  study_id?: string | null
+  scenarioIds?: string[]
+  studyId?: string | null
   name?: string | null
-  sex_id?: string | null
+  sexId?: string | null
   age?: number | null
-  dna_shedding_propensity_category_id?: string | null
-  skin_disease_category_id?: string | null
-  determination_of_shedding_propensity_category_id?: string | null
+  dnaSheddingPropensityCategoryId?: string | null
+  skinDiseaseCategoryId?: string | null
+  determinationOfSheddingPropensityCategoryId?: string | null
 }

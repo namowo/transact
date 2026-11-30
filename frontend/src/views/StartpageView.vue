@@ -14,7 +14,7 @@ onMounted(async () => {
 
 const publishedCount = computed(() => studies.value.filter((s) => s.published).length)
 const labCount = computed(
-  () => new Set(studies.value.map((s) => s.laboratory_id).filter(Boolean)).size,
+  () => new Set(studies.value.map((s) => s.laboratoryId).filter(Boolean)).size,
 )
 
 const stats = computed(() => [

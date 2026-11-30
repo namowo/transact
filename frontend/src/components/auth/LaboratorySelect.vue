@@ -29,7 +29,7 @@ onMounted(loadLaboratories)
     <USelectMenu
       v-model="modelValue"
       :items="laboratories"
-      label-key="laboratory_name"
+      label-key="laboratoryName"
       value-key="id"
       :loading="loading"
       placeholder="Select your laboratory"

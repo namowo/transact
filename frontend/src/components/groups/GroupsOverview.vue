@@ -19,7 +19,7 @@ const props = defineProps<{
 const emit = defineEmits<{ edit: [group: UserGroup]; delete: [group: UserGroup] }>()
 
 const laboratoryNames = computed(
-  () => new Map((props.laboratories ?? []).map((lab) => [lab.id, lab.laboratory_name])),
+  () => new Map((props.laboratories ?? []).map((lab) => [lab.id, lab.laboratoryName])),
 )
 
 const groupPages = usePagination(() => props.groups)
@@ -36,7 +36,7 @@ function rowMenuItems(group: UserGroup): DropdownMenuItem[] {
   const items: DropdownMenuItem[] = [
     { label: 'Edit', icon: 'i-lucide-pencil', onSelect: () => emit('edit', group) },
   ]
-  if (!group.system_key && !group.is_default) {
+  if (!group.systemKey && !group.isDefault) {
     items.push(
       { type: 'separator' },
       {
@@ -70,14 +70,14 @@ function rowMenuItems(group: UserGroup): DropdownMenuItem[] {
           <div class="flex items-center gap-2">
             <span class="font-medium text-highlighted">{{ row.original.name }}</span>
             <UBadge
-              v-if="row.original.system_key"
+              v-if="row.original.systemKey"
               label="Built-in"
               color="neutral"
               variant="outline"
               size="sm"
             />
             <UTooltip
-              v-else-if="row.original.is_default"
+              v-else-if="row.original.isDefault"
               text="New members of the laboratory join this group automatically."
             >
               <UBadge label="Everyone" color="neutral" variant="outline" size="sm" />
@@ -91,7 +91,7 @@ function rowMenuItems(group: UserGroup): DropdownMenuItem[] {
 
       <template #scope-cell="{ row }">
         <UBadge
-          v-if="!row.original.laboratory_id"
+          v-if="!row.original.laboratoryId"
           label="All laboratories"
           color="primary"
           variant="subtle"
@@ -99,7 +99,7 @@ function rowMenuItems(group: UserGroup): DropdownMenuItem[] {
         />
         <UBadge
           v-else
-          :label="laboratoryNames.get(row.original.laboratory_id) ?? 'This laboratory'"
+          :label="laboratoryNames.get(row.original.laboratoryId) ?? 'This laboratory'"
           color="neutral"
           variant="subtle"
           size="sm"
@@ -111,7 +111,7 @@ function rowMenuItems(group: UserGroup): DropdownMenuItem[] {
       </template>
 
       <template #members-cell="{ row }">
-        {{ row.original.member_count }}
+        {{ row.original.memberCount }}
       </template>
 
       <template #actions-cell="{ row }">

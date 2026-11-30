@@ -7,20 +7,20 @@ export interface Scenario {
   id: string
   name: string
   realistic?: boolean | null
-  scenario_category_id?: string | null
-  owning_study_id?: string | null
-  scenario_category?: NamedCategory | null
+  scenarioCategoryId?: string | null
+  owningStudyId?: string | null
+  scenarioCategory?: NamedCategory | null
   studies: Study[]
-  contact_templates: ContactTemplate[]
+  contactTemplates: ContactTemplate[]
   persistencies: Persistence[]
 }
 
 export interface ScenarioInput {
   name?: string
   realistic?: boolean | null
-  scenario_category_id?: string | null
-  owning_study_id?: string | null
-  study_ids?: string[]
-  contact_template_ids?: string[]
-  persistence_ids?: string[]
+  scenarioCategoryId?: string | null
+  owningStudyId?: string | null
+  studyIds?: string[]
+  contactTemplateIds?: string[]
+  persistenceIds?: string[]
 }

@@ -39,8 +39,8 @@ watch(
   (user) => {
     resetForm({
       values: {
-        firstName: user?.first_name ?? '',
-        lastName: user?.last_name ?? '',
+        firstName: user?.firstName ?? '',
+        lastName: user?.lastName ?? '',
         locale: user?.locale ?? 'en-US',
       },
     })
@@ -54,8 +54,8 @@ const onSubmit = handleSubmit(async (values) => {
   successMessage.value = ''
   try {
     await auth.updateProfile({
-      first_name: values.firstName.trim(),
-      last_name: values.lastName.trim(),
+      firstName: values.firstName.trim(),
+      lastName: values.lastName.trim(),
       locale: values.locale,
     })
     successMessage.value = 'Profile updated.'
@@ -120,7 +120,7 @@ const onSubmit = handleSubmit(async (values) => {
         <div class="flex flex-col gap-2">
           <label class="font-medium text-sm">Laboratory</label>
           <UInput
-            :model-value="auth.user?.laboratory?.laboratory_name"
+            :model-value="auth.user?.laboratory?.laboratoryName"
             disabled
             class="w-full"
           />

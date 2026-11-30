@@ -50,9 +50,9 @@ import type { CEMethod, NamedCategory, NamedCategoryInput, PCRMethod } from '@/a
 // columns (see the 'pcr' config's listColumns below).
 export function pcrMethodLabel(method: PCRMethod): string {
   const parts = [
-    method.pcr_kit?.name,
+    method.pcrKit?.name,
     method.thermocycler?.name,
-    method.no_of_cycles != null ? `${method.no_of_cycles} cycles` : null,
+    method.noOfCycles != null ? `${method.noOfCycles} cycles` : null,
   ].filter(Boolean)
   return parts.length ? parts.join(' / ') : `#${method.id}`
 }
@@ -73,20 +73,19 @@ function withUnit(value: number | null | undefined, unit: string): string | null
 // Settings that can tell two CE methods on the same device apart.
 const ceMethodDescriptors: Array<(method: CEMethod) => string | null> = [
   (m) => m.polymer?.name ?? null,
-  (m) => withUnit(m.capillary_length, 'cm'),
-  (m) => withUnit(m.oven_temperature, '°C'),
-  (m) => (m.injection_voltage != null ? `inj. ${m.injection_voltage} V` : null),
-  (m) => (m.injection_time != null ? `inj. ${formatSeconds(m.injection_time)}` : null),
-  (m) => (m.run_voltage != null ? `run ${m.run_voltage} V` : null),
-  (m) => (m.run_time != null ? `run ${formatSeconds(m.run_time)}` : null),
-  (m) => (m.pre_run_voltage != null ? `pre-run ${m.pre_run_voltage} V` : null),
-  (m) => (m.pre_run_time != null ? `pre-run ${formatSeconds(m.pre_run_time)}` : null),
-  (m) => m.type_of_formamide?.name ?? null,
-  (m) => (m.volume_formamide != null ? `formamide ${m.volume_formamide} µl` : null),
-  (m) => m.size_standard?.name ?? null,
-  (m) => (m.volume_size_standard != null ? `size std. ${m.volume_size_standard} µl` : null),
-  (m) =>
-    m.input_volume_pcr_product != null ? `PCR product ${m.input_volume_pcr_product} µl` : null,
+  (m) => withUnit(m.capillaryLength, 'cm'),
+  (m) => withUnit(m.ovenTemperature, '°C'),
+  (m) => (m.injectionVoltage != null ? `inj. ${m.injectionVoltage} V` : null),
+  (m) => (m.injectionTime != null ? `inj. ${formatSeconds(m.injectionTime)}` : null),
+  (m) => (m.runVoltage != null ? `run ${m.runVoltage} V` : null),
+  (m) => (m.runTime != null ? `run ${formatSeconds(m.runTime)}` : null),
+  (m) => (m.preRunVoltage != null ? `pre-run ${m.preRunVoltage} V` : null),
+  (m) => (m.preRunTime != null ? `pre-run ${formatSeconds(m.preRunTime)}` : null),
+  (m) => m.typeOfFormamide?.name ?? null,
+  (m) => (m.volumeFormamide != null ? `formamide ${m.volumeFormamide} µl` : null),
+  (m) => m.sizeStandard?.name ?? null,
+  (m) => (m.volumeSizeStandard != null ? `size std. ${m.volumeSizeStandard} µl` : null),
+  (m) => (m.inputVolumePcrProduct != null ? `PCR product ${m.inputVolumePcrProduct} µl` : null),
 ]
 
 // CE methods have no name of their own. Label them by CE device and, where
@@ -95,7 +94,7 @@ const ceMethodDescriptors: Array<(method: CEMethod) => string | null> = [
 export function ceMethodLabels(methods: CEMethod[]): Record<string, string> {
   const groups = new Map<string, CEMethod[]>()
   for (const method of methods) {
-    const base = method.ce_device?.name ?? 'CE method'
+    const base = method.ceDevice?.name ?? 'CE method'
     groups.set(base, [...(groups.get(base) ?? []), method])
   }
 
@@ -183,7 +182,7 @@ export interface MethodFieldConfig {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- form values are dynamic per method config
   computed?: (values: Record<string, any>) => number | null
   // For 'multi-select' fields: the API returns the selection as a list of
-  // objects under a different key (e.g. `modelled_parameters`) than the
+  // objects under a different key (e.g. `modelledParameters`) than the
   // `..._ids` field the form submits - this says which key to read ids
   // from when hydrating the form from an existing record.
   sourceKey?: string
@@ -226,29 +225,29 @@ export const labMethods: MethodConfig[] = [
     entryLabel: 'extraction method',
     api: extractionMethodApi,
     laboratoryScoped: true,
-    listColumns: ['extraction_protocol', 'extraction_platform'],
+    listColumns: ['extractionProtocol', 'extractionPlatform'],
     fields: [
       {
-        key: 'principle_of_extraction_method_category_id',
+        key: 'principleOfExtractionMethodCategoryId',
         label: 'Principle of extraction method',
         type: 'category',
         categoryApi: principleOfExtractionMethodCategoryApi,
       },
-      { key: 'extraction_protocol', label: 'Extraction protocol', type: 'text' },
+      { key: 'extractionProtocol', label: 'Extraction protocol', type: 'text' },
       {
-        key: 'extraction_platform_id',
+        key: 'extractionPlatformId',
         label: 'Extraction platform',
         type: 'category',
         categoryApi: platformApi,
       },
       {
-        key: 'lysis_buffer_components',
+        key: 'lysisBufferComponents',
         label: 'Lysis buffer components',
         type: 'repeatable-group',
         addRowLabel: 'Add component',
         rowFields: [
           {
-            key: 'lysis_buffer_component_id',
+            key: 'lysisBufferComponentId',
             label: 'Component',
             type: 'category',
             categoryApi: lysisBufferComponentApi,
@@ -257,19 +256,19 @@ export const labMethods: MethodConfig[] = [
         ],
       },
       {
-        key: 'lysis_incubation_time',
+        key: 'lysisIncubationTime',
         label: 'Lysis incubation time',
         type: 'duration',
         durationUnits: ['hours', 'minutes'],
       },
       {
-        key: 'lysis_incubation_temperature',
+        key: 'lysisIncubationTemperature',
         label: 'Lysis incubation temperature',
         type: 'number',
         unit: '°C',
       },
       {
-        key: 'thermoshaker_id',
+        key: 'thermoshakerId',
         label: 'Thermoshaker',
         type: 'category',
         categoryApi: thermoshakerApi,
@@ -281,24 +280,24 @@ export const labMethods: MethodConfig[] = [
         unit: 'rpm',
       },
       {
-        key: 'volume_of_lysate_used_for_extraction',
+        key: 'volumeOfLysateUsedForExtraction',
         label: 'Volume of lysate used for extraction',
         type: 'number',
         unit: 'µl',
       },
       {
-        key: 'application_of_further_purification_step',
+        key: 'applicationOfFurtherPurificationStep',
         label: 'Further purification step applied',
         type: 'boolean',
       },
       {
-        key: 'description_of_further_purification_step',
+        key: 'descriptionOfFurtherPurificationStep',
         label: 'Description of further purification step',
         type: 'textarea',
-        visibleWhen: (values) => values.application_of_further_purification_step === true,
+        visibleWhen: (values) => values.applicationOfFurtherPurificationStep === true,
       },
       {
-        key: 'abbreviations_to_manufacturers_protocol',
+        key: 'abbreviationsToManufacturersProtocol',
         label: "Deviations from manufacturer's protocol",
         type: 'textarea',
       },
@@ -312,51 +311,51 @@ export const labMethods: MethodConfig[] = [
     laboratoryScoped: true,
     // Kit + thermocycler alone don't distinguish entries that only differ by
     // cycle count, so surface it as a third column.
-    listColumns: ['pcr_kit', 'thermocycler', 'no_of_cycles'],
+    listColumns: ['pcrKit', 'thermocycler', 'noOfCycles'],
     fields: [
       {
-        key: 'pcr_kit_id',
+        key: 'pcrKitId',
         label: 'PCR kit',
         type: 'category',
         categoryApi: pcrKitApi,
       },
       {
-        key: 'thermocycler_id',
+        key: 'thermocyclerId',
         label: 'Thermocycler',
         type: 'category',
         categoryApi: thermocyclerApi,
       },
       {
-        key: 'initial_denaturation_temp',
+        key: 'initialDenaturationTemp',
         label: 'Initial denaturation temp.',
         type: 'number',
         unit: '°C',
       },
-      { key: 'initial_denaturation_time', label: 'Initial denaturation time', type: 'duration' },
-      { key: 'no_of_cycles', label: 'No. of cycles', type: 'number' },
-      { key: 'denaturation_temp', label: 'Denaturation temp.', type: 'number', unit: '°C' },
-      { key: 'denaturation_time', label: 'Denaturation time', type: 'duration' },
-      { key: 'annealing_temp', label: 'Annealing temp.', type: 'number', unit: '°C' },
-      { key: 'annealing_time', label: 'Annealing time', type: 'duration' },
-      { key: 'elongation_temp', label: 'Elongation temp.', type: 'number', unit: '°C' },
-      { key: 'elongation_time', label: 'Elongation time', type: 'duration' },
+      { key: 'initialDenaturationTime', label: 'Initial denaturation time', type: 'duration' },
+      { key: 'noOfCycles', label: 'No. of cycles', type: 'number' },
+      { key: 'denaturationTemp', label: 'Denaturation temp.', type: 'number', unit: '°C' },
+      { key: 'denaturationTime', label: 'Denaturation time', type: 'duration' },
+      { key: 'annealingTemp', label: 'Annealing temp.', type: 'number', unit: '°C' },
+      { key: 'annealingTime', label: 'Annealing time', type: 'duration' },
+      { key: 'elongationTemp', label: 'Elongation temp.', type: 'number', unit: '°C' },
+      { key: 'elongationTime', label: 'Elongation time', type: 'duration' },
       {
-        key: 'final_elongation_temp',
+        key: 'finalElongationTemp',
         label: 'Final elongation temp.',
         type: 'number',
         unit: '°C',
       },
-      { key: 'final_elongation_time', label: 'Final elongation time', type: 'duration' },
+      { key: 'finalElongationTime', label: 'Final elongation time', type: 'duration' },
       { key: 'ramping', label: 'Ramping', type: 'number', unit: '°C/s' },
       {
-        key: 'total_volume_pcr_reaction',
+        key: 'totalVolumePcrReaction',
         label: 'Total volume of PCR reaction',
         type: 'number',
         unit: 'µl',
         step: 0.1,
       },
       {
-        key: 'abbreviations_to_manufacturers_protocol',
+        key: 'abbreviationsToManufacturersProtocol',
         label: "Deviations from manufacturer's protocol",
         type: 'textarea',
       },
@@ -368,12 +367,12 @@ export const labMethods: MethodConfig[] = [
     entryLabel: 'CE method',
     api: ceMethodApi,
     laboratoryScoped: true,
-    listColumns: ['label', 'pcr_method'],
-    listColumnLabels: { label: 'CE method', pcr_method: 'PCR method' },
+    listColumns: ['label', 'pcrMethod'],
+    listColumnLabels: { label: 'CE method', pcrMethod: 'PCR method' },
     rowLabels: ceMethodLabels,
     fields: [
       {
-        key: 'pcr_method_id',
+        key: 'pcrMethodId',
         label: 'PCR method',
         type: 'entity-select',
         entityApi: pcrMethodApi,
@@ -381,76 +380,74 @@ export const labMethods: MethodConfig[] = [
         hint: 'Which PCR method this CE method is run after.',
       },
       {
-        key: 'ce_device_id',
+        key: 'ceDeviceId',
         label: 'CE device',
         type: 'category',
         categoryApi: ceDeviceApi,
       },
-      { key: 'capillary_length', label: 'Capillary length', type: 'number', unit: 'cm' },
+      { key: 'capillaryLength', label: 'Capillary length', type: 'number', unit: 'cm' },
       {
-        key: 'polymer_id',
+        key: 'polymerId',
         label: 'Polymer',
         type: 'category',
         categoryApi: polymerApi,
       },
-      { key: 'oven_temperature', label: 'Oven temperature', type: 'number', unit: '°C' },
-      { key: 'run_voltage', label: 'Run voltage', type: 'number', unit: 'V' },
-      { key: 'pre_run_voltage', label: 'Pre-run voltage', type: 'number', unit: 'V' },
-      { key: 'injection_voltage', label: 'Injection voltage', type: 'number', unit: 'V' },
-      { key: 'run_time', label: 'Run time', type: 'duration' },
-      { key: 'pre_run_time', label: 'Pre-run time', type: 'duration' },
-      { key: 'injection_time', label: 'Injection time', type: 'duration' },
+      { key: 'ovenTemperature', label: 'Oven temperature', type: 'number', unit: '°C' },
+      { key: 'runVoltage', label: 'Run voltage', type: 'number', unit: 'V' },
+      { key: 'preRunVoltage', label: 'Pre-run voltage', type: 'number', unit: 'V' },
+      { key: 'injectionVoltage', label: 'Injection voltage', type: 'number', unit: 'V' },
+      { key: 'runTime', label: 'Run time', type: 'duration' },
+      { key: 'preRunTime', label: 'Pre-run time', type: 'duration' },
+      { key: 'injectionTime', label: 'Injection time', type: 'duration' },
       {
-        key: 'type_of_formamide_id',
+        key: 'typeOfFormamideId',
         label: 'Type of formamide',
         type: 'category',
         categoryApi: typeOfFormamideApi,
       },
       {
-        key: 'volume_formamide',
+        key: 'volumeFormamide',
         label: 'Volume of formamide',
         type: 'number',
         unit: 'µl',
         step: 0.1,
       },
       {
-        key: 'size_standard_id',
+        key: 'sizeStandardId',
         label: 'Size standard',
         type: 'category',
         categoryApi: sizeStandardApi,
       },
       {
-        key: 'volume_size_standard',
+        key: 'volumeSizeStandard',
         label: 'Volume of size standard',
         type: 'number',
         unit: 'µl',
         step: 0.01,
       },
       {
-        key: 'input_volume_pcr_product',
+        key: 'inputVolumePcrProduct',
         label: 'Input volume PCR product',
         type: 'number',
         unit: 'µl',
         step: 0.1,
       },
       {
-        key: 'final_volume',
+        key: 'finalVolume',
         label: 'Final volume',
         type: 'number',
         unit: 'µl',
         step: 0.01,
         hint: 'Calculated automatically as formamide + size standard + PCR product, for a double check against what was actually measured.',
         computed: (values) =>
-          [
-            values.volume_formamide,
-            values.volume_size_standard,
-            values.input_volume_pcr_product,
-          ].every((v) => v !== null && v !== undefined && v !== '')
+          [values.volumeFormamide, values.volumeSizeStandard, values.inputVolumePcrProduct].every(
+            (v) => v !== null && v !== undefined && v !== '',
+          )
             ? // Round to 2 decimals to avoid float noise like 10.299999999.
               Math.round(
-                (Number(values.volume_formamide) +
-                  Number(values.volume_size_standard) +
-                  Number(values.input_volume_pcr_product)) *
+                (Number(values.volumeFormamide) +
+                  Number(values.volumeSizeStandard) +
+                  Number(values.inputVolumePcrProduct)) *
                   100,
               ) / 100
             : null,
@@ -466,25 +463,25 @@ export const labMethods: MethodConfig[] = [
     listColumns: ['kit', 'platform'],
     fields: [
       {
-        key: 'principle_of_quant_method_category_id',
+        key: 'principleOfQuantMethodCategoryId',
         label: 'Principle of quantification method',
         type: 'category',
         categoryApi: principleOfQuantMethodCategoryApi,
       },
       {
-        key: 'kit_id',
+        key: 'kitId',
         label: 'Kit',
         type: 'category',
         categoryApi: quantificationKitApi,
       },
       {
-        key: 'platform_id',
+        key: 'platformId',
         label: 'Platform',
         type: 'category',
         categoryApi: quantificationPlatformApi,
       },
       {
-        key: 'abbreviations_to_manufacturers_protocol',
+        key: 'abbreviationsToManufacturersProtocol',
         label: "Deviations from manufacturer's protocol",
         type: 'textarea',
       },
@@ -496,43 +493,43 @@ export const labMethods: MethodConfig[] = [
     entryLabel: 'EPG analysis method',
     api: epgAnalysisMethodApi,
     laboratoryScoped: true,
-    listColumns: ['genotyping_software', 'stutter_filter'],
+    listColumns: ['genotypingSoftware', 'stutterFilter'],
     fields: [
       {
-        key: 'genotyping_software_id',
+        key: 'genotypingSoftwareId',
         label: 'Genotyping software',
         type: 'category',
         categoryApi: genotypingSoftwareApi,
       },
       {
-        key: 'pcr_kit_id',
+        key: 'pcrKitId',
         label: 'PCR kit',
         type: 'category',
         categoryApi: pcrKitApi,
         hint: 'The number of dye channels available below depends on the kit used.',
       },
       {
-        key: 'dye_channel_thresholds',
+        key: 'dyeChannelThresholds',
         label: 'Analytical threshold by dye channel',
         type: 'repeatable-group',
         addRowLabel: 'Add channel',
         rowFields: [
           {
-            key: 'dye_channel_id',
+            key: 'dyeChannelId',
             label: 'Dye channel',
             type: 'category',
             categoryApi: dyeChannelApi,
           },
-          { key: 'analytical_threshold', label: 'Threshold', type: 'number', unit: 'RFU' },
+          { key: 'analyticalThreshold', label: 'Threshold', type: 'number', unit: 'RFU' },
         ],
       },
       {
-        key: 'application_analytical_threshold',
+        key: 'applicationAnalyticalThreshold',
         label: 'Application of analytical threshold',
         type: 'text',
       },
       {
-        key: 'stutter_filter_id',
+        key: 'stutterFilterId',
         label: 'Stutter filter',
         type: 'category',
         categoryApi: stutterFilterApi,
@@ -546,31 +543,31 @@ export const labMethods: MethodConfig[] = [
     entryLabel: 'EPG interpretation method',
     api: epgInterpretationMethodApi,
     laboratoryScoped: true,
-    listColumns: ['determination_of_noc', 'statistical_software'],
+    listColumns: ['determinationOfNoc', 'statisticalSoftware'],
     fields: [
-      { key: 'determination_of_noc', label: 'Determination of NOC', type: 'text' },
+      { key: 'determinationOfNoc', label: 'Determination of NOC', type: 'text' },
       {
-        key: 'statistical_software_id',
+        key: 'statisticalSoftwareId',
         label: 'Statistical software',
         type: 'category',
         categoryApi: statisticalSoftwareApi,
       },
       {
-        key: 'modelled_parameter_ids',
+        key: 'modelledParameterIds',
         label: 'Parameters modelled by software',
         type: 'checkbox-group',
         categoryApi: modelledParameterApi,
-        sourceKey: 'modelled_parameters',
+        sourceKey: 'modelledParameters',
       },
-      { key: 'allele_frequency_database', label: 'Allele frequency database', type: 'text' },
+      { key: 'alleleFrequencyDatabase', label: 'Allele frequency database', type: 'text' },
       {
-        key: 'application_analytical_threshold_id',
+        key: 'applicationAnalyticalThresholdId',
         label: 'Application of analytical threshold',
         type: 'category',
         categoryApi: applicationAnalyticalThresholdApi,
       },
       {
-        key: 'stutter_filter_id',
+        key: 'stutterFilterId',
         label: 'Stutter filter',
         type: 'category',
         categoryApi: stutterFilterApi,
@@ -584,20 +581,20 @@ export const labMethods: MethodConfig[] = [
     entryLabel: 'post-PCR treatment method',
     api: postPcrTreatmentMethodApi,
     laboratoryScoped: true,
-    listColumns: ['dilution_of_pcr_product', 'dilution_factor'],
+    listColumns: ['dilutionOfPcrProduct', 'dilutionFactor'],
     fields: [
       {
-        key: 'application_of_post_pcr_purification_step',
+        key: 'applicationOfPostPcrPurificationStep',
         label: 'Post-PCR purification step applied',
         type: 'boolean',
       },
       {
-        key: 'description_of_post_pcr_purification_step',
+        key: 'descriptionOfPostPcrPurificationStep',
         label: 'Description of post-PCR purification step',
         type: 'textarea',
       },
-      { key: 'dilution_of_pcr_product', label: 'PCR product diluted', type: 'boolean' },
-      { key: 'dilution_factor', label: 'Dilution factor', type: 'number' },
+      { key: 'dilutionOfPcrProduct', label: 'PCR product diluted', type: 'boolean' },
+      { key: 'dilutionFactor', label: 'Dilution factor', type: 'number' },
     ],
   },
   {
@@ -606,34 +603,34 @@ export const labMethods: MethodConfig[] = [
     entryLabel: 'swab method',
     api: swabMethodApi,
     laboratoryScoped: false,
-    listColumns: ['wetting_agent'],
+    listColumns: ['wettingAgent'],
     fields: [
       {
-        key: 'type_of_swab_category_id',
+        key: 'typeOfSwabCategoryId',
         label: 'Type of swab',
         type: 'category',
         categoryApi: typeOfSwabCategoryApi,
       },
       {
-        key: 'swabbing_technique_category_id',
+        key: 'swabbingTechniqueCategoryId',
         label: 'Swabbing technique',
         type: 'category',
         categoryApi: swabbingTechniqueCategoryApi,
       },
       {
-        key: 'wetting_agent_id',
+        key: 'wettingAgentId',
         label: 'Wetting agent',
         type: 'category',
         categoryApi: wettingAgentApi,
       },
       {
-        key: 'volume_of_wetting_agent',
+        key: 'volumeOfWettingAgent',
         label: 'Volume of wetting agent',
         type: 'number',
         unit: 'µl',
       },
       {
-        key: 'volume_of_wetting_agent_type',
+        key: 'volumeOfWettingAgentType',
         label: 'Volume of wetting agent is',
         type: 'select',
         options: [
@@ -653,14 +650,14 @@ export const labMethods: MethodConfig[] = [
     listColumns: ['supplier'],
     fields: [
       {
-        key: 'type_of_tape_id',
+        key: 'typeOfTapeId',
         label: 'Type of tape',
         type: 'category',
         categoryApi: typeOfTapeApi,
       },
       { key: 'description', label: 'Description', type: 'textarea' },
       {
-        key: 'supplier_id',
+        key: 'supplierId',
         label: 'Supplier',
         type: 'category',
         categoryApi: supplierApi,
@@ -676,14 +673,14 @@ export const labMethods: MethodConfig[] = [
     listColumns: ['supplier'],
     fields: [
       {
-        key: 'vacuum_device_id',
+        key: 'vacuumDeviceId',
         label: 'Vacuum device',
         type: 'category',
         categoryApi: vacuumDeviceApi,
       },
       { key: 'description', label: 'Description', type: 'textarea' },
       {
-        key: 'supplier_id',
+        key: 'supplierId',
         label: 'Supplier',
         type: 'category',
         categoryApi: supplierApi,
@@ -699,14 +696,14 @@ export const labMethods: MethodConfig[] = [
     listColumns: ['supplier'],
     fields: [
       {
-        key: 'cutting_device_id',
+        key: 'cuttingDeviceId',
         label: 'Cutting device',
         type: 'category',
         categoryApi: cuttingDeviceApi,
       },
       { key: 'description', label: 'Description', type: 'textarea' },
       {
-        key: 'supplier_id',
+        key: 'supplierId',
         label: 'Supplier',
         type: 'category',
         categoryApi: supplierApi,
@@ -722,14 +719,14 @@ export const labMethods: MethodConfig[] = [
     listColumns: ['supplier'],
     fields: [
       {
-        key: 'scraping_device_id',
+        key: 'scrapingDeviceId',
         label: 'Scraping device',
         type: 'category',
         categoryApi: scrapingDeviceApi,
       },
       { key: 'description', label: 'Description', type: 'textarea' },
       {
-        key: 'supplier_id',
+        key: 'supplierId',
         label: 'Supplier',
         type: 'category',
         categoryApi: supplierApi,
@@ -745,14 +742,14 @@ export const labMethods: MethodConfig[] = [
     listColumns: ['supplier'],
     fields: [
       {
-        key: 'picking_device_id',
+        key: 'pickingDeviceId',
         label: 'Picking device',
         type: 'category',
         categoryApi: pickingDeviceApi,
       },
       { key: 'description', label: 'Description', type: 'textarea' },
       {
-        key: 'supplier_id',
+        key: 'supplierId',
         label: 'Supplier',
         type: 'category',
         categoryApi: supplierApi,

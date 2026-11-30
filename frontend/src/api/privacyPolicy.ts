@@ -23,11 +23,11 @@ export const privacyPolicyApi = {
   publish: (id: number, notifyUsers: boolean) =>
     apiClient
       .post<PrivacyPolicyAdmin>(`/privacy-policy/versions/${id}/publish`, {
-        notify_users: notifyUsers,
+        notifyUsers,
       })
       .then((r) => r.data),
   accept: (privacyPolicyId: number) =>
     apiClient
-      .post<User>('/privacy-policy/consent', { privacy_policy_id: privacyPolicyId })
+      .post<User>('/privacy-policy/consent', { privacyPolicyId })
       .then((r) => r.data),
 }

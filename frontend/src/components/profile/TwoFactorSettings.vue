@@ -9,8 +9,8 @@ import RecoveryCodesList from '@/components/auth/RecoveryCodesList.vue'
 
 const auth = useAuthStore()
 
-const totpEnabled = computed(() => !!auth.user?.totp_enabled)
-const recoveryCodesRemaining = computed(() => auth.user?.recovery_codes_remaining ?? 0)
+const totpEnabled = computed(() => !!auth.user?.totpEnabled)
+const recoveryCodesRemaining = computed(() => auth.user?.recoveryCodesRemaining ?? 0)
 
 // Turning the authenticator app on: setup form, then the recovery codes.
 const showSetup = ref(false)
@@ -50,7 +50,7 @@ async function submitAction() {
       await authApi.disableTotp(password.value, code.value)
       action.value = null
     } else {
-      newRecoveryCodes.value = (await authApi.regenerateRecoveryCodes(code.value)).recovery_codes
+      newRecoveryCodes.value = (await authApi.regenerateRecoveryCodes(code.value)).recoveryCodes
     }
     await auth.fetchCurrentUser()
   } catch (err) {
@@ -90,7 +90,7 @@ const actionOpen = computed({
 
       <div class="flex flex-col gap-4">
         <UAlert
-          v-if="auth.config.two_factor_required"
+          v-if="auth.config.twoFactorRequired"
           color="info"
           variant="subtle"
           icon="i-lucide-info"

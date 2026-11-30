@@ -65,25 +65,25 @@ export function contactTemplateDraftFromContactTemplate(
   return {
     id: template.id,
     uid: template.id,
-    followsUid: template.previous_contact_template_id ?? null,
+    followsUid: template.previousContactTemplateId ?? null,
     name: template.name ?? null,
-    donorSurfaceTemplate: surfaceTemplateDraftFromSurfaceTemplate(template.donor_surface_template),
-    donorSurfaceTemplateId: template.donor_surface_template_id ?? null,
+    donorSurfaceTemplate: surfaceTemplateDraftFromSurfaceTemplate(template.donorSurfaceTemplate),
+    donorSurfaceTemplateId: template.donorSurfaceTemplateId ?? null,
     recipientSurfaceTemplate: surfaceTemplateDraftFromSurfaceTemplate(
-      template.recipient_surface_template,
+      template.recipientSurfaceTemplate,
     ),
-    recipientSurfaceTemplateId: template.recipient_surface_template_id ?? null,
+    recipientSurfaceTemplateId: template.recipientSurfaceTemplateId ?? null,
     duration: template.duration ?? null,
-    pressureEstimateId: template.pressure_estimate_id ?? null,
-    frictionAppliedEstimateId: template.friction_applied_estimate_id ?? null,
-    contactArea: template.contact_area ?? null,
-    descriptionOfContact: template.description_of_contact ?? null,
-    activityCategoryId: template.activity_category_id ?? null,
-    conditionDuringContactId: template.condition_during_contact_id ?? null,
-    temperature: template.condition_during_contact?.temperature ?? null,
-    humidity: template.condition_during_contact?.humidity ?? null,
-    uvIrradiation: template.condition_during_contact?.uv_irradiation ?? null,
-    indoors: !!template.condition_during_contact?.indoors,
+    pressureEstimateId: template.pressureEstimateId ?? null,
+    frictionAppliedEstimateId: template.frictionAppliedEstimateId ?? null,
+    contactArea: template.contactArea ?? null,
+    descriptionOfContact: template.descriptionOfContact ?? null,
+    activityCategoryId: template.activityCategoryId ?? null,
+    conditionDuringContactId: template.conditionDuringContactId ?? null,
+    temperature: template.conditionDuringContact?.temperature ?? null,
+    humidity: template.conditionDuringContact?.humidity ?? null,
+    uvIrradiation: template.conditionDuringContact?.uvIrradiation ?? null,
+    indoors: !!template.conditionDuringContact?.indoors,
   }
 }
 
@@ -206,7 +206,7 @@ export async function saveContactTemplateDraft(
     const payload = {
       temperature: draft.temperature,
       humidity: draft.humidity,
-      uv_irradiation: draft.uvIrradiation,
+      uvIrradiation: draft.uvIrradiation,
       indoors: draft.indoors,
     }
     conditionDuringContactId = conditionDuringContactId
@@ -216,16 +216,16 @@ export async function saveContactTemplateDraft(
 
   const payload = {
     name: draft.name || null,
-    donor_surface_template_id: donorSurfaceTemplateId,
-    recipient_surface_template_id: recipientSurfaceTemplateId,
+    donorSurfaceTemplateId,
+    recipientSurfaceTemplateId,
     duration: draft.duration,
-    pressure_estimate_id: draft.pressureEstimateId,
-    friction_applied_estimate_id: draft.frictionAppliedEstimateId,
-    contact_area: draft.contactArea,
-    description_of_contact: draft.descriptionOfContact || null,
-    activity_category_id: draft.activityCategoryId,
-    condition_during_contact_id: conditionDuringContactId,
-    scenario_ids: [scenarioId],
+    pressureEstimateId: draft.pressureEstimateId,
+    frictionAppliedEstimateId: draft.frictionAppliedEstimateId,
+    contactArea: draft.contactArea,
+    descriptionOfContact: draft.descriptionOfContact || null,
+    activityCategoryId: draft.activityCategoryId,
+    conditionDuringContactId,
+    scenarioIds: [scenarioId],
   }
 
   const template = draft.id
@@ -244,7 +244,7 @@ export async function saveContactTemplateChain(
   await Promise.all(
     drafts.map((draft, i) =>
       updateContactTemplate(savedIds[i]!, {
-        previous_contact_template_id: draft.followsUid ? (idByUid.get(draft.followsUid) ?? null) : null,
+        previousContactTemplateId: draft.followsUid ? (idByUid.get(draft.followsUid) ?? null) : null,
       }),
     ),
   )

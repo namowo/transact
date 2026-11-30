@@ -63,11 +63,11 @@ export async function createRequiredSurfaceInstance(
 }
 
 function createSurfaceInstance(draft: SurfaceInstanceDraft, template: SurfaceTemplate): Promise<Surface> {
-  const isIndividual = !template.item_id
+  const isIndividual = !template.itemId
   return createSurface({
-    surface_template_id: template.id,
-    individual_id: isIndividual ? draft.individualId : null,
-    condition_of_item_part_category_id: isIndividual
+    surfaceTemplateId: template.id,
+    individualId: isIndividual ? draft.individualId : null,
+    conditionOfItemPartCategoryId: isIndividual
       ? null
       : draft.conditionOfItemPartCategoryId,
   })

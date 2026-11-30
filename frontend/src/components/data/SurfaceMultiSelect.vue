@@ -26,7 +26,7 @@ const surfaceIds = defineModel<string[]>({ default: () => [] })
 const { describeIndividual } = useIndividualOptions(props.studyId)
 
 function contactTemplateFor(contact: Contact): ContactTemplate | null {
-  return props.contactTemplates.find((t) => t.id === contact.contact_template_id) ?? null
+  return props.contactTemplates.find((t) => t.id === contact.contactTemplateId) ?? null
 }
 
 function contactLabel(contact: Contact): string {
@@ -51,15 +51,15 @@ const scenarioOptions = computed(() => [
 
 function scenarioNamesOf(contact: Contact): string[] {
   return props.scenarios
-    .filter((s) => s.contact_templates.some((t) => t.id === contact.contact_template_id))
+    .filter((s) => s.contactTemplates.some((t) => t.id === contact.contactTemplateId))
     .map((s) => s.name)
 }
 
 const scopedContacts = computed(() => {
   if (scenarioFilter.value === 'all') return props.contacts
   const scenario = props.scenarios.find((s) => s.id === scenarioFilter.value)
-  const templateIds = new Set((scenario?.contact_templates ?? []).map((t) => t.id))
-  return props.contacts.filter((c) => templateIds.has(c.contact_template_id ?? ''))
+  const templateIds = new Set((scenario?.contactTemplates ?? []).map((t) => t.id))
+  return props.contacts.filter((c) => templateIds.has(c.contactTemplateId ?? ''))
 })
 
 interface ContactRow {
@@ -77,12 +77,12 @@ const rows = computed<ContactRow[]>(() =>
     contact,
     contactLabel: contactLabel(contact),
     scenarioNames: scenarioNamesOf(contact).join(', '),
-    donorLabel: surfaceDetail(contact.donor_surface),
-    recipientLabel: surfaceDetail(contact.recipient_surface),
+    donorLabel: surfaceDetail(contact.donorSurface),
+    recipientLabel: surfaceDetail(contact.recipientSurface),
   })),
 )
 
-type Side = 'donor_surface' | 'recipient_surface'
+type Side = 'donorSurface' | 'recipientSurface'
 
 // A selection is one side of one contact ("<contact id>|<side>"), not a bare
 // surface: a batch of contacts shares a single item surface, and each of
@@ -169,9 +169,9 @@ const columns: TableColumn<ContactRow>[] = [
         <template #donor-header>
           <label class="flex items-center gap-2 cursor-pointer">
             <UCheckbox
-              :model-value="sideState('donor_surface')"
-              :disabled="!sideContacts('donor_surface').length"
-              @update:model-value="toggleSide('donor_surface')"
+              :model-value="sideState('donorSurface')"
+              :disabled="!sideContacts('donorSurface').length"
+              @update:model-value="toggleSide('donorSurface')"
             />
             <span class="font-semibold">Donor</span>
           </label>
@@ -179,14 +179,14 @@ const columns: TableColumn<ContactRow>[] = [
         <template #donor-cell="{ row: { original: data } }">
           <label class="flex items-center gap-2 cursor-pointer">
             <UCheckbox
-              :model-value="isSelected(data.contact, 'donor_surface')"
-              :disabled="!data.contact.donor_surface"
-              @update:model-value="toggleSurface(data.contact, 'donor_surface')"
+              :model-value="isSelected(data.contact, 'donorSurface')"
+              :disabled="!data.contact.donorSurface"
+              @update:model-value="toggleSurface(data.contact, 'donorSurface')"
             />
             <span class="flex items-center gap-1.5">
               <UIcon
-                v-if="surfaceInstanceIcon(data.contact.donor_surface)"
-                :name="surfaceInstanceIcon(data.contact.donor_surface)!"
+                v-if="surfaceInstanceIcon(data.contact.donorSurface)"
+                :name="surfaceInstanceIcon(data.contact.donorSurface)!"
                 class="shrink-0"
               />
               {{ data.donorLabel }}
@@ -196,9 +196,9 @@ const columns: TableColumn<ContactRow>[] = [
         <template #recipient-header>
           <label class="flex items-center gap-2 cursor-pointer">
             <UCheckbox
-              :model-value="sideState('recipient_surface')"
-              :disabled="!sideContacts('recipient_surface').length"
-              @update:model-value="toggleSide('recipient_surface')"
+              :model-value="sideState('recipientSurface')"
+              :disabled="!sideContacts('recipientSurface').length"
+              @update:model-value="toggleSide('recipientSurface')"
             />
             <span class="font-semibold">Recipient</span>
           </label>
@@ -206,14 +206,14 @@ const columns: TableColumn<ContactRow>[] = [
         <template #recipient-cell="{ row: { original: data } }">
           <label class="flex items-center gap-2 cursor-pointer">
             <UCheckbox
-              :model-value="isSelected(data.contact, 'recipient_surface')"
-              :disabled="!data.contact.recipient_surface"
-              @update:model-value="toggleSurface(data.contact, 'recipient_surface')"
+              :model-value="isSelected(data.contact, 'recipientSurface')"
+              :disabled="!data.contact.recipientSurface"
+              @update:model-value="toggleSurface(data.contact, 'recipientSurface')"
             />
             <span class="flex items-center gap-1.5">
               <UIcon
-                v-if="surfaceInstanceIcon(data.contact.recipient_surface)"
-                :name="surfaceInstanceIcon(data.contact.recipient_surface)!"
+                v-if="surfaceInstanceIcon(data.contact.recipientSurface)"
+                :name="surfaceInstanceIcon(data.contact.recipientSurface)!"
                 class="shrink-0"
               />
               {{ data.recipientLabel }}

@@ -33,22 +33,22 @@ export type SystemGroupKey = 'administrator' | 'lab_administrator' | 'quality_ch
 export interface UserGroupBrief {
   id: string
   name: string
-  system_key: SystemGroupKey | null
+  systemKey: SystemGroupKey | null
   // Set for groups belonging to a laboratory; null for platform-wide groups.
-  laboratory_id: string | null
+  laboratoryId: string | null
   // The laboratory's member group: new members join it automatically.
-  is_default: boolean
+  isDefault: boolean
 }
 
 export interface UserGroup extends UserGroupBrief {
   description: string | null
   permissions: Permission[]
-  member_count: number
+  memberCount: number
 }
 
 export interface UserGroupPayload {
   name: string
   description?: string | null
   permissions: Permission[]
-  laboratory_id?: string | null
+  laboratoryId?: string | null
 }

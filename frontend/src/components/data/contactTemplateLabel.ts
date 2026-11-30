@@ -3,10 +3,10 @@ import type { ContactTemplate, Surface, SurfaceTemplate } from '@/api/types'
 export function surfaceLabel(surface?: SurfaceTemplate | null): string {
   if (!surface) return '—'
   if (surface.item) {
-    const category = surface.item.item_category?.name
+    const category = surface.item.itemCategory?.name
     return category ? `Item (${category})` : 'Item'
   }
-  const part = surface.location_of_body_category?.name
+  const part = surface.locationOfBodyCategory?.name
   return part ? `Individual (${part})` : 'Individual'
 }
 
@@ -19,14 +19,14 @@ export function surfaceIcon(surface?: SurfaceTemplate | null): string | null {
 // individual - repeating that word would be noise.
 export function surfaceDetail(surface?: SurfaceTemplate | null): string {
   if (!surface) return '—'
-  if (surface.item) return surface.item.item_category?.name ?? '—'
-  return surface.location_of_body_category?.name ?? '—'
+  if (surface.item) return surface.item.itemCategory?.name ?? '—'
+  return surface.locationOfBodyCategory?.name ?? '—'
 }
 
 export function templateName(template: ContactTemplate): string {
   if (template.name) return template.name
-  const donor = surfaceLabel(template.donor_surface_template)
-  const recipient = surfaceLabel(template.recipient_surface_template)
+  const donor = surfaceLabel(template.donorSurfaceTemplate)
+  const recipient = surfaceLabel(template.recipientSurfaceTemplate)
   return `${donor} → ${recipient}`
 }
 
@@ -40,6 +40,6 @@ export function surfaceInstanceIcon(surface?: Surface | null): string | null {
 export function surfaceInstanceDetail(surface?: Surface | null, individualLabel?: string | null): string {
   if (!surface) return '—'
   if (surface.individual) return individualLabel ?? 'Individual'
-  const category = surface.surface_template?.item?.item_category?.name
+  const category = surface.surfaceTemplate?.item?.itemCategory?.name
   return category ?? 'Item'
 }

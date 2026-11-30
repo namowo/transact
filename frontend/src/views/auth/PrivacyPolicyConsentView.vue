@@ -19,7 +19,7 @@ const submitting = ref(false)
 const error = ref('')
 
 // Agreed to an earlier version, so this one is an update.
-const isUpdate = computed(() => (auth.user?.accepted_privacy_policy_ids?.length ?? 0) > 0)
+const isUpdate = computed(() => (auth.user?.acceptedPrivacyPolicyIds?.length ?? 0) > 0)
 
 onMounted(() => store.load(true))
 

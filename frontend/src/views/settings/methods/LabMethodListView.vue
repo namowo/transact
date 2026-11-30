@@ -18,9 +18,9 @@ const router = useRouter()
 
 const config = computed(() => getLabMethodConfig(props.methodKey))
 const auth = useAuthStore()
-const laboratoryId = computed(() => auth.user?.laboratory_id ?? null)
+const laboratoryId = computed(() => auth.user?.laboratoryId ?? null)
 
-type MethodRow = Record<string, unknown> & { id: string; laboratory_id?: string | null }
+type MethodRow = Record<string, unknown> & { id: string; laboratoryId?: string | null }
 
 const items = ref<MethodRow[]>([])
 const loading = ref(false)
@@ -85,7 +85,7 @@ async function load() {
   try {
     const all = (await config.value.api.list()) as MethodRow[]
     const scoped = config.value.laboratoryScoped
-      ? all.filter((item) => item.laboratory_id === laboratoryId.value)
+      ? all.filter((item) => item.laboratoryId === laboratoryId.value)
       : all
     // Display-only; the form builds its payload from `fields`, so this
     // extra key never reaches the API.
@@ -166,7 +166,7 @@ async function deleteRow(row: MethodRow) {
 function columnValue(row: MethodRow, key: string) {
   const value = row[key]
   if (typeof value === 'boolean') return value ? 'Yes' : 'No'
-  if (key === 'pcr_method') {
+  if (key === 'pcrMethod') {
     return value ? pcrMethodLabel(value as Parameters<typeof pcrMethodLabel>[0]) : '—'
   }
   if (value && typeof value === 'object' && 'name' in value) {

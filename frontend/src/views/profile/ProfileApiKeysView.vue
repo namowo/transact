@@ -59,7 +59,7 @@ async function onAddApiKey() {
   try {
     const created = await apiKeysApi.createApiKey({
       name: newApiKeyName.value.trim(),
-      expires_at: new Date(
+      expiresAt: new Date(
         Date.now() + newApiKeyExpiresInDays.value * 86_400_000,
       ).toISOString(),
     })
@@ -152,12 +152,12 @@ onMounted(loadApiKeys)
                   <code class="text-xs text-surface-500 dark:text-surface-400">{{ apiKey.prefix }}…</code>
                 </span>
                 <span class="text-xs text-surface-500 dark:text-surface-400">
-                  Created {{ new Date(apiKey.created_at).toLocaleDateString() }}
-                  <template v-if="apiKey.last_used_at">
-                    · Last used {{ new Date(apiKey.last_used_at).toLocaleDateString() }}
+                  Created {{ new Date(apiKey.createdAt).toLocaleDateString() }}
+                  <template v-if="apiKey.lastUsedAt">
+                    · Last used {{ new Date(apiKey.lastUsedAt).toLocaleDateString() }}
                   </template>
-                  <template v-if="apiKey.expires_at">
-                    · Expires {{ new Date(apiKey.expires_at).toLocaleDateString() }}
+                  <template v-if="apiKey.expiresAt">
+                    · Expires {{ new Date(apiKey.expiresAt).toLocaleDateString() }}
                   </template>
                 </span>
               </div>

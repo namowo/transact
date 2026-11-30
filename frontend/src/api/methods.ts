@@ -40,7 +40,7 @@ import type {
 // update, delete), just under a different URL prefix and payload type.
 export function methodApi<TRead, TInput>(basePath: string) {
   return {
-    // `params` narrows the list where the endpoint supports it, e.g. { study_id }.
+    // `params` narrows the list where the endpoint supports it, e.g. { studyId }.
     list: (params?: Record<string, string>) =>
       apiClient.get<TRead[]>(basePath, { params }).then((r) => r.data),
     create: (payload: TInput) => apiClient.post<TRead>(basePath, payload).then((r) => r.data),

@@ -20,7 +20,7 @@ defineProps<{ edits: MinorEdit[] }>()
     <p v-if="!edits.length" class="text-sm text-muted py-6 text-center">No minor edits.</p>
 
     <section v-for="edit in edits" :key="edit.id" class="flex flex-col gap-2">
-      <p class="text-xs text-muted">{{ userName(edit.edited_by) }} · {{ formatDateTime(edit.edited_at) }}</p>
+      <p class="text-xs text-muted">{{ userName(edit.editedBy) }} · {{ formatDateTime(edit.editedAt) }}</p>
       <div class="rounded-lg border border-default p-2 overflow-x-auto">
         <table class="w-full text-sm">
           <tbody>

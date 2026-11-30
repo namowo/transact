@@ -36,8 +36,8 @@ const onEmailSubmit = handleEmailSubmit(async (values) => {
   emailSuccessMessage.value = ''
   try {
     await auth.changeMyEmail({
-      current_password: values.currentPassword,
-      new_email: values.newEmail.trim(),
+      currentPassword: values.currentPassword,
+      newEmail: values.newEmail.trim(),
     })
     emailSuccessMessage.value = 'Email address updated.'
     resetEmailForm({ values: { currentPassword: '', newEmail: '' } })

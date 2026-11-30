@@ -29,12 +29,12 @@ function mayAssign(group: UserGroup) {
 
 const items = computed(() => {
   const relevant = props.groups.filter(
-    (group) => !group.laboratory_id || group.laboratory_id === props.user?.laboratory_id,
+    (group) => !group.laboratoryId || group.laboratoryId === props.user?.laboratoryId,
   )
   return relevant.map((group) => ({
     label: group.name,
     description:
-      (group.laboratory_id ? 'Laboratory group' : 'Platform group') +
+      (group.laboratoryId ? 'Laboratory group' : 'Platform group') +
       (group.description ? ` · ${group.description}` : ''),
     value: group.id,
     disabled: !mayAssign(group),
@@ -71,7 +71,7 @@ async function save() {
   <UModal
     v-model:open="open"
     title="Groups"
-    :description="user ? `${user.first_name} ${user.last_name} (${user.email})` : undefined"
+    :description="user ? `${user.firstName} ${user.lastName} (${user.email})` : undefined"
     :ui="{ content: 'max-w-lg', footer: 'justify-end' }"
   >
     <template #body>

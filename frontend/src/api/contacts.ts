@@ -11,7 +11,7 @@ import type {
 // contact templates, plus any involving the study's individuals.
 export function listContacts(studyId?: string, version: StudyVersion = 'current') {
   return apiClient
-    .get<Contact[]>('/contacts', { params: studyId ? { study_id: studyId, version } : {} })
+    .get<Contact[]>('/contacts', { params: studyId ? { studyId, version } : {} })
     .then((r) => r.data)
 }
 

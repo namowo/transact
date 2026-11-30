@@ -10,9 +10,9 @@ import type { ReviewRecord, ReviewSection, StudyReview } from '@/api/types'
 
 export interface CommentDraft {
   section: string
-  target_id: string | null
-  target_label: string | null
-  field_label: string | null
+  targetId: string | null
+  targetLabel: string | null
+  fieldLabel: string | null
   body: string
 }
 
@@ -52,27 +52,27 @@ const recordItems = computed(() => {
   const items = list.map((r) => ({ label: r.label, value: r.id }))
   // A record pinned from the change view may be gone from the current data
   // (e.g. removed) - keep it selectable.
-  if (draft.value.target_id && !items.some((i) => i.value === draft.value.target_id)) {
-    items.unshift({ label: draft.value.target_label ?? draft.value.target_id, value: draft.value.target_id })
+  if (draft.value.targetId && !items.some((i) => i.value === draft.value.targetId)) {
+    items.unshift({ label: draft.value.targetLabel ?? draft.value.targetId, value: draft.value.targetId })
   }
   return items
 })
 
 const targetId = computed({
-  get: () => draft.value.target_id ?? undefined,
+  get: () => draft.value.targetId ?? undefined,
   set: (value: string | undefined | null) => {
     const item = recordItems.value.find((i) => i.value === value)
     draft.value = {
       ...draft.value,
-      target_id: value ?? null,
-      target_label: item?.label ?? null,
-      field_label: null,
+      targetId: value ?? null,
+      targetLabel: item?.label ?? null,
+      fieldLabel: null,
     }
   },
 })
 
 function onSectionChange(section: string) {
-  draft.value = { ...draft.value, section, target_id: null, target_label: null, field_label: null }
+  draft.value = { ...draft.value, section, targetId: null, targetLabel: null, fieldLabel: null }
 }
 
 async function submit() {
@@ -82,9 +82,9 @@ async function submit() {
     const review = await createReviewComment(props.studyId, {
       body: draft.value.body,
       section: draft.value.section,
-      target_id: draft.value.target_id,
-      target_label: draft.value.target_label,
-      field_label: draft.value.field_label,
+      targetId: draft.value.targetId,
+      targetLabel: draft.value.targetLabel,
+      fieldLabel: draft.value.fieldLabel,
     })
     emit('created', review)
   } catch (err) {
@@ -118,15 +118,15 @@ async function submit() {
         />
       </UFormField>
     </div>
-    <p v-if="draft.field_label" class="text-xs text-muted flex items-center gap-1">
-      Field: <span class="font-medium">{{ draft.field_label }}</span>
+    <p v-if="draft.fieldLabel" class="text-xs text-muted flex items-center gap-1">
+      Field: <span class="font-medium">{{ draft.fieldLabel }}</span>
       <UButton
         icon="i-lucide-x"
         color="neutral"
         variant="link"
         size="xs"
         aria-label="Remove field"
-        @click="draft = { ...draft, field_label: null }"
+        @click="draft = { ...draft, fieldLabel: null }"
       />
     </p>
     <UFormField label="Comment">

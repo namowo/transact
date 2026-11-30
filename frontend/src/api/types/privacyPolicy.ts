@@ -11,17 +11,17 @@ export interface PrivacyPolicy {
   mode: LegalPageMode
   text?: string | null
   url?: string | null
-  published_at: string | null
+  publishedAt: string | null
 }
 
 export interface PrivacyPolicyAdmin extends PrivacyPolicy {
   status: PrivacyPolicyStatus
-  created_at: string
-  updated_at: string
-  created_by: { first_name: string; last_name: string } | null
-  published_by: { first_name: string; last_name: string } | null
+  createdAt: string
+  updatedAt: string
+  createdBy: { firstName: string; lastName: string } | null
+  publishedBy: { firstName: string; lastName: string } | null
   // How many users agreed to this version.
-  consent_count: number
+  consentCount: number
 }
 
 export interface PrivacyPolicyDraftInput {

@@ -19,7 +19,7 @@ onMounted(async () => {
   // First visit after signing in: show the getting-started guide once.
   tour.start('onboarding')
 
-  if (auth.user && !auth.user.passkey_prompt_dismissed) {
+  if (auth.user && !auth.user.passkeyPromptDismissed) {
     const credentials = await webauthnApi.listCredentials().catch(() => [])
     showPasskeyBanner.value = credentials.length === 0
   }
@@ -42,7 +42,7 @@ function onDismissPasskeyBanner() {
 
 const publishedCount = computed(() => studies.value.filter((s) => s.published).length)
 const labCount = computed(
-  () => new Set(studies.value.map((s) => s.laboratory_id).filter(Boolean)).size,
+  () => new Set(studies.value.map((s) => s.laboratoryId).filter(Boolean)).size,
 )
 
 const stats = computed(() => [
@@ -84,7 +84,7 @@ const stats = computed(() => [
         <h1
           class="text-3xl sm:text-4xl font-extrabold tracking-tight text-surface-900 dark:text-surface-0"
         >
-          Welcome back, {{ auth.user?.first_name }}
+          Welcome back, {{ auth.user?.firstName }}
         </h1>
 
         <p class="text-surface-600 dark:text-surface-300 text-base sm:text-lg">

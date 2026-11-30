@@ -22,7 +22,7 @@ const { individuals, loading, individualName } = useIndividualOptions(props.stud
 
 const scopedIndividuals = computed(() =>
   props.scenarioId
-    ? individuals.value.filter((individual) => individual.scenario_ids?.includes(props.scenarioId!))
+    ? individuals.value.filter((individual) => individual.scenarioIds?.includes(props.scenarioId!))
     : individuals.value,
 )
 
@@ -149,17 +149,17 @@ const memberColumns: TableColumn<Individual>[] = [
             <template #age-cell="{ row: { original: data } }">{{ data.age ?? '—' }}</template>
             <template #dna-cell="{ row: { original: data } }">
               <UBadge
-                v-if="data.dna_shedding_propensity_category?.name"
+                v-if="data.dnaSheddingPropensityCategory?.name"
                 color="neutral"
                 variant="outline"
               >
-                {{ data.dna_shedding_propensity_category.name }}
+                {{ data.dnaSheddingPropensityCategory.name }}
               </UBadge>
               <span v-else>—</span>
             </template>
             <template #skin-cell="{ row: { original: data } }">
-              <UBadge v-if="data.skin_disease_category?.name" color="neutral" variant="outline">
-                {{ data.skin_disease_category.name }}
+              <UBadge v-if="data.skinDiseaseCategory?.name" color="neutral" variant="outline">
+                {{ data.skinDiseaseCategory.name }}
               </UBadge>
               <span v-else>—</span>
             </template>

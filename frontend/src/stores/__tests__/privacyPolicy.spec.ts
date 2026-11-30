@@ -14,11 +14,11 @@ const policy: PrivacyPolicy = {
   mode: 'text',
   text: '<p>Policy</p>',
   url: null,
-  published_at: '2026-11-01T00:00:00Z',
+  publishedAt: '2026-11-01T00:00:00Z',
 }
 
 function user(accepted: number[]): User {
-  return { accepted_privacy_policy_ids: accepted } as User
+  return { acceptedPrivacyPolicyIds: accepted } as User
 }
 
 describe('privacy policy store', () => {

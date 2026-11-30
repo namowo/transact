@@ -18,6 +18,6 @@ export function updateLaboratory(id: string, payload: Partial<LaboratoryCreate>)
 // Lets platform admins edit the laboratory's data - or stops them.
 export function setAdminDataEntry(id: string, allow: boolean) {
   return apiClient
-    .put<Laboratory>(`/laboratories/${id}/data-access`, { allow_admin_data_entry: allow })
+    .put<Laboratory>(`/laboratories/${id}/data-access`, { allowAdminDataEntry: allow })
     .then((r) => r.data)
 }

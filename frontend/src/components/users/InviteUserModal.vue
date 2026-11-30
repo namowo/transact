@@ -23,26 +23,26 @@ const error = ref('')
 
 const state = reactive({
   email: '',
-  first_name: '',
-  last_name: '',
-  laboratory_id: null as string | null,
-  group_ids: [] as string[],
+  firstName: '',
+  lastName: '',
+  laboratoryId: null as string | null,
+  groupIds: [] as string[],
 })
 
 const schema = yup.object({
   email: yup.string().trim().required('Email is required.').email('Enter a valid email address.'),
-  first_name: yup.string().trim().required('First name is required.'),
-  last_name: yup.string().trim().required('Last name is required.'),
+  firstName: yup.string().trim().required('First name is required.'),
+  lastName: yup.string().trim().required('Last name is required.'),
 })
 
 watch(open, (isOpen) => {
   if (!isOpen) return
   Object.assign(state, {
     email: '',
-    first_name: '',
-    last_name: '',
-    laboratory_id: props.laboratoryId ?? null,
-    group_ids: [],
+    firstName: '',
+    lastName: '',
+    laboratoryId: props.laboratoryId ?? null,
+    groupIds: [],
   })
   error.value = ''
 })
@@ -55,7 +55,7 @@ function mayAssign(group: UserGroup) {
 
 const groupItems = computed(() =>
   props.groups
-    .filter((group) => !group.laboratory_id || group.laboratory_id === state.laboratory_id)
+    .filter((group) => !group.laboratoryId || group.laboratoryId === state.laboratoryId)
     .map((group) => ({
       label: group.name,
       value: group.id,
@@ -65,10 +65,10 @@ const groupItems = computed(() =>
 
 // Laboratory groups of another laboratory don't apply once it changes.
 watch(
-  () => state.laboratory_id,
+  () => state.laboratoryId,
   () => {
     const available = new Set(groupItems.value.map((item) => item.value))
-    state.group_ids = state.group_ids.filter((id) => available.has(id))
+    state.groupIds = state.groupIds.filter((id) => available.has(id))
   },
 )
 
@@ -78,10 +78,10 @@ async function onSubmit() {
   try {
     const invited = await inviteUser({
       email: state.email.trim(),
-      first_name: state.first_name.trim(),
-      last_name: state.last_name.trim(),
-      laboratory_id: state.laboratory_id,
-      group_ids: state.group_ids,
+      firstName: state.firstName.trim(),
+      lastName: state.lastName.trim(),
+      laboratoryId: state.laboratoryId,
+      groupIds: state.groupIds,
     })
     emit('invited', invited)
     open.value = false
@@ -107,30 +107,30 @@ async function onSubmit() {
           <UInput v-model="state.email" type="email" autocomplete="off" class="w-full" />
         </UFormField>
         <div class="grid gap-4 sm:grid-cols-2">
-          <UFormField label="First name" name="first_name" required>
-            <UInput v-model="state.first_name" class="w-full" />
+          <UFormField label="First name" name="firstName" required>
+            <UInput v-model="state.firstName" class="w-full" />
           </UFormField>
-          <UFormField label="Last name" name="last_name" required>
-            <UInput v-model="state.last_name" class="w-full" />
+          <UFormField label="Last name" name="lastName" required>
+            <UInput v-model="state.lastName" class="w-full" />
           </UFormField>
         </div>
         <UFormField
           v-if="chooseLaboratory"
           label="Laboratory"
-          name="laboratory_id"
+          name="laboratoryId"
           hint="Optional"
         >
-          <LaboratorySelect v-model="state.laboratory_id" />
+          <LaboratorySelect v-model="state.laboratoryId" />
         </UFormField>
         <UFormField
           v-if="groupItems.length"
           label="Groups"
-          name="group_ids"
+          name="groupIds"
           hint="Optional"
           help="Leave empty for a regular member without extra permissions. You can change groups later."
         >
           <USelectMenu
-            v-model="state.group_ids"
+            v-model="state.groupIds"
             :items="groupItems"
             value-key="value"
             multiple

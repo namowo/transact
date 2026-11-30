@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { watchDebounced } from '@vueuse/core'
+import { keysToCamel } from '@/api/caseConversion'
 import { useFieldArray, useForm } from 'vee-validate'
 import * as yup from 'yup'
 import { useToast } from '@nuxt/ui/composables'
@@ -229,7 +230,7 @@ const pickableScenarios = computed(() => {
     .map((scenario) => ({
       ...scenario,
       persistencies: scenario.persistencies.filter(
-        (p) => p.owning_study_id === studyId.value && !usedIds.has(p.id),
+        (p) => p.owningStudyId === studyId.value && !usedIds.has(p.id),
       ),
     }))
 })
@@ -254,7 +255,8 @@ interface ScenarioFormDraft {
 function readDraft(): ScenarioFormDraft | null {
   try {
     const raw = localStorage.getItem(draftStorageKey.value)
-    return raw ? (JSON.parse(raw) as ScenarioFormDraft) : null
+    // keysToCamel: drafts saved before the switch to camelCase.
+    return raw ? keysToCamel<ScenarioFormDraft>(JSON.parse(raw)) : null
   } catch {
     return null
   }
@@ -312,15 +314,15 @@ async function loadForm() {
     loading.value = true
     try {
       const scenario = await getScenario(editingId.value)
-      owningStudyId.value = scenario.owning_study_id ?? null
+      owningStudyId.value = scenario.owningStudyId ?? null
       const persistencies = scenario.persistencies.map((p) => persistenceDraftFromPersistence(p))
-      const contactTemplates = scenario.contact_templates.length
-        ? scenario.contact_templates.map(contactTemplateDraftFromContactTemplate)
+      const contactTemplates = scenario.contactTemplates.length
+        ? scenario.contactTemplates.map(contactTemplateDraftFromContactTemplate)
         : [emptyContactTemplateDraft()]
       setValues({
         name: scenario.name,
         realistic: !!scenario.realistic,
-        scenarioCategoryId: scenario.scenario_category_id ?? null,
+        scenarioCategoryId: scenario.scenarioCategoryId ?? null,
         persistencies,
         contactTemplates,
       })
@@ -328,7 +330,7 @@ async function loadForm() {
       // fields; freshly-added ones start expanded.
       collapsedPersistencies.value = persistencies.map(() => true)
       collapsedContactTemplates.value = contactTemplates.map(
-        () => scenario.contact_templates.length > 0,
+        () => scenario.contactTemplates.length > 0,
       )
       restoreDraftIfPresent()
     } catch {
@@ -352,21 +354,21 @@ async function loadForm() {
     const persistencies = scenario.persistencies.map((p) =>
       clonePersistenceDraftForDuplication(persistenceDraftFromPersistence(p)),
     )
-    const contactTemplates = scenario.contact_templates.length
+    const contactTemplates = scenario.contactTemplates.length
       ? cloneContactTemplateDraftsForDuplication(
-          scenario.contact_templates.map(contactTemplateDraftFromContactTemplate),
+          scenario.contactTemplates.map(contactTemplateDraftFromContactTemplate),
         )
       : [emptyContactTemplateDraft()]
     setValues({
       name: `${scenario.name} (copy)`,
       realistic: !!scenario.realistic,
-      scenarioCategoryId: scenario.scenario_category_id ?? null,
+      scenarioCategoryId: scenario.scenarioCategoryId ?? null,
       persistencies,
       contactTemplates,
     })
     collapsedPersistencies.value = persistencies.map(() => true)
     collapsedContactTemplates.value = contactTemplates.map(
-      () => scenario.contact_templates.length > 0,
+      () => scenario.contactTemplates.length > 0,
     )
     restoreDraftIfPresent()
   } catch {
@@ -562,12 +564,12 @@ async function saveScenario(formValues: ScenarioFormValues) {
     const payload = {
       name: formValues.name.trim(),
       realistic: formValues.realistic,
-      scenario_category_id: formValues.scenarioCategoryId,
-      persistence_ids: Array.from(new Set(persistenceIds)),
+      scenarioCategoryId: formValues.scenarioCategoryId,
+      persistenceIds: Array.from(new Set(persistenceIds)),
       // Links are only set on create; on edit, sending them would unlink the
       // scenario from other studies that reuse it.
       ...(editingId.value === null
-        ? { owning_study_id: studyId.value, study_ids: [studyId.value] }
+        ? { owningStudyId: studyId.value, studyIds: [studyId.value] }
         : {}),
     }
 
@@ -579,7 +581,7 @@ async function saveScenario(formValues: ScenarioFormValues) {
     for (const contactTemplate of formValues.contactTemplates) {
       contactTemplateIds.push(await saveContactTemplateDraft(contactTemplate, scenario.id))
     }
-    await updateScenario(scenario.id, { contact_template_ids: contactTemplateIds })
+    await updateScenario(scenario.id, { contactTemplateIds })
     await saveContactTemplateChain(formValues.contactTemplates, contactTemplateIds)
 
     clearDraft()

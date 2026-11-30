@@ -23,7 +23,7 @@ export function requestDefinition(definition: DataModelDefinition): DataModelDef
   return {
     ...definition,
     filters: definition.filters.filter(isFilterComplete),
-    study_ids: definition.study_ids?.length ? definition.study_ids : null,
+    studyIds: definition.studyIds?.length ? definition.studyIds : null,
   }
 }
 
@@ -158,7 +158,7 @@ export function emptyDefinition(dataset: CatalogDataset): DataModelDefinition {
     joins: [],
     columns: defaultColumns(dataset),
     filters: [],
-    study_ids: null,
+    studyIds: null,
     sort: [],
   }
 }

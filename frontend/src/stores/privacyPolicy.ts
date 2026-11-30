@@ -29,7 +29,7 @@ export const usePrivacyPolicyStore = defineStore('privacyPolicy', () => {
   }
 
   function needsConsent(user: User | null | undefined) {
-    return !!user && !!active.value && !user.accepted_privacy_policy_ids?.includes(active.value.id)
+    return !!user && !!active.value && !user.acceptedPrivacyPolicyIds?.includes(active.value.id)
   }
 
   return { active, loading, load, needsConsent }

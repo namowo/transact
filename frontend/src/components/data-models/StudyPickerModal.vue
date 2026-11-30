@@ -36,7 +36,7 @@ watch(open, (isOpen) => {
 })
 
 const laboratoryItems = computed(() =>
-  [...new Set(props.studies.map((s) => s.laboratory_name).filter((n): n is string => !!n))].sort(
+  [...new Set(props.studies.map((s) => s.laboratoryName).filter((n): n is string => !!n))].sort(
     (a, b) => a.localeCompare(b),
   ),
 )
@@ -63,14 +63,14 @@ const filtered = computed(() => {
   const labs = new Set(laboratories.value)
   return props.studies.filter((study) => {
     if (selectedOnly.value && !draft.value.has(study.id)) return false
-    if (labs.size && !labs.has(study.laboratory_name ?? '')) return false
+    if (labs.size && !labs.has(study.laboratoryName ?? '')) return false
     if (status.value === 'published' && !study.published) return false
     if (status.value === 'unpublished' && study.published) return false
     if (!terms.length) return true
     const haystack = [
       study.title,
       study.year,
-      study.laboratory_name,
+      study.laboratoryName,
       study.journal,
       study.doi,
       ...study.authors,
@@ -87,7 +87,7 @@ const view = useTableView(filtered, {
   sorting,
   sortAccessors: {
     year: (s) => (s.year ? Number.parseInt(s.year, 10) || undefined : undefined),
-    laboratory: 'laboratory_name',
+    laboratory: 'laboratoryName',
   },
 })
 watch([search, laboratories, status, selectedOnly], () => (view.page = 1))
@@ -156,17 +156,17 @@ const columns: TableColumn<DownloadableStudy>[] = [
   },
   {
     id: 'laboratory',
-    accessorFn: (s) => s.laboratory_name ?? undefined,
+    accessorFn: (s) => s.laboratoryName ?? undefined,
     header: sortHeader('Laboratory'),
     sortUndefined: 'last',
   },
   {
-    accessorKey: 'scenario_count',
+    accessorKey: 'scenarioCount',
     header: sortHeader('Scenarios'),
     meta: { class: { td: 'text-right tabular-nums', th: 'text-right' } },
   },
   {
-    accessorKey: 'sample_count',
+    accessorKey: 'sampleCount',
     header: sortHeader('Samples'),
     meta: { class: { td: 'text-right tabular-nums', th: 'text-right' } },
   },
@@ -289,7 +289,7 @@ function apply() {
         </template>
         <template #year-cell="{ row }">{{ row.original.year ?? '–' }}</template>
         <template #laboratory-cell="{ row }">
-          <span class="whitespace-normal">{{ row.original.laboratory_name ?? '–' }}</span>
+          <span class="whitespace-normal">{{ row.original.laboratoryName ?? '–' }}</span>
         </template>
       </UTable>
       <TablePagination

@@ -36,7 +36,7 @@ const items = computed(() =>
   allItems.value.filter(
     (item) =>
       item.studies?.some((study) => study.id === props.studyId) &&
-      (props.scenarioId === null || !!item.scenario_ids?.includes(props.scenarioId)),
+      (props.scenarioId === null || !!item.scenarioIds?.includes(props.scenarioId)),
   ),
 )
 
@@ -45,11 +45,11 @@ const studyScenarioIds = computed(() => new Set(props.scenarios.map((scenario) =
 // An item's scenario links, split into this study's and other studies'
 // scenarios - editing here only changes the former.
 function studyScenarioIdsOf(item: Item): string[] {
-  return (item.scenario_ids ?? []).filter((id) => studyScenarioIds.value.has(id))
+  return (item.scenarioIds ?? []).filter((id) => studyScenarioIds.value.has(id))
 }
 
 function otherScenarioIdsOf(item: Item): string[] {
-  return (item.scenario_ids ?? []).filter((id) => !studyScenarioIds.value.has(id))
+  return (item.scenarioIds ?? []).filter((id) => !studyScenarioIds.value.has(id))
 }
 
 const scenarioRequiredMessage = 'Select at least one scenario.'
@@ -91,8 +91,8 @@ interface ItemFormState {
 
 function emptyItemForm(item: Item | null): ItemFormState {
   return {
-    itemCategoryId: item?.item_category_id ?? null,
-    itemSubcategoryId: item?.item_subcategory_id ?? null,
+    itemCategoryId: item?.itemCategoryId ?? null,
+    itemSubcategoryId: item?.itemSubcategoryId ?? null,
     description: item?.description ?? null,
     quantity: 1,
   }
@@ -166,10 +166,10 @@ const submitItemForm = handleItemSubmit(async (values) => {
   const editedItem = allItems.value.find((item) => item.id === editingItemId.value)
   try {
     const payload = {
-      item_category_id: values.itemCategoryId,
-      item_subcategory_id: values.itemSubcategoryId,
+      itemCategoryId: values.itemCategoryId,
+      itemSubcategoryId: values.itemSubcategoryId,
       description: values.description?.trim() ?? null,
-      scenario_ids: [
+      scenarioIds: [
         ...(editedItem ? otherScenarioIdsOf(editedItem) : []),
         ...itemScenarioIds.value,
       ],
@@ -177,7 +177,7 @@ const submitItemForm = handleItemSubmit(async (values) => {
     if (editingItemId.value === null) {
       const created = await Promise.all(
         Array.from({ length: values.quantity }, () =>
-          createItem({ ...payload, study_ids: [props.studyId] }),
+          createItem({ ...payload, studyIds: [props.studyId] }),
         ),
       )
       allItems.value = [...allItems.value, ...created]
@@ -222,7 +222,7 @@ async function removeItem(item: Item) {
       const remainingStudyIds = (item.studies ?? [])
         .map((study) => study.id)
         .filter((id) => id !== props.studyId)
-      const updated = await updateItem(item.id, { study_ids: remainingStudyIds })
+      const updated = await updateItem(item.id, { studyIds: remainingStudyIds })
       replaceItem(updated)
     } else {
       await deleteItem(item.id)
@@ -264,7 +264,7 @@ function onRowSelect(_event: Event, row: TableRow<ItemRow>) {
 }
 
 function itemScenarioNames(item: Item): string[] {
-  return props.scenarios.filter((s) => item.scenario_ids?.includes(s.id)).map((s) => s.name)
+  return props.scenarios.filter((s) => item.scenarioIds?.includes(s.id)).map((s) => s.name)
 }
 
 type ItemRow = Item & { scenarioNames: string }
@@ -274,14 +274,14 @@ const itemRows = computed<ItemRow[]>(() =>
 )
 
 const view = useTableView(itemRows, {
-  searchFields: ['item_category.name', 'item_subcategory.name', 'description', 'scenarioNames'],
+  searchFields: ['itemCategory.name', 'itemSubcategory.name', 'description', 'scenarioNames'],
   filters: {
-    category: { field: 'item_category.name' },
-    subcategory: { field: 'item_subcategory.name' },
+    category: { field: 'itemCategory.name' },
+    subcategory: { field: 'itemSubcategory.name' },
     description: { field: 'description' },
     scenario: { field: 'scenarioNames' },
   },
-  sortAccessors: { category: 'item_category.name', subcategory: 'item_subcategory.name' },
+  sortAccessors: { category: 'itemCategory.name', subcategory: 'itemSubcategory.name' },
 })
 
 const columns = computed<TableColumn<ItemRow>[]>(() => [
@@ -311,14 +311,14 @@ function linksAddingScenarios(item: Item, scenarioIds: string[]) {
   const studyIds = new Set((item.studies ?? []).map((study) => study.id))
   studyIds.add(props.studyId)
   return {
-    study_ids: [...studyIds],
-    scenario_ids: [...new Set([...(item.scenario_ids ?? []), ...scenarioIds])],
+    studyIds: [...studyIds],
+    scenarioIds: [...new Set([...(item.scenarioIds ?? []), ...scenarioIds])],
   }
 }
 
 function describeCatalogItem(item: Item): string {
   return (
-    [item.item_category?.name, item.item_subcategory?.name].filter(Boolean).join(' — ') ||
+    [item.itemCategory?.name, item.itemSubcategory?.name].filter(Boolean).join(' — ') ||
     'Uncategorized'
   )
 }
@@ -327,7 +327,7 @@ const pickerSearch = ref('')
 const visibleCatalogItems = computed(() =>
   searchRows(
     catalogItemsNotInStudy.value,
-    ['item_category.name', 'item_subcategory.name', 'description'],
+    ['itemCategory.name', 'itemSubcategory.name', 'description'],
     pickerSearch.value,
   ),
 )
@@ -386,8 +386,8 @@ function openCreateItemDialogFromPicker() {
 function templateItemIds(templates: ContactTemplate[]): Set<string> {
   const ids = new Set<string>()
   for (const template of templates) {
-    const donorId = template.donor_surface_template?.item_id
-    const recipientId = template.recipient_surface_template?.item_id
+    const donorId = template.donorSurfaceTemplate?.itemId
+    const recipientId = template.recipientSurfaceTemplate?.itemId
     if (donorId) ids.add(donorId)
     if (recipientId) ids.add(recipientId)
   }
@@ -406,7 +406,7 @@ const loadingTemplateItems = ref(false)
 function scenariosUsingItem(item: Item): string[] {
   const ids = props.scenarios
     .filter((scenario) => props.scenarioId === null || scenario.id === props.scenarioId)
-    .filter((scenario) => templateItemIds(scenario.contact_templates).has(item.id))
+    .filter((scenario) => templateItemIds(scenario.contactTemplates).has(item.id))
     .map((scenario) => scenario.id)
   return ids.length || !props.scenarioId ? ids : [props.scenarioId]
 }
@@ -520,11 +520,9 @@ async function loadItemsFromTemplates() {
           </template>
 
           <template #index-cell="{ row }">{{ row.index + 1 }}</template>
-          <template #category-cell="{ row }">{{
-            row.original.item_category?.name ?? '—'
-          }}</template>
+          <template #category-cell="{ row }">{{ row.original.itemCategory?.name ?? '—' }}</template>
           <template #subcategory-cell="{ row }">{{
-            row.original.item_subcategory?.name ?? '—'
+            row.original.itemSubcategory?.name ?? '—'
           }}</template>
           <template #scenarioNames-cell="{ row }"
             ><ScenarioBadges :names="itemScenarioNames(row.original)"

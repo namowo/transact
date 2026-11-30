@@ -22,7 +22,7 @@ const loading = ref(false)
 function formatAuthors(option: DeterminationOfSheddingPropensityCategory): string {
   const authors = option.authors ?? []
   if (!authors.length) return ''
-  const first = authors[0]!.last_name
+  const first = authors[0]!.lastName
   return authors.length > 1 ? `${first} et al.` : first
 }
 
@@ -82,8 +82,8 @@ const authorTitleOptions = ['Dr.', 'Prof.', 'Prof. Dr.']
 
 interface AuthorFormValue {
   title: string | null
-  first_name: string
-  last_name: string
+  firstName: string
+  lastName: string
 }
 
 interface TimedEntryFormValue {
@@ -96,13 +96,13 @@ interface FormState {
   doi: string
   authors: AuthorFormValue[]
   restrictions: TimedEntryFormValue[]
-  monitored_transfer_factor_ids: string[]
-  number_of_participants: number | null
+  monitoredTransferFactorIds: string[]
+  numberOfParticipants: number | null
   replicates: number | null
-  shedder_tests: TimedEntryFormValue[]
-  classification_criteria_id: string | null
-  classification_scheme_id: string | null
-  classification_outcome: string
+  shedderTests: TimedEntryFormValue[]
+  classificationCriteriaId: string | null
+  classificationSchemeId: string | null
+  classificationOutcome: string
 }
 
 function emptyForm(): FormState {
@@ -111,13 +111,13 @@ function emptyForm(): FormState {
     doi: '',
     authors: [],
     restrictions: [],
-    monitored_transfer_factor_ids: [],
-    number_of_participants: null,
+    monitoredTransferFactorIds: [],
+    numberOfParticipants: null,
     replicates: null,
-    shedder_tests: [],
-    classification_criteria_id: null,
-    classification_scheme_id: null,
-    classification_outcome: '',
+    shedderTests: [],
+    classificationCriteriaId: null,
+    classificationSchemeId: null,
+    classificationOutcome: '',
   }
 }
 
@@ -144,19 +144,19 @@ const schema = yup
       .array(
         yup.object({
           title: yup.string().nullable().defined(),
-          first_name: yup.string().trim().required('First name is required.'),
-          last_name: yup.string().trim().required('Last name is required.'),
+          firstName: yup.string().trim().required('First name is required.'),
+          lastName: yup.string().trim().required('Last name is required.'),
         }),
       )
       .defined(),
     restrictions: yup.array(timedEntrySchema('Please choose a restriction.')).defined(),
-    monitored_transfer_factor_ids: yup.array(yup.string().defined()).defined(),
-    number_of_participants: countSchema,
+    monitoredTransferFactorIds: yup.array(yup.string().defined()).defined(),
+    numberOfParticipants: countSchema,
     replicates: countSchema,
-    shedder_tests: yup.array(timedEntrySchema('Please choose a shedder test.')).defined(),
-    classification_criteria_id: yup.string().nullable().defined(),
-    classification_scheme_id: yup.string().nullable().defined(),
-    classification_outcome: yup.string().trim().defined(),
+    shedderTests: yup.array(timedEntrySchema('Please choose a shedder test.')).defined(),
+    classificationCriteriaId: yup.string().nullable().defined(),
+    classificationSchemeId: yup.string().nullable().defined(),
+    classificationOutcome: yup.string().trim().defined(),
   })
   .test(
     'authors-or-title',
@@ -171,12 +171,12 @@ const { defineField, errors, handleSubmit, resetForm, submitCount } = useForm<Fo
 
 const [title] = defineField('title')
 const [doi] = defineField('doi')
-const [monitoredTransferFactorIds] = defineField('monitored_transfer_factor_ids')
-const [numberOfParticipants] = defineField('number_of_participants')
+const [monitoredTransferFactorIds] = defineField('monitoredTransferFactorIds')
+const [numberOfParticipants] = defineField('numberOfParticipants')
 const [replicates] = defineField('replicates')
-const [classificationCriteriaId] = defineField('classification_criteria_id')
-const [classificationSchemeId] = defineField('classification_scheme_id')
-const [classificationOutcome] = defineField('classification_outcome')
+const [classificationCriteriaId] = defineField('classificationCriteriaId')
+const [classificationSchemeId] = defineField('classificationSchemeId')
+const [classificationOutcome] = defineField('classificationOutcome')
 
 const {
   fields: authorFields,
@@ -192,9 +192,9 @@ const {
   fields: shedderTestFields,
   push: pushShedderTest,
   remove: removeShedderTest,
-} = useFieldArray<TimedEntryFormValue>('shedder_tests')
+} = useFieldArray<TimedEntryFormValue>('shedderTests')
 
-// Nested errors are keyed like "authors[0].first_name"; only show them once
+// Nested errors are keyed like "authors[0].firstName"; only show them once
 // the user tried to save, so fresh empty rows don't start out red.
 function rowError(path: string): string | undefined {
   if (!submitCount.value) return undefined
@@ -221,23 +221,23 @@ const saveNewOption = handleSubmit(async (values) => {
       doi: normalizeDoi(values.doi) || null,
       authors: values.authors.map((author) => ({
         title: author.title || null,
-        first_name: author.first_name.trim(),
-        last_name: author.last_name.trim(),
+        firstName: author.firstName.trim(),
+        lastName: author.lastName.trim(),
       })),
       restrictions: values.restrictions.map((entry) => ({
-        restriction_prior_to_sampling_id: entry.id!,
+        restrictionPriorToSamplingId: entry.id!,
         duration: entry.duration,
       })),
-      monitored_transfer_factor_ids: values.monitored_transfer_factor_ids,
-      number_of_participants: values.number_of_participants,
+      monitoredTransferFactorIds: values.monitoredTransferFactorIds,
+      numberOfParticipants: values.numberOfParticipants,
       replicates: values.replicates,
-      shedder_tests: values.shedder_tests.map((entry) => ({
-        shedder_test_id: entry.id!,
+      shedderTests: values.shedderTests.map((entry) => ({
+        shedderTestId: entry.id!,
         duration: entry.duration,
       })),
-      classification_criteria_id: values.classification_criteria_id,
-      classification_scheme_id: values.classification_scheme_id,
-      classification_outcome: values.classification_outcome.trim() || null,
+      classificationCriteriaId: values.classificationCriteriaId,
+      classificationSchemeId: values.classificationSchemeId,
+      classificationOutcome: values.classificationOutcome.trim() || null,
     })
     options.value = [...options.value, created]
     modelValue.value = created.id
@@ -299,7 +299,7 @@ const saveNewOption = handleSubmit(async (values) => {
                 icon="i-lucide-plus"
                 variant="ghost"
                 size="sm"
-                @click="pushAuthor({ title: null, first_name: '', last_name: '' })"
+                @click="pushAuthor({ title: null, firstName: '', lastName: '' })"
               />
             </div>
             <div
@@ -315,11 +315,11 @@ const saveNewOption = handleSubmit(async (values) => {
                 clear
                 class="w-full sm:w-28 sm:shrink-0"
               />
-              <UFormField class="flex-1" :error="rowError(`authors[${index}].first_name`)">
-                <UInput v-model="field.value.first_name" placeholder="First name" class="w-full" />
+              <UFormField class="flex-1" :error="rowError(`authors[${index}].firstName`)">
+                <UInput v-model="field.value.firstName" placeholder="First name" class="w-full" />
               </UFormField>
-              <UFormField class="flex-1" :error="rowError(`authors[${index}].last_name`)">
-                <UInput v-model="field.value.last_name" placeholder="Last name" class="w-full" />
+              <UFormField class="flex-1" :error="rowError(`authors[${index}].lastName`)">
+                <UInput v-model="field.value.lastName" placeholder="Last name" class="w-full" />
               </UFormField>
               <UButton
                 icon="i-lucide-trash-2"
@@ -393,7 +393,7 @@ const saveNewOption = handleSubmit(async (values) => {
           </UFormField>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <UFormField label="Number of participants" hint="Optional" :error="errors.number_of_participants">
+            <UFormField label="Number of participants" hint="Optional" :error="errors.numberOfParticipants">
               <UInputNumber v-model="numberOfParticipants" :min="0" orientation="vertical" class="w-full" />
             </UFormField>
             <UFormField label="Replicates" hint="Optional" :error="errors.replicates">
@@ -418,7 +418,7 @@ const saveNewOption = handleSubmit(async (values) => {
               class="flex flex-col gap-2 p-3 border border-default rounded-md"
             >
               <div class="flex gap-2 items-start">
-                <UFormField class="flex-1" :error="rowError(`shedder_tests[${index}].id`)">
+                <UFormField class="flex-1" :error="rowError(`shedderTests[${index}].id`)">
                   <USelectMenu
                     v-model="field.value.id"
                     :items="shedderTestOptions"

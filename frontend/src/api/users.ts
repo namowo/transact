@@ -9,12 +9,12 @@ import type {
 import type { TourId } from '@/tours/types'
 
 export interface UpdateProfilePayload {
-  first_name?: string
-  last_name?: string
+  firstName?: string
+  lastName?: string
   locale?: string
   // Partial: only the given types and channels change.
-  notification_settings?: NotificationSettings
-  table_sorts?: Partial<Record<SortableTable, TableSortMeta[]>>
+  notificationSettings?: NotificationSettings
+  tableSorts?: Partial<Record<SortableTable, TableSortMeta[]>>
 }
 
 export function updateMe(payload: UpdateProfilePayload) {
@@ -26,8 +26,8 @@ export function listMyNotificationTypes() {
 }
 
 export interface ChangePasswordPayload {
-  current_password: string
-  new_password: string
+  currentPassword: string
+  newPassword: string
 }
 
 export function changePassword(payload: ChangePasswordPayload) {
@@ -35,8 +35,8 @@ export function changePassword(payload: ChangePasswordPayload) {
 }
 
 export interface ChangeEmailPayload {
-  current_password: string
-  new_email: string
+  currentPassword: string
+  newEmail: string
 }
 
 export function changeEmail(payload: ChangeEmailPayload) {
@@ -54,7 +54,7 @@ export function completeTour(tour: TourId) {
 
 // Replaces the user's groups; the backend checks each group that changes.
 export function setUserGroups(id: string, groupIds: string[]) {
-  return apiClient.put<User>(`/users/${id}/groups`, { group_ids: groupIds }).then((r) => r.data)
+  return apiClient.put<User>(`/users/${id}/groups`, { groupIds }).then((r) => r.data)
 }
 
 export function removeFromLaboratory(id: string) {
@@ -62,9 +62,7 @@ export function removeFromLaboratory(id: string) {
 }
 
 export function setLaboratory(id: string, laboratoryId: string | null) {
-  return apiClient
-    .post<User>(`/users/${id}/set-laboratory`, { laboratory_id: laboratoryId })
-    .then((r) => r.data)
+  return apiClient.post<User>(`/users/${id}/set-laboratory`, { laboratoryId }).then((r) => r.data)
 }
 
 export function deleteUser(id: string) {
@@ -81,11 +79,11 @@ export function listAllUsers() {
 
 export interface InviteUserPayload {
   email: string
-  first_name: string
-  last_name: string
+  firstName: string
+  lastName: string
   // Lab admins always invite to their own laboratory.
-  laboratory_id?: string | null
-  group_ids: string[]
+  laboratoryId?: string | null
+  groupIds: string[]
 }
 
 // Creates the account and emails a link to choose a password.

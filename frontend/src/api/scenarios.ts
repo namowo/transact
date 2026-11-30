@@ -6,7 +6,7 @@ import type { Scenario, ScenarioInput, StudyVersion } from './types'
 export function listScenarios(studyId?: string, version: StudyVersion = 'current') {
   return apiClient
     .get<Scenario[]>('/scenarios', {
-      params: studyId ? { study_id: studyId, version } : {},
+      params: studyId ? { studyId, version } : {},
     })
     .then((r) => r.data)
 }
@@ -15,7 +15,7 @@ export function listScenarios(studyId?: string, version: StudyVersion = 'current
 export function getScenario(id: string, studyId?: string, version: StudyVersion = 'current') {
   return apiClient
     .get<Scenario>(`/scenarios/${id}`, {
-      params: version === 'published' ? { study_id: studyId, version } : {},
+      params: version === 'published' ? { studyId, version } : {},
     })
     .then((r) => r.data)
 }

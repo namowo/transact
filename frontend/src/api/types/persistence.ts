@@ -5,38 +5,38 @@ export interface Persistence {
   id: string
   // The study this persistence was created for - only that study may edit
   // it; other studies may only link it read-only.
-  owning_study_id?: string | null
-  owning_study?: Study | null
+  owningStudyId?: string | null
+  owningStudy?: Study | null
   // Optional label to tell apart multiple persistencies on a scenario.
   name?: string | null
-  interval_of_persistence?: number | null
+  intervalOfPersistence?: number | null
   temperature?: number | null
   humidity?: number | null
-  uv_irradiation?: number | null
+  uvIrradiation?: number | null
   indoors?: boolean | null
-  change_over_time?: boolean | null
+  changeOverTime?: boolean | null
   // Seconds, matching the backend's timedelta field.
-  duration_of_disturbance?: number | null
-  description_of_disturbance?: string | null
-  disturbance_category_id?: string | null
-  disturbance_category?: NamedCategory | null
-  geographic_location_category_id?: string | null
-  geographic_location_category?: NamedCategory | null
+  durationOfDisturbance?: number | null
+  descriptionOfDisturbance?: string | null
+  disturbanceCategoryId?: string | null
+  disturbanceCategory?: NamedCategory | null
+  geographicLocationCategoryId?: string | null
+  geographicLocationCategory?: NamedCategory | null
 }
 
 export interface PersistenceInput {
   // Only accepted on create - immutable afterwards.
-  owning_study_id?: string | null
+  owningStudyId?: string | null
   name?: string | null
-  interval_of_persistence?: number | null
+  intervalOfPersistence?: number | null
   temperature?: number | null
   humidity?: number | null
-  uv_irradiation?: number | null
+  uvIrradiation?: number | null
   indoors?: boolean | null
-  change_over_time?: boolean | null
+  changeOverTime?: boolean | null
   // Seconds, matching the backend's timedelta field.
-  duration_of_disturbance?: number | null
-  description_of_disturbance?: string | null
-  disturbance_category_id?: string | null
-  geographic_location_category_id?: string | null
+  durationOfDisturbance?: number | null
+  descriptionOfDisturbance?: string | null
+  disturbanceCategoryId?: string | null
+  geographicLocationCategoryId?: string | null
 }

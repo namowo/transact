@@ -47,7 +47,7 @@ export const itemCategoryApi = {
 }
 
 // Not a plain namedCategoryApi: a subcategory belongs to one item category,
-// so callers need item_category_id both when listing (to filter client-side)
+// so callers need itemCategoryId both when listing (to filter client-side)
 // and when creating (to attach the new subcategory to the right category).
 // update/delete are needed by the admin item catalog screen.
 export const itemSubcategoryApi = {
