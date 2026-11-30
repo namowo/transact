@@ -60,7 +60,13 @@ const navGroups = computed<NavigationMenuItem[][]>(() =>
   auth.isAuthenticated
     ? [
         [
-          { label: 'Dashboard', icon: 'i-lucide-layout-dashboard', to: { name: 'dashboard' } },
+          {
+            label: 'Dashboard',
+            icon: 'i-lucide-layout-dashboard',
+            to: { name: 'dashboard' },
+            // '/' is a prefix of every route, so match the dashboard route exactly.
+            active: routeName.value === 'dashboard',
+          },
           {
             label: 'Studies',
             icon: 'i-lucide-book-open',
