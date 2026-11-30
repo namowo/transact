@@ -7,7 +7,9 @@ const auth = useAuthStore()
 
 <template>
   <div class="flex flex-col gap-6">
-    <h1 class="text-2xl font-bold text-surface-900 dark:text-surface-0">Laboratory Groups</h1>
+    <p class="text-sm text-muted">
+      Groups bundle permissions within your laboratory; members get everything their groups grant.
+    </p>
     <GroupsManager v-if="auth.user?.laboratory_id" :laboratory-id="auth.user.laboratory_id" />
   </div>
 </template>

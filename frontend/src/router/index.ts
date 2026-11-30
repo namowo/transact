@@ -9,6 +9,9 @@ declare module 'vue-router' {
     requiresAuth?: boolean
     guestOnly?: boolean
     breadcrumb?: string
+    // The sidebar section heading the page sits under (e.g. "Lab Admin"). The
+    // breadcrumb starts with it instead of the crumbs of the URL's parents.
+    section?: string
     // Any of these permissions (see stores/auth `can`).
     requiresPermission?: Permission | Permission[]
     // The admin area: anything platform-wide to manage.
@@ -33,22 +36,22 @@ const router = createRouter({
         {
           path: 'studies',
           name: 'studies',
-          redirect: { name: 'studies-laboratory' },
+          redirect: { name: 'studies-all' },
           meta: { breadcrumb: 'Studies' },
           children: [
-            {
-              path: 'laboratory',
-              name: 'studies-laboratory',
-              component: () => import('@/views/studies/StudiesView.vue'),
-              props: { scope: 'laboratory' },
-              meta: { requiresAuth: true, breadcrumb: 'By Laboratory' },
-            },
             {
               path: 'all',
               name: 'studies-all',
               component: () => import('@/views/studies/StudiesView.vue'),
               props: { scope: 'all' },
               meta: { breadcrumb: 'All' },
+            },
+            {
+              path: 'laboratory',
+              name: 'studies-laboratory',
+              component: () => import('@/views/studies/StudiesView.vue'),
+              props: { scope: 'laboratory' },
+              meta: { requiresAuth: true, section: 'Laboratory', breadcrumb: 'Studies' },
             },
             {
               path: 'new',
@@ -132,12 +135,13 @@ const router = createRouter({
           meta: {
             requiresAuth: true,
             requiresQualityChecker: true,
+            section: 'Review',
             breadcrumb: 'Quality Check',
           },
         },
         {
           path: 'settings',
-          meta: { breadcrumb: 'Settings' },
+          meta: {},
           children: [
             { path: '', redirect: { name: 'settings-methods-extraction' } },
             {
@@ -148,7 +152,7 @@ const router = createRouter({
                 {
                   path: 'methods',
                   component: () => import('@/views/settings/methods/MethodsLayoutView.vue'),
-                  meta: { requiresAuth: true, breadcrumb: 'Methods' },
+                  meta: { requiresAuth: true, section: 'Laboratory', breadcrumb: 'Methods' },
                   children: [
                     { path: '', redirect: { name: 'settings-methods-extraction' } },
                     {
@@ -210,24 +214,32 @@ const router = createRouter({
                   ],
                 },
                 {
-                  path: 'users',
-                  name: 'lab-users',
-                  component: () => import('@/views/settings/laboratory/UsersView.vue'),
-                  meta: {
-                    requiresAuth: true,
-                    requiresPermission: 'lab.manage_members',
-                    breadcrumb: 'Users',
-                  },
-                },
-                {
-                  path: 'groups',
-                  name: 'lab-groups',
-                  component: () => import('@/views/settings/laboratory/GroupsView.vue'),
-                  meta: {
-                    requiresAuth: true,
-                    requiresPermission: 'lab.manage_groups',
-                    breadcrumb: 'Groups',
-                  },
+                  path: '',
+                  component: () => import('@/views/settings/UsersGroupsLayoutView.vue'),
+                  props: { area: 'lab' },
+                  meta: { requiresAuth: true, section: 'Lab Admin', breadcrumb: 'Users & Groups' },
+                  children: [
+                    {
+                      path: 'users',
+                      name: 'lab-users',
+                      component: () => import('@/views/settings/laboratory/UsersView.vue'),
+                      meta: {
+                        requiresAuth: true,
+                        requiresPermission: 'lab.manage_members',
+                        breadcrumb: 'Users',
+                      },
+                    },
+                    {
+                      path: 'groups',
+                      name: 'lab-groups',
+                      component: () => import('@/views/settings/laboratory/GroupsView.vue'),
+                      meta: {
+                        requiresAuth: true,
+                        requiresPermission: 'lab.manage_groups',
+                        breadcrumb: 'Groups',
+                      },
+                    },
+                  ],
                 },
                 {
                   path: 'settings',
@@ -236,6 +248,7 @@ const router = createRouter({
                   meta: {
                     requiresAuth: true,
                     requiresPermission: 'lab.manage_settings',
+                    section: 'Lab Admin',
                     breadcrumb: 'Settings',
                   },
                 },
@@ -259,24 +272,32 @@ const router = createRouter({
                   },
                 },
                 {
-                  path: 'users',
-                  name: 'admin-users',
-                  component: () => import('@/views/settings/admin/UsersView.vue'),
-                  meta: {
-                    requiresAuth: true,
-                    requiresPermission: 'users.manage',
-                    breadcrumb: 'Users',
-                  },
-                },
-                {
-                  path: 'groups',
-                  name: 'admin-groups',
-                  component: () => import('@/views/settings/admin/GroupsView.vue'),
-                  meta: {
-                    requiresAuth: true,
-                    requiresPermission: 'groups.manage',
-                    breadcrumb: 'Groups & Permissions',
-                  },
+                  path: '',
+                  component: () => import('@/views/settings/UsersGroupsLayoutView.vue'),
+                  props: { area: 'admin' },
+                  meta: { requiresAuth: true, breadcrumb: 'Users & Groups' },
+                  children: [
+                    {
+                      path: 'users',
+                      name: 'admin-users',
+                      component: () => import('@/views/settings/admin/UsersView.vue'),
+                      meta: {
+                        requiresAuth: true,
+                        requiresPermission: 'users.manage',
+                        breadcrumb: 'Users',
+                      },
+                    },
+                    {
+                      path: 'groups',
+                      name: 'admin-groups',
+                      component: () => import('@/views/settings/admin/GroupsView.vue'),
+                      meta: {
+                        requiresAuth: true,
+                        requiresPermission: 'groups.manage',
+                        breadcrumb: 'Groups & Permissions',
+                      },
+                    },
+                  ],
                 },
                 {
                   path: 'laboratories',

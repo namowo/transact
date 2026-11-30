@@ -253,7 +253,10 @@ async function deny(request: LabMembershipRequest) {
 <template>
   <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-start justify-between gap-3">
-      <h1 class="text-2xl font-bold text-surface-900 dark:text-surface-0">Manage Lab Users</h1>
+      <p class="text-sm text-muted">
+        Members of your laboratory and requests to join it. What members may do comes from their
+        groups.
+      </p>
       <UButton
         v-if="auth.config.invitations_enabled"
         label="Invite user"
