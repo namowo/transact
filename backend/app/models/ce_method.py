@@ -17,6 +17,9 @@ class CEMethod(Base):
         PGUUID(as_uuid=True), primary_key=True, index=True,
         server_default=text("gen_random_uuid()")
     )
+    # Optional name to tell several CE methods on the same device apart
+    # (e.g. one per PCR kit) when picking one for a genotyping result.
+    name: Mapped[Optional[str]]
     laboratory_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         PGUUID(as_uuid=True),
         ForeignKey("laboratory.id", ondelete="SET NULL")

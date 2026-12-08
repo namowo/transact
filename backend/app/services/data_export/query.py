@@ -272,6 +272,8 @@ class _Frozen:
     def expr(self, field: Field) -> ColumnElement:
         if field.key in LIVE_FIELD_KEYS:
             return self.studies.get(field.key).expr
+        if field.derive is not None:
+            return field.derive(lambda key: self.expr(self.dataset.get(key)))
         raw = self.row.values[field.key].astext
         if field.type in ("string", "category"):
             return raw

@@ -7,6 +7,7 @@ from app.schemas.common import SecondsTimedelta
 
 
 class CEMethodBase(BaseModel):
+    name: Optional[str] = None
     laboratory_id: Optional[UUID] = None
     ce_device_id: Optional[UUID] = None
     pcr_method_id: Optional[UUID] = None

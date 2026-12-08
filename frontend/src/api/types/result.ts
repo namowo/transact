@@ -54,12 +54,14 @@ export interface PCRContributor {
   individual?: Individual | null
   unknownLabel?: string | null
   mixtureProportion?: number | null
+  subsourceLr?: number | null
 }
 
 export interface PCRContributorInput {
   individualId: string | null
   unknownLabel: string | null
   mixtureProportion: number | null
+  subsourceLr: number | null
 }
 
 // One genotyping result run off a Result's quantified extract. A Result

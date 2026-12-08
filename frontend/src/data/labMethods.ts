@@ -88,17 +88,26 @@ const ceMethodDescriptors: Array<(method: CEMethod) => string | null> = [
   (m) => (m.inputVolumePcrProduct != null ? `PCR product ${m.inputVolumePcrProduct} µl` : null),
 ]
 
-// CE methods have no name of their own. Label them by CE device and, where
-// several methods share a device, append only the settings that differ
-// between them - e.g. "3500 (inj. 1200 V, inj. 15 s)" vs. "3500 (inj. 1600 V)".
+// CE methods are labelled by their name where one was given. Unnamed ones
+// are labelled by CE device and, where several share a device, the settings
+// that differ between them - e.g. "3500 (inj. 1200 V, inj. 15 s)" vs.
+// "3500 (inj. 1600 V)".
 export function ceMethodLabels(methods: CEMethod[]): Record<string, string> {
+  const labels: Record<string, string> = {}
   const groups = new Map<string, CEMethod[]>()
+  const namesSeen = new Map<string, number>()
   for (const method of methods) {
+    const name = method.name?.trim()
+    if (name) {
+      const count = (namesSeen.get(name) ?? 0) + 1
+      namesSeen.set(name, count)
+      labels[method.id] = count > 1 ? `${name} #${count}` : name
+      continue
+    }
     const base = method.ceDevice?.name ?? 'CE method'
     groups.set(base, [...(groups.get(base) ?? []), method])
   }
 
-  const labels: Record<string, string> = {}
   for (const [base, group] of groups) {
     if (group.length === 1) {
       labels[group[0]!.id] = base
@@ -371,6 +380,12 @@ export const labMethods: MethodConfig[] = [
     listColumnLabels: { label: 'CE method', pcrMethod: 'PCR method' },
     rowLabels: ceMethodLabels,
     fields: [
+      {
+        key: 'name',
+        label: 'Name',
+        type: 'text',
+        hint: 'Shown when picking a CE method for a genotyping result, e.g. "3500 – PowerPlex Fusion 6C". Without a name, the CE device and the settings that differ are shown.',
+      },
       {
         key: 'pcrMethodId',
         label: 'PCR method',

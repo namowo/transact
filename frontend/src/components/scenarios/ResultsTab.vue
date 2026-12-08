@@ -120,7 +120,7 @@ function contributorKey(contributor: PCRContributorInput): string | null {
 }
 
 function emptyContributor(): PCRContributorInput {
-  return { individualId: null, unknownLabel: null, mixtureProportion: null }
+  return { individualId: null, unknownLabel: null, mixtureProportion: null, subsourceLr: null }
 }
 
 // Keeps the contributors array in sync with noOfContributors: growing it
@@ -574,6 +574,7 @@ function methodLabel(
 ): string {
   if ('kit' in method && method.kit?.name) return method.kit.name
   if ('pcrKit' in method && method.pcrKit?.name) return method.pcrKit.name
+  if ('ceDevice' in method && method.name) return method.name
   if ('ceDevice' in method && method.ceDevice?.name) return method.ceDevice.name
   if ('genotypingSoftware' in method && method.genotypingSoftware?.name)
     return method.genotypingSoftware.name
@@ -687,6 +688,7 @@ const pcrSchema = yup.object({
           .nullable()
           .min(0, 'Mixture proportion must be between 0 and 1.')
           .max(1, 'Mixture proportion must be between 0 and 1.'),
+        subsourceLr: yup.number().nullable().positive('LR (sub-source) must be greater than 0.'),
       }),
     )
     .defined(),
@@ -926,6 +928,7 @@ function pcrInputOf(pcr: PCR): PCRInput {
       individualId: contributor.individualId ?? null,
       unknownLabel: contributor.unknownLabel ?? null,
       mixtureProportion: contributor.mixtureProportion ?? null,
+      subsourceLr: contributor.subsourceLr ?? null,
     })),
   }
 }
@@ -1025,7 +1028,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
           @click="addResultsForAllSamples"
         />
         <UButton
-          label="Add quantification result"
+          label="Add result"
           icon="i-lucide-plus"
           variant="outline"
           :disabled="!samples.length"
@@ -1251,7 +1254,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
 
     <UModal
       v-model:open="dialogVisible"
-      :title="editingId === null ? 'Add quantification result' : 'Edit quantification result'"
+      :title="editingId === null ? 'Add result' : 'Edit result'"
       :ui="{ content: 'max-w-xl', footer: 'justify-end' }"
     >
       <template #body>
@@ -1542,7 +1545,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
               </div>
 
               <div v-if="pcrFormValues.contributors?.length" class="flex flex-col gap-2">
-                <label class="font-medium text-sm">Mixture proportions</label>
+                <label class="font-medium text-sm">Contributors</label>
                 <div
                   v-for="(contributor, index) in pcrFormValues.contributors"
                   :key="index"
@@ -1568,6 +1571,19 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
                       :min="0"
                       :max="1"
                       :step="0.01"
+                      :step-snapping="false"
+                      :format-options="{ maximumFractionDigits: 6 }"
+                      orientation="vertical"
+                      class="w-full"
+                    />
+                  </UFormField>
+                  <UFormField label="LR (sub-source)" class="w-44">
+                    <UInputNumber
+                      :model-value="contributor.subsourceLr"
+                      @update:model-value="
+                        updateContributor(index, { subsourceLr: $event ?? null })
+                      "
+                      :min="0"
                       :step-snapping="false"
                       :format-options="{ maximumFractionDigits: 6 }"
                       orientation="vertical"
@@ -1765,7 +1781,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
             </UFormField>
 
             <div v-if="pcrFormValues.contributors?.length" class="flex flex-col gap-2">
-              <label class="font-medium text-sm">Mixture proportions</label>
+              <label class="font-medium text-sm">Contributors</label>
               <div
                 v-for="(contributor, index) in pcrFormValues.contributors"
                 :key="index"
@@ -1796,6 +1812,17 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
                     :min="0"
                     :max="1"
                     :step="0.01"
+                    :step-snapping="false"
+                    :format-options="{ maximumFractionDigits: 6 }"
+                    orientation="vertical"
+                    class="w-full"
+                  />
+                </UFormField>
+                <UFormField label="LR (sub-source)" class="w-44">
+                  <UInputNumber
+                    :model-value="contributor.subsourceLr"
+                    @update:model-value="updateContributor(index, { subsourceLr: $event ?? null })"
+                    :min="0"
                     :step-snapping="false"
                     :format-options="{ maximumFractionDigits: 6 }"
                     orientation="vertical"

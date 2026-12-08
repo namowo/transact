@@ -32,6 +32,9 @@ class PCRContributor(Base):
     # Individual - e.g. "UP1", "UP2". Mutually exclusive with individual_id.
     unknown_label: Mapped[Optional[str]]
     mixture_proportion: Mapped[Optional[float]]
+    # Likelihood ratio on sub-source level for this contributor
+    # (H1: the person contributed to the profile, H2: an unknown person did).
+    subsource_lr: Mapped[Optional[float]]
 
 
 from app.models.individual import Individual
