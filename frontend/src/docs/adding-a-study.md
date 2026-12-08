@@ -10,6 +10,16 @@ A study collects one transfer experiment: what was planned, what happened and wh
 
 Create a study under **Laboratory → Studies**. It belongs to your laboratory. Every member can edit its details; entering its data needs the [Enter study data](/docs/users-and-permissions#laboratory-permissions) permission.
 
+## Entering a study for another laboratory
+
+Administrators with **Edit data of all laboratories** can set up a study on behalf of a laboratory, for example before the laboratory takes over:
+
+1. Under **Laboratory → Methods**, pick the laboratory at the top and add the methods its study uses.
+2. Create the study and choose that laboratory in the study details.
+3. Plan the study and enter its data as usual. Data entry offers the methods of the study's laboratory.
+
+A laboratory's admins can switch this off for their laboratory under its settings.
+
 ## Study details
 
 Title, authors, abstract, the corresponding author and, if published, journal, year and DOI. Choose the purpose:

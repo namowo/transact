@@ -74,3 +74,19 @@ export function useStudyReadOnly(): ComputedRef<boolean> {
   const readOnly = inject(studyReadOnlyKey, null)
   return computed(() => !!readOnly?.value)
 }
+
+const studyLaboratoryKey: InjectionKey<Ref<string | null> | ComputedRef<string | null>> =
+  Symbol('studyLaboratory')
+
+// Called by the study page so the data-entry components below it offer the
+// methods of the study's laboratory - which isn't the user's own when an
+// admin enters a study on a laboratory's behalf.
+export function provideStudyLaboratory(laboratoryId: Ref<string | null> | ComputedRef<string | null>) {
+  provide(studyLaboratoryKey, laboratoryId)
+}
+
+// The surrounding study's laboratory; `null` outside a study page.
+export function useStudyLaboratory(): ComputedRef<string | null> {
+  const laboratoryId = inject(studyLaboratoryKey, null)
+  return computed(() => laboratoryId?.value ?? null)
+}

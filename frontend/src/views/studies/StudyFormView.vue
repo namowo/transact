@@ -14,6 +14,7 @@ import {
   canEditStudy,
   canEnterStudyData,
   isStudyLocked,
+  provideStudyLaboratory,
   provideStudyReadOnly,
   provideStudyVersion,
 } from '@/composables/useStudyAccess'
@@ -109,6 +110,9 @@ watch(
   },
   { immediate: true },
 )
+
+// Data entry offers the methods of the study's laboratory.
+provideStudyLaboratory(computed(() => loadedStudy.value?.laboratoryId ?? null))
 
 // Planning and data entry below also need permission to enter study data.
 provideStudyReadOnly(

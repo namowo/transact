@@ -131,14 +131,20 @@ def assert_not_locked(study: Study) -> None:
         raise _locked()
 
 
-def assert_manages_methods(user: User, laboratory_id: Optional[UUID]) -> None:
+async def assert_manages_methods(
+    db: AsyncSession, user: User, laboratory_id: Optional[UUID]
+) -> None:
     """Raise 403 unless `user` may change methods of `laboratory_id`: anyone
-    managing all methods, or members of that laboratory managing its methods.
-    Methods without a laboratory are left to the former."""
+    managing all methods, members of that laboratory managing its methods,
+    or admins acting for the laboratory (they need its methods to enter its
+    studies' data). Methods without a laboratory are left to the first."""
     if user.can(Permission.MANAGE_METHODS):
         return
     if user.can_in_laboratory(Permission.MANAGE_LAB_METHODS, laboratory_id):
         return
+    if laboratory_id is not None and user.can(Permission.EDIT_ALL_LABORATORY_DATA):
+        if acts_for_laboratory(user, await db.get(Laboratory, laboratory_id)):
+            return
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
         detail="You can only change the methods of your own laboratory.",

@@ -7,7 +7,7 @@ import CategorySelect from '@/components/scenarios/CategorySelect.vue'
 import DurationValueInput from '@/components/scenarios/DurationValueInput.vue'
 import { getLabMethodConfig, type MethodFieldConfig } from '@/data/labMethods'
 import { samplingMethodApi } from '@/api/methods'
-import { useAuthStore } from '@/stores/auth'
+import { useMethodsLaboratory } from '@/composables/useMethodsLaboratory'
 import type { SamplingMethod } from '@/api/types'
 
 // Every sub-method field is optional at the API (a tab left blank is simply
@@ -48,8 +48,8 @@ onKeyStroke('Escape', () => {
   if (visible.value) visible.value = false
 })
 
-const auth = useAuthStore()
-const laboratoryId = computed(() => auth.user?.laboratoryId ?? null)
+// The laboratory picked in Settings → Methods (the user's own by default).
+const { laboratoryId } = useMethodsLaboratory()
 
 const editingId = computed(() => props.editingRow?.id ?? null)
 

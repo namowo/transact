@@ -26,6 +26,7 @@ import {
 import { sampleApi, sampleSetApi, samplingMethodApi, extractionMethodApi } from '@/api/methods'
 import { useAuthStore } from '@/stores/auth'
 import { useStudyReadOnly, useStudyVersion } from '@/composables/useStudyAccess'
+import { useStudyMethods } from '@/composables/useStudyMethods'
 import type {
   Contact,
   ContactTemplate,
@@ -292,11 +293,18 @@ const detailColumns: TableColumn<DetailRow>[] = [
   { id: 'remove', header: '', meta: { class: { td: 'w-12' } } },
 ]
 
-const samplingMethods = ref<SamplingMethod[]>([])
-const extractionMethods = ref<ExtractionMethod[]>([])
+const allSamplingMethods = ref<SamplingMethod[]>([])
+const allExtractionMethods = ref<ExtractionMethod[]>([])
+const { ofStudyLaboratory, settingsLink } = useStudyMethods()
+const samplingMethods = ofStudyLaboratory(allSamplingMethods, () =>
+  allSamples.value.map((sample) => sample.samplingMethodId),
+)
+const extractionMethods = ofStudyLaboratory(allExtractionMethods, () =>
+  allSamples.value.map((sample) => sample.extractionMethodId),
+)
 
 onMounted(async () => {
-  ;[samplingMethods.value, extractionMethods.value] = await Promise.all([
+  ;[allSamplingMethods.value, allExtractionMethods.value] = await Promise.all([
     samplingMethodApi.list(),
     extractionMethodApi.list(),
   ])
@@ -1431,7 +1439,7 @@ function onSampleSetCreated(created: { id: string; name?: string | null }) {
           >
             No sampling methods yet. Add one under
             <RouterLink
-              :to="{ name: 'settings-methods-sampling' }"
+              :to="settingsLink('settings-methods-sampling')"
               class="underline"
               target="_blank"
             >
@@ -1450,7 +1458,7 @@ function onSampleSetCreated(created: { id: string; name?: string | null }) {
           >
             No extraction methods yet. Add one under
             <RouterLink
-              :to="{ name: 'settings-methods-extraction' }"
+              :to="settingsLink('settings-methods-extraction')"
               class="underline"
               target="_blank"
             >
