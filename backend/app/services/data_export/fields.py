@@ -129,6 +129,10 @@ class Field:
     expr: ColumnElement
     description: Optional[str] = None
     unit: Optional[str] = None
+    # For a field computed from other fields: builds it from their
+    # expressions, given a lookup by key. Lets published versions frozen
+    # before the field existed compute it from their frozen inputs.
+    derive: Optional[Callable[[Callable[[str], ColumnElement]], ColumnElement]] = None
 
     @property
     def table(self) -> str:
@@ -819,7 +823,7 @@ def _sample_context(from_, sm) -> _SampleContext:
     return _SampleContext(base=base, study=st, tables=tables, fields=fields)
 
 
-def _result_tables(res) -> tuple[list[Table], list[Field]]:
+def _result_tables(res, sm) -> tuple[list[Table], list[Field]]:
     """The quantification method of a result, as a joinable table."""
     qm = aliased(QuantificationMethod)
     tables = [
@@ -829,15 +833,25 @@ def _result_tables(res) -> tuple[list[Table], list[Field]]:
             ((qm, qm.id == res.quantification_method_id),),
         )
     ]
-    return tables, _result_fields(res, qm)
+    return tables, _result_fields(res, sm, qm)
 
 
-def _result_fields(res, qm) -> list[Field]:
+def _result_fields(res, sm, qm) -> list[Field]:
     g = "Result"
     qg = "Quantification method"
     return [
         Field("result.id", "Result ID", g, "string", cast(res.id, String)),
         Field("result.dna_concentration", "DNA concentration", g, "number", res.dna_concentration, unit="ng/µl"),
+        Field(
+            "result.dna_quantity",
+            "DNA quantity",
+            g,
+            "number",
+            res.dna_concentration * sm.elution_volume,
+            description="Total DNA in the extract: DNA concentration × the sample's elution volume.",
+            unit="ng",
+            derive=lambda value: value("result.dna_concentration") * value("sample.elution_volume"),
+        ),
         Field("result.degradation", "Degradation index", g, "number", res.degradation_index),
         Field("result.inhibition", "Inhibition", g, "category", lookup(InhibitionCategory, res.inhibition_category_id)),
         Field("quantification_method.id", "Quantification method ID", qg, "string", cast(qm.id, String)),
@@ -906,6 +920,7 @@ def _pcr_fields(pcr, pm, ce, epa, epi, post) -> list[Field]:
         Field("post_pcr.purification", "Post-PCR purification", pg, "boolean", post.application_of_post_pcr_purification_step),
         Field("post_pcr.dilution_factor", "Dilution factor of PCR product", pg, "number", post.dilution_factor),
         Field("ce_method.id", "CE method ID", cg, "string", cast(ce.id, String)),
+        Field("ce_method.name", "CE method", cg, "string", ce.name),
         Field("ce_method.device", "CE device", cg, "category", lookup(CEDevice, ce.ce_device_id)),
         Field("ce_method.polymer", "Polymer", cg, "category", lookup(Polymer, ce.polymer_id)),
         Field("ce_method.dye_set", "Dye set", cg, "category", lookup(DyeSet, ce.dye_set_id)),
@@ -943,7 +958,7 @@ def _results_dataset() -> Dataset:
     res = aliased(Result)
     sm = aliased(Sample)
     ctx = _sample_context(join(res, sm, sm.id == res.sample_id), sm)
-    result_tables, result_fields = _result_tables(res)
+    result_tables, result_fields = _result_tables(res, sm)
     return Dataset(
         key="results",
         label="Results",
@@ -967,7 +982,7 @@ def _pcr_dataset() -> Dataset:
     sm = aliased(Sample)
     from_ = join(pcr, res, res.id == pcr.result_id).join(sm, sm.id == res.sample_id)
     ctx = _sample_context(from_, sm)
-    result_tables, result_fields = _result_tables(res)
+    result_tables, result_fields = _result_tables(res, sm)
     pcr_tables, pcr_fields = _pcr_tables(pcr)
     return Dataset(
         key="pcr_profiles",
@@ -1001,7 +1016,7 @@ def _contributors_dataset() -> Dataset:
         .outerjoin(ind, ind.id == con.individual_id)
     )
     ctx = _sample_context(from_, sm)
-    result_tables, result_fields = _result_tables(res)
+    result_tables, result_fields = _result_tables(res, sm)
     pcr_tables, pcr_fields = _pcr_tables(pcr)
     g = "Contributor"
     contributor_fields = [
@@ -1015,6 +1030,14 @@ def _contributors_dataset() -> Dataset:
         ),
         Field("contributor.known", "Known individual", g, "boolean", con.individual_id.is_not(None)),
         Field("contributor.mixture_proportion", "Mixture proportion", g, "number", con.mixture_proportion),
+        Field(
+            "contributor.subsource_lr",
+            "LR (sub-source)",
+            g,
+            "number",
+            con.subsource_lr,
+            description="Likelihood ratio on sub-source level for this contributor.",
+        ),
         *[f for f in individual_fields(ind, "contributor.individual", g) if f.key != "contributor.individual.name"],
     ]
     return Dataset(

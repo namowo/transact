@@ -77,6 +77,7 @@ export type PCRMethodInput = Omit<PCRMethod, 'id' | 'laboratory'>
 
 export interface CEMethod {
   id: string
+  name?: string | null
   laboratoryId?: string | null
   laboratory?: Laboratory | null
   pcrMethodId?: string | null

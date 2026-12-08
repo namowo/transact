@@ -603,7 +603,7 @@ const dataEntryTour: TourDefinition = {
       title: 'Add results',
       description:
         'Add a quantification result per sample, or one for every sample at once. Genotyping results are added below each quantification result.',
-      hint: 'Click "Add quantification result".',
+      hint: 'Click "Add result".',
       waitFor: { appears: target('result-dialog') },
       skip: { label: 'Not now', to: 'done' },
       nextClicks: `${target('results-actions')} > button:last-child`,
