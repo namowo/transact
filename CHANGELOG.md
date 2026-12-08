@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.2.0](https://github.com/namowo/transact/compare/v2.1.0...v2.2.0) (2026-12-08)
+
+
+### Features
+
+* admins set up methods for the laboratories they enter studies for ([#63](https://github.com/namowo/transact/issues/63)) ([c2e3407](https://github.com/namowo/transact/commit/c2e34071ad30fe2932665adfabf0bd14d76eceaa))
+* sub-source LR per contributor, CE method names and DNA quantity in data models ([#60](https://github.com/namowo/transact/issues/60)) ([e12c381](https://github.com/namowo/transact/commit/e12c38147517902d1705248e3faca8b6d2dfd41d))
+
 ## [2.1.0](https://github.com/namowo/transact/compare/v2.0.1...v2.1.0) (2026-11-30)
 
 
