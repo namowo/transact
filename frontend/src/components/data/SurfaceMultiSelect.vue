@@ -1,26 +1,36 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { templateName, surfaceInstanceIcon, surfaceInstanceDetail } from './contactTemplateLabel'
+import {
+  templateName,
+  surfaceInstanceIcon,
+  surfaceInstanceDetail,
+  surfacePartLabel,
+  contactSideSurfaces,
+  isPlannedSampleSurface,
+} from './contactTemplateLabel'
 import { useIndividualOptions } from '@/components/scenarios/individualOptions'
 import ScenarioBadges from './ScenarioBadges.vue'
-import type { Contact, ContactTemplate, Scenario, Surface } from '@/api/types'
+import type { Contact, ContactSide, ContactTemplate, Scenario, Surface } from '@/api/types'
 import type { TableColumn } from '@nuxt/ui'
 import { manualSorting, useTableView } from '@/composables/useTableView'
 import { sortHeader } from '@/composables/tableColumns'
 import TableFilterDrawer from '@/components/ui/TableFilterDrawer.vue'
 import TablePagination from '@/components/ui/TablePagination.vue'
 
-// Lets the user pick several surfaces at once when recording samples, one
-// checkbox for the donor surface and one for the recipient surface per
-// actual contact - mirroring the Contacts tab's own table, just with the
-// row's two surfaces made selectable instead of merely displayed.
+// Lets the user pick several surfaces at once when recording samples: one
+// checkbox per surface of each side of each actual contact - mirroring the
+// Contacts tab's own table, just with the surfaces made selectable.
 const props = defineProps<{
   studyId: string
   contacts: Contact[]
   contactTemplates: ContactTemplate[]
   scenarios: Scenario[]
+  // Selection keys ("<contact id>|<surface id>") that already have a sample;
+  // left out when selecting the planned surfaces.
+  sampledKeys?: Set<string>
 }>()
 
+// Selection keys, "<contact id>|<surface id>".
 const surfaceIds = defineModel<string[]>({ default: () => [] })
 
 const { describeIndividual } = useIndividualOptions(props.studyId)
@@ -39,6 +49,14 @@ function surfaceDetail(surface?: Surface | null): string {
   return surface.individual
     ? describeIndividual(surface.individual)
     : surfaceInstanceDetail(surface)
+}
+
+// The object's label, plus the part when the side has several surfaces.
+function surfaceText(contact: Contact, side: ContactSide, surface: Surface): string {
+  const base = surfaceDetail(surface)
+  if (contactSideSurfaces(contact, side).length < 2) return base
+  const part = surfacePartLabel(surface.surfaceTemplate)
+  return part ? `${base} · ${part}` : base
 }
 
 // Narrow the contacts to one scenario (via the contact's template).
@@ -62,6 +80,51 @@ const scopedContacts = computed(() => {
   return props.contacts.filter((c) => templateIds.has(c.contactTemplateId ?? ''))
 })
 
+// Surfaces marked "To be sampled" are what's usually recorded, so only they
+// are listed at first; the switch reveals every other surface. A surface
+// that is ticked always stays listed, so nothing selected is ever hidden.
+const showAll = ref(false)
+
+const hasPlanned = computed(() =>
+  scopedContacts.value.some((contact) =>
+    (['donor', 'recipient'] as const).some((side) =>
+      contactSideSurfaces(contact, side).some((surface) => isPlanned(contact, side, surface)),
+    ),
+  ),
+)
+
+// With nothing planned at all, list everything rather than nothing.
+const listingAll = computed(() => showAll.value || !hasPlanned.value)
+
+function visibleSurfaces(contact: Contact, side: ContactSide): Surface[] {
+  const surfaces = contactSideSurfaces(contact, side)
+  if (listingAll.value) return surfaces
+  return surfaces.filter(
+    (surface) => isPlanned(contact, side, surface) || isSelected(contact, surface),
+  )
+}
+
+const listedContacts = computed(() =>
+  scopedContacts.value.filter(
+    (contact) =>
+      visibleSurfaces(contact, 'donor').length || visibleSurfaces(contact, 'recipient').length,
+  ),
+)
+
+// How many surfaces the switch would reveal.
+const hiddenCount = computed(() =>
+  scopedContacts.value.reduce(
+    (sum, contact) =>
+      sum +
+      (['donor', 'recipient'] as const).reduce(
+        (n, side) =>
+          n + contactSideSurfaces(contact, side).length - visibleSurfaces(contact, side).length,
+        0,
+      ),
+    0,
+  ),
+)
+
 interface ContactRow {
   contact: Contact
   contactLabel: string
@@ -70,56 +133,81 @@ interface ContactRow {
   recipientLabel: string
 }
 
+function sideText(contact: Contact, side: ContactSide): string {
+  return visibleSurfaces(contact, side)
+    .map((surface) => surfaceText(contact, side, surface))
+    .join(', ')
+}
+
 // Flattened, human-readable text per row so the table's filter searches what
 // the user actually sees, not raw Contact/Surface objects.
 const rows = computed<ContactRow[]>(() =>
-  scopedContacts.value.map((contact) => ({
+  listedContacts.value.map((contact) => ({
     contact,
     contactLabel: contactLabel(contact),
     scenarioNames: scenarioNamesOf(contact).join(', '),
-    donorLabel: surfaceDetail(contact.donorSurface),
-    recipientLabel: surfaceDetail(contact.recipientSurface),
+    donorLabel: sideText(contact, 'donor'),
+    recipientLabel: sideText(contact, 'recipient'),
   })),
 )
 
-type Side = 'donorSurface' | 'recipientSurface'
+// A selection is one surface of one contact, not a bare surface: a batch of
+// contacts shares a single item surface, and each of those contacts still
+// needs its own sample.
+const selectionKey = (contact: Contact, surface: Surface) => `${contact.id}|${surface.id}`
 
-// A selection is one side of one contact ("<contact id>|<side>"), not a bare
-// surface: a batch of contacts shares a single item surface, and each of
-// those contacts still needs its own sample.
-const selectionKey = (contact: Contact, side: Side) => `${contact.id}|${side}`
-
-function isSelected(contact: Contact, side: Side): boolean {
-  return !!contact[side] && surfaceIds.value.includes(selectionKey(contact, side))
+function isSelected(contact: Contact, surface: Surface): boolean {
+  return surfaceIds.value.includes(selectionKey(contact, surface))
 }
 
-function toggleSurface(contact: Contact, side: Side) {
-  if (!contact[side]) return
-  const key = selectionKey(contact, side)
+function isPlanned(contact: Contact, side: ContactSide, surface: Surface): boolean {
+  return isPlannedSampleSurface(contact, contactTemplateFor(contact), side, surface.id)
+}
+
+function toggleSurface(contact: Contact, surface: Surface) {
+  const key = selectionKey(contact, surface)
   const next = new Set(surfaceIds.value)
   if (next.has(key)) next.delete(key)
   else next.add(key)
   surfaceIds.value = [...next]
 }
 
-// Contacts that have a surface on one side, for the header's select-all.
-function sideContacts(side: Side): Contact[] {
-  return scopedContacts.value.filter((contact) => !!contact[side])
+// Every selection key of one side, for the header's select-all.
+function sideKeys(side: ContactSide): string[] {
+  return listedContacts.value.flatMap((contact) =>
+    visibleSurfaces(contact, side).map((surface) => selectionKey(contact, surface)),
+  )
 }
 
-function sideState(side: Side): boolean | 'indeterminate' {
-  const contacts = sideContacts(side)
-  const selected = contacts.filter((contact) => isSelected(contact, side)).length
+function sideState(side: ContactSide): boolean | 'indeterminate' {
+  const keys = sideKeys(side)
+  const selected = keys.filter((key) => surfaceIds.value.includes(key)).length
   if (!selected) return false
-  return selected === contacts.length ? true : 'indeterminate'
+  return selected === keys.length ? true : 'indeterminate'
 }
 
-function toggleSide(side: Side) {
-  const keys = sideContacts(side).map((contact) => selectionKey(contact, side))
+function toggleSide(side: ContactSide) {
+  const keys = sideKeys(side)
   const next = new Set(surfaceIds.value)
   if (sideState(side) === true) keys.forEach((key) => next.delete(key))
   else keys.forEach((key) => next.add(key))
   surfaceIds.value = [...next]
+}
+
+// The surfaces marked "To be sampled" in their contact template that have no sample yet.
+const plannedKeys = computed(() =>
+  scopedContacts.value.flatMap((contact) =>
+    (['donor', 'recipient'] as const).flatMap((side) =>
+      contactSideSurfaces(contact, side)
+        .filter((surface) => isPlanned(contact, side, surface))
+        .map((surface) => selectionKey(contact, surface))
+        .filter((key) => !props.sampledKeys?.has(key)),
+    ),
+  ),
+)
+
+function selectPlanned() {
+  surfaceIds.value = [...new Set([...surfaceIds.value, ...plannedKeys.value])]
 }
 
 const view = useTableView(rows, {
@@ -132,6 +220,11 @@ const columns: TableColumn<ContactRow>[] = [
   { id: 'donor', header: 'Donor' },
   { id: 'recipient', header: 'Recipient' },
 ]
+
+const sides = [
+  { side: 'donor' as const, label: 'Donor' },
+  { side: 'recipient' as const, label: 'Recipient' },
+]
 </script>
 
 <template>
@@ -143,14 +236,36 @@ const columns: TableColumn<ContactRow>[] = [
         placeholder="Keyword Search"
         class="w-full max-w-sm"
       />
-      <TableFilterDrawer
-        :active-count="scenarioFilter === 'all' ? 0 : 1"
-        @reset="scenarioFilter = 'all'"
-      >
-        <UFormField label="Scenario">
-          <USelect v-model="scenarioFilter" :items="scenarioOptions" class="w-full" />
-        </UFormField>
-      </TableFilterDrawer>
+      <div class="flex items-center gap-2">
+        <UButton
+          :label="`Select planned surfaces (${plannedKeys.length})`"
+          icon="i-lucide-test-tube"
+          variant="outline"
+          :disabled="!plannedKeys.length"
+          @click="selectPlanned"
+        />
+        <TableFilterDrawer
+          :active-count="scenarioFilter === 'all' ? 0 : 1"
+          @reset="scenarioFilter = 'all'"
+        >
+          <UFormField label="Scenario">
+            <USelect v-model="scenarioFilter" :items="scenarioOptions" class="w-full" />
+          </UFormField>
+        </TableFilterDrawer>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <p class="text-sm text-muted">
+        <UIcon name="i-lucide-test-tube" class="align-middle" /> marks surfaces planned for sampling
+        in their contact template.
+        <template v-if="!listingAll">Only those are listed.</template>
+      </p>
+      <USwitch
+        v-if="hasPlanned"
+        v-model="showAll"
+        :label="showAll ? 'Show other surfaces' : `Show other surfaces (${hiddenCount})`"
+        size="sm"
+      />
     </div>
     <div class="border border-default rounded-md overflow-hidden">
       <UTable
@@ -159,66 +274,56 @@ const columns: TableColumn<ContactRow>[] = [
         :data="view.rows"
         :columns="columns"
         :get-row-id="(row: ContactRow) => row.contact.id"
-        empty="No surfaces yet. Add an actual contact first."
+        :empty="
+          scopedContacts.length
+            ? 'No surfaces match.'
+            : 'No surfaces yet. Add an actual contact first.'
+        "
         sticky
         class="max-h-72"
       >
         <template #scenario-cell="{ row }"
           ><ScenarioBadges :names="scenarioNamesOf(row.original.contact)"
         /></template>
-        <template #donor-header>
+        <template v-for="{ side, label } in sides" :key="side" #[`${side}-header`]>
           <label class="flex items-center gap-2 cursor-pointer">
             <UCheckbox
-              :model-value="sideState('donorSurface')"
-              :disabled="!sideContacts('donorSurface').length"
-              @update:model-value="toggleSide('donorSurface')"
+              :model-value="sideState(side)"
+              :disabled="!sideKeys(side).length"
+              @update:model-value="toggleSide(side)"
             />
-            <span class="font-semibold">Donor</span>
+            <span class="font-semibold">{{ label }}</span>
           </label>
         </template>
-        <template #donor-cell="{ row: { original: data } }">
-          <label class="flex items-center gap-2 cursor-pointer">
-            <UCheckbox
-              :model-value="isSelected(data.contact, 'donorSurface')"
-              :disabled="!data.contact.donorSurface"
-              @update:model-value="toggleSurface(data.contact, 'donorSurface')"
-            />
-            <span class="flex items-center gap-1.5">
-              <UIcon
-                v-if="surfaceInstanceIcon(data.contact.donorSurface)"
-                :name="surfaceInstanceIcon(data.contact.donorSurface)!"
-                class="shrink-0"
+        <template
+          v-for="{ side } in sides"
+          :key="side"
+          #[`${side}-cell`]="{ row: { original: data } }"
+        >
+          <div class="flex flex-col gap-1">
+            <span v-if="!visibleSurfaces(data.contact, side).length" class="text-muted">—</span>
+            <label
+              v-for="surface in visibleSurfaces(data.contact, side)"
+              :key="surface.id"
+              class="flex items-center gap-2 cursor-pointer"
+            >
+              <UCheckbox
+                :model-value="isSelected(data.contact, surface)"
+                @update:model-value="toggleSurface(data.contact, surface)"
               />
-              {{ data.donorLabel }}
-            </span>
-          </label>
-        </template>
-        <template #recipient-header>
-          <label class="flex items-center gap-2 cursor-pointer">
-            <UCheckbox
-              :model-value="sideState('recipientSurface')"
-              :disabled="!sideContacts('recipientSurface').length"
-              @update:model-value="toggleSide('recipientSurface')"
-            />
-            <span class="font-semibold">Recipient</span>
-          </label>
-        </template>
-        <template #recipient-cell="{ row: { original: data } }">
-          <label class="flex items-center gap-2 cursor-pointer">
-            <UCheckbox
-              :model-value="isSelected(data.contact, 'recipientSurface')"
-              :disabled="!data.contact.recipientSurface"
-              @update:model-value="toggleSurface(data.contact, 'recipientSurface')"
-            />
-            <span class="flex items-center gap-1.5">
-              <UIcon
-                v-if="surfaceInstanceIcon(data.contact.recipientSurface)"
-                :name="surfaceInstanceIcon(data.contact.recipientSurface)!"
-                class="shrink-0"
-              />
-              {{ data.recipientLabel }}
-            </span>
-          </label>
+              <span class="flex items-center gap-1.5">
+                <UIcon
+                  v-if="surfaceInstanceIcon(surface)"
+                  :name="surfaceInstanceIcon(surface)!"
+                  class="shrink-0"
+                />
+                {{ surfaceText(data.contact, side, surface) }}
+                <UTooltip v-if="isPlanned(data.contact, side, surface)" text="Planned for sampling">
+                  <UIcon name="i-lucide-test-tube" class="shrink-0 text-primary" />
+                </UTooltip>
+              </span>
+            </label>
+          </div>
         </template>
       </UTable>
     </div>

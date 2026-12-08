@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import type { RouteRecordNormalized } from 'vue-router'
 import type { NavigationMenuItem } from '@nuxt/ui'
 import NotificationCenter from '@/components/NotificationCenter.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
@@ -25,6 +26,32 @@ const { labRequestCount, newLabRequestCount, load: loadPendingRequests } = usePe
 if (auth.isAuthenticated) loadPendingRequests()
 
 const routeName = computed(() => route.name?.toString() ?? '')
+
+// A study's pages (details, scenarios, data entry) are reached from several
+// lists, so the list the user came from stays highlighted in the menu.
+const studyLists = ['studies-all', 'studies-laboratory', 'studies-current', 'studies-quality-check']
+const studyPages = ['studies-published', 'studies-edit', 'studies-new', 'data-entry']
+const lastStudyList = ref<string | null>(null)
+watch(
+  routeName,
+  (name) => {
+    if (studyLists.includes(name)) lastStudyList.value = name
+  },
+  { immediate: true },
+)
+const isStudyPage = computed(
+  () => studyPages.includes(routeName.value) || routeName.value.startsWith('scenarios'),
+)
+// The list highlighted for the current route.
+const activeStudyList = computed(() => {
+  if (studyLists.includes(routeName.value)) return routeName.value
+  if (!isStudyPage.value) return null
+  if (lastStudyList.value) return lastStudyList.value
+  // Opened directly: the published version belongs to the public list,
+  // everything else to the laboratory's own studies.
+  if (routeName.value === 'studies-published' || !auth.user?.laboratoryId) return 'studies-all'
+  return 'studies-laboratory'
+})
 
 // Tour targets for whole sections, by the heading that opens them.
 const sectionTourClass: Record<string, string> = {
@@ -71,12 +98,7 @@ const navGroups = computed<NavigationMenuItem[][]>(() =>
             label: 'Studies',
             icon: 'i-lucide-book-open',
             to: { name: 'studies-all' },
-            // The laboratory's own studies have their own entry below.
-            active:
-              routeName.value.startsWith('studies-') &&
-              !['studies-laboratory', 'studies-current', 'studies-quality-check'].includes(
-                routeName.value,
-              ),
+            active: activeStudyList.value === 'studies-all',
             class: 'tour-nav-studies',
           },
           {
@@ -94,6 +116,7 @@ const navGroups = computed<NavigationMenuItem[][]>(() =>
                   label: 'Studies',
                   icon: 'i-lucide-book-marked',
                   to: { name: 'studies-laboratory' },
+                  active: activeStudyList.value === 'studies-laboratory',
                 },
               ]
             : []),
@@ -115,6 +138,7 @@ const navGroups = computed<NavigationMenuItem[][]>(() =>
                   label: 'Quality Check',
                   icon: 'i-lucide-square-check',
                   to: { name: 'studies-quality-check' },
+                  active: activeStudyList.value === 'studies-quality-check',
                 },
               ],
             ]
@@ -129,6 +153,7 @@ const navGroups = computed<NavigationMenuItem[][]>(() =>
                         label: 'Current studies',
                         icon: 'i-lucide-book-dashed',
                         to: { name: 'studies-current' },
+                        active: activeStudyList.value === 'studies-current',
                       },
                     ]
                   : []),
@@ -206,18 +231,34 @@ function initials(firstName?: string, lastName?: string) {
   return `${firstName?.[0] ?? ''}${lastName?.[0] ?? ''}`.toUpperCase()
 }
 
-const breadcrumbItems = computed(() => {
+type Crumb = { label: string; name: string | undefined }
+
+function trail(matched: RouteRecordNormalized[]): Crumb[] {
   // A page in a sidebar section starts its trail at that section's heading.
-  const sectionIndex = route.matched.map((r) => !!r.meta.section).lastIndexOf(true)
-  const items = [
+  const sectionIndex = matched.map((r) => !!r.meta.section).lastIndexOf(true)
+  return [
     ...(sectionIndex >= 0
-      ? [{ label: route.matched[sectionIndex]!.meta.section!, name: undefined }]
+      ? [{ label: matched[sectionIndex]!.meta.section as string, name: undefined }]
       : []),
-    ...route.matched
+    ...matched
       .slice(Math.max(sectionIndex, 0))
       .filter((r) => r.meta.breadcrumb)
       .map((r) => ({ label: r.meta.breadcrumb as string, name: r.name as string | undefined })),
   ]
+}
+
+const breadcrumbItems = computed(() => {
+  let items = trail(route.matched)
+
+  // A study's pages start with the trail of the list the user came from
+  // (e.g. "Laboratory › Studies"), in place of the generic "Studies".
+  const studiesIndex = route.matched.findIndex((r) => r.name === 'studies')
+  if (isStudyPage.value && activeStudyList.value && studiesIndex >= 0) {
+    items = [
+      ...trail(router.resolve({ name: activeStudyList.value }).matched),
+      ...trail(route.matched.slice(studiesIndex + 1)),
+    ]
+  }
 
   if (route.name === 'docs-page') {
     // "Documentation" links back to the overview.

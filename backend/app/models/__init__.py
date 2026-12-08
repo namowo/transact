@@ -20,8 +20,8 @@ from .classification_criteria import ClassificationCriteria
 from .classification_scheme import ClassificationScheme
 from .condition_during_contact import ConditionDuringContact
 from .condition_of_item_part_category import ConditionOfItemPartCategory
-from .contact import Contact
-from .contact_template import ContactTemplate
+from .contact import Contact, ContactSurface
+from .contact_template import ContactTemplate, ContactTemplateSurfaceTemplate
 from .cutting_device import CuttingDevice
 from .cutting_method import CuttingMethod
 from .data_model import DataModel

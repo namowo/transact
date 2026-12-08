@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { watchDebounced } from '@vueuse/core'
 import { keysToCamel } from '@/api/caseConversion'
 import { useFieldArray, useForm } from 'vee-validate'
@@ -34,6 +34,9 @@ import {
   contactTemplateDraftFromContactTemplate,
   emptyContactTemplateDraft,
   isBlankContactTemplateDraft,
+  isContactTemplateChainEnd,
+  contactTemplateChainPosition,
+  upgradeContactTemplateDraft,
   saveContactTemplateDraft,
 } from './contactTemplateDraft'
 import type { ChainSlot, ContactTemplateDraft } from './contactTemplateDraft'
@@ -385,10 +388,12 @@ async function loadForm() {
 function restoreDraftIfPresent() {
   const draft = readDraft()
   if (!draft) return
-  // Drafts saved before chains existed carry no uid / chain link.
+  // Drafts saved before chains existed carry no uid / chain link, and those
+  // saved before a side could hold several surfaces have the old side shape.
   for (const template of draft.values.contactTemplates) {
     template.uid ??= template.id ?? crypto.randomUUID()
     template.followsUid ??= null
+    upgradeContactTemplateDraft(template)
   }
   setValues(draft.values)
   activeStep.value = draft.activeStep
@@ -427,6 +432,18 @@ function addExistingPersistence(persistence: Persistence) {
 function removePersistence(index: number) {
   removePersistenceField(index)
   collapsedPersistencies.value.splice(index, 1)
+}
+
+// Opens a contact template's card (from the chain overview) and scrolls to it.
+function openContactTemplate(uid: string) {
+  const index = contactTemplateFields.value.findIndex((f) => f.value.uid === uid)
+  if (index === -1) return
+  collapsedContactTemplates.value[index] = false
+  void nextTick(() =>
+    document
+      .getElementById(`contact-template-${uid}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+  )
 }
 
 function addContactTemplate() {
@@ -615,7 +632,7 @@ const title = computed(() =>
     :title="title"
     :ui="{
       content:
-        'max-w-3xl top-4 left-1/2 -translate-x-1/2 translate-y-0 h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)]',
+        'max-w-6xl top-4 left-1/2 -translate-x-1/2 translate-y-0 h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)]',
       body: 'flex-1 overflow-y-auto',
     }"
   >
@@ -754,6 +771,13 @@ const title = computed(() =>
 
           <template #3>
             <div class="flex flex-col gap-4">
+              <ContactTemplateChainEditor
+                v-if="contactTemplateFields.length > 0"
+                data-tour="scenario-chain"
+                :drafts="contactTemplateFields.map((f) => f.value)"
+                @move="moveInChain"
+                @select="openContactTemplate"
+              />
               <ContactTemplateCard
                 v-for="(contactTemplateField, index) in contactTemplateFields"
                 :key="contactTemplateField.key"
@@ -761,7 +785,20 @@ const title = computed(() =>
                 :errors="errors"
                 :index="index"
                 :collapsed="collapsedContactTemplates[index]"
+                :id="`contact-template-${contactTemplateField.value.uid}`"
                 :removable="contactTemplateFields.length > 1"
+                :chain-position="
+                  contactTemplateChainPosition(
+                    contactTemplateFields.map((f) => f.value),
+                    contactTemplateField.value.uid,
+                  )
+                "
+                :chain-end="
+                  isContactTemplateChainEnd(
+                    contactTemplateFields.map((f) => f.value),
+                    contactTemplateField.value.uid,
+                  )
+                "
                 @update:collapsed="collapsedContactTemplates[index] = $event"
                 @remove="removeContactTemplate(index)"
                 @duplicate="duplicateContactTemplate(index)"
@@ -774,13 +811,6 @@ const title = computed(() =>
                 variant="outline"
                 class="self-start"
                 @click="addContactTemplate"
-              />
-
-              <ContactTemplateChainEditor
-                v-if="contactTemplateFields.length > 0"
-                data-tour="scenario-chain"
-                :drafts="contactTemplateFields.map((f) => f.value)"
-                @move="moveInChain"
               />
 
               <div class="flex justify-start mt-2">

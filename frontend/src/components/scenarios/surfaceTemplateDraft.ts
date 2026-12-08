@@ -1,15 +1,17 @@
 import { createSurfaceTemplate, updateSurfaceTemplate } from '@/api/surfaceTemplates'
 import type { SurfaceTemplate } from '@/api/types'
 
+// Whether a contact template side is an individual or an item. Chosen once
+// per side, since all of a side's surfaces belong to the same object. It
+// only decides which fields to show while planning; the individual itself
+// is entered later, during data entry, against the actual Surface.
+export type SurfaceKind = 'individual' | 'item'
+
+// The fields of one surface of a side; the side's kind and item live on
+// ContactSideDraft.
 export interface SurfaceTemplateDraft {
-  // null until the user explicitly picks Individual or Item - the field
-  // sections below only render once a kind is chosen. This "kind" only
-  // decides which fields to show while planning; the individual/item
-  // itself is entered later, during data entry, against the actual Surface.
-  kind: 'individual' | 'item' | null
   locationOfBodyCategoryId: string | null
   bodyPartConditionCategoryId: string | null
-  itemId: string | null
   itemPartsCategoryId: string | null
   conditionOfItemPartCategoryId: string | null
   surfaceMaterialCategoryId: string | null
@@ -21,10 +23,8 @@ export interface SurfaceTemplateDraft {
 
 export function emptySurfaceTemplateDraft(): SurfaceTemplateDraft {
   return {
-    kind: null,
     locationOfBodyCategoryId: null,
     bodyPartConditionCategoryId: null,
-    itemId: null,
     itemPartsCategoryId: null,
     conditionOfItemPartCategoryId: null,
     surfaceMaterialCategoryId: null,
@@ -35,7 +35,10 @@ export function emptySurfaceTemplateDraft(): SurfaceTemplateDraft {
   }
 }
 
-function inferSurfaceTemplateKind(template: SurfaceTemplate): 'individual' | 'item' | null {
+export function inferSurfaceTemplateKind(
+  template: SurfaceTemplate | null | undefined,
+): SurfaceKind | null {
+  if (!template) return null
   // itemId itself may be null even for an "item" template - the actual
   // item is chosen later, during data entry. Look at whichever category
   // fields are populated instead, since those are kind-specific.
@@ -70,10 +73,8 @@ export function surfaceTemplateDraftFromSurfaceTemplate(
 ): SurfaceTemplateDraft {
   if (!template) return emptySurfaceTemplateDraft()
   return {
-    kind: inferSurfaceTemplateKind(template),
     locationOfBodyCategoryId: template.locationOfBodyCategoryId ?? null,
     bodyPartConditionCategoryId: template.bodyPartConditionCategoryId ?? null,
-    itemId: template.itemId ?? null,
     itemPartsCategoryId: template.itemPartsCategoryId ?? null,
     conditionOfItemPartCategoryId: template.conditionOfItemPartCategoryId ?? null,
     surfaceMaterialCategoryId: template.surfaceMaterialCategoryId ?? null,
@@ -84,9 +85,13 @@ export function surfaceTemplateDraftFromSurfaceTemplate(
   }
 }
 
-function isBlankDraft(draft: SurfaceTemplateDraft): boolean {
-  if (draft.kind === null) return true
-  if (draft.kind === 'individual') {
+export function isBlankSurfaceTemplateDraft(
+  draft: SurfaceTemplateDraft,
+  kind: SurfaceKind | null,
+  itemId: string | null,
+): boolean {
+  if (kind === null) return true
+  if (kind === 'individual') {
     return (
       !draft.locationOfBodyCategoryId &&
       !draft.bodyPartConditionCategoryId &&
@@ -95,7 +100,7 @@ function isBlankDraft(draft: SurfaceTemplateDraft): boolean {
     )
   }
   return (
-    !draft.itemId &&
+    !itemId &&
     !draft.itemPartsCategoryId &&
     !draft.conditionOfItemPartCategoryId &&
     !draft.itemSurfaceMaterialCategoryId
@@ -103,27 +108,26 @@ function isBlankDraft(draft: SurfaceTemplateDraft): boolean {
 }
 
 // Persists the SurfaceTemplate row, creating or updating it as needed.
-// Returns null for a draft that's still entirely empty, so an unused
-// donor/recipient slot doesn't produce a stray SurfaceTemplate row.
+// Returns the existing id (or null) for a draft that's still entirely
+// empty, so an unused surface doesn't produce a stray SurfaceTemplate row.
 export async function saveSurfaceTemplateDraft(
   draft: SurfaceTemplateDraft,
+  kind: SurfaceKind | null,
+  itemId: string | null,
   existingSurfaceTemplateId: string | null,
 ): Promise<string | null> {
-  if (isBlankDraft(draft)) return existingSurfaceTemplateId
+  if (isBlankSurfaceTemplateDraft(draft, kind, itemId)) return existingSurfaceTemplateId
 
+  const isItem = kind === 'item'
   const payload = {
-    itemId: draft.kind === 'item' ? draft.itemId : null,
-    locationOfBodyCategoryId:
-      draft.kind === 'individual' ? draft.locationOfBodyCategoryId : null,
-    bodyPartConditionCategoryId:
-      draft.kind === 'individual' ? draft.bodyPartConditionCategoryId : null,
-    itemPartsCategoryId: draft.kind === 'item' ? draft.itemPartsCategoryId : null,
-    conditionOfItemPartCategoryId:
-      draft.kind === 'item' ? draft.conditionOfItemPartCategoryId : null,
-    surfaceMaterialCategoryId: draft.kind === 'individual' ? draft.surfaceMaterialCategoryId : null,
-    itemSurfaceMaterialCategoryId:
-      draft.kind === 'item' ? draft.itemSurfaceMaterialCategoryId : null,
-    sourceOfDnaCategoryIds: draft.kind === 'individual' ? draft.sourceOfDnaCategoryIds : [],
+    itemId: isItem ? itemId : null,
+    locationOfBodyCategoryId: isItem ? null : draft.locationOfBodyCategoryId,
+    bodyPartConditionCategoryId: isItem ? null : draft.bodyPartConditionCategoryId,
+    itemPartsCategoryId: isItem ? draft.itemPartsCategoryId : null,
+    conditionOfItemPartCategoryId: isItem ? draft.conditionOfItemPartCategoryId : null,
+    surfaceMaterialCategoryId: isItem ? null : draft.surfaceMaterialCategoryId,
+    itemSurfaceMaterialCategoryId: isItem ? draft.itemSurfaceMaterialCategoryId : null,
+    sourceOfDnaCategoryIds: isItem ? [] : draft.sourceOfDnaCategoryIds,
     backgroundDna: draft.backgroundDna,
     furtherDescriptionOfBackgroundAndPrevalence: draft.furtherDescription || null,
   }

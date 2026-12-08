@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useConfirm } from '@/composables/useConfirm'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { samplingMethodApi } from '@/api/methods'
@@ -6,6 +7,8 @@ import { getLabMethodConfig, type MethodFieldConfig } from '@/data/labMethods'
 import type { SamplingMethod } from '@/api/types'
 import SamplingMethodFormModal from './SamplingMethodFormModal.vue'
 import TablePagination from '@/components/ui/TablePagination.vue'
+
+const confirm = useConfirm()
 
 const auth = useAuthStore()
 const laboratoryId = computed(() => auth.user?.laboratoryId ?? null)
@@ -137,7 +140,7 @@ function openDuplicate(row: SamplingMethod) {
 }
 
 async function deleteRow(row: SamplingMethod) {
-  if (!window.confirm('Delete this entry? This cannot be undone.')) return
+  if (!(await confirm.askDelete('this entry', 'Delete entry'))) return
   try {
     await samplingMethodApi.delete(row.id)
     items.value = items.value.filter((item) => item.id !== row.id)

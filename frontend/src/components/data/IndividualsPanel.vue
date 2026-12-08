@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useToast } from '@nuxt/ui/composables'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useForm } from 'vee-validate'
 import * as yup from 'yup'
@@ -24,6 +25,12 @@ import { expandColumn, sortHeader } from '@/composables/tableColumns'
 import TableFilterDrawer from '@/components/ui/TableFilterDrawer.vue'
 import TablePagination from '@/components/ui/TablePagination.vue'
 import TableLoadingSkeleton from '@/components/ui/TableLoadingSkeleton.vue'
+import SelectionActionBar from '@/components/ui/SelectionActionBar.vue'
+import SelectModeButton from '@/components/ui/SelectModeButton.vue'
+import { useRowSelection } from '@/composables/useRowSelection'
+import { useBulkDelete } from '@/composables/useBulkDelete'
+import { useBulkUpdate } from '@/composables/useBulkUpdate'
+import { scenarioBulkMenu } from './scenarioBulkMenu'
 
 const props = defineProps<{ studyId: string; scenarios: Scenario[]; scenarioId: string | null }>()
 
@@ -170,7 +177,88 @@ const view = useTableView(individualGroups, {
   sortAccessors: { sex: sexName, shedding: sheddingName },
 })
 
+const selection = useRowSelection({
+  pageRows: () => view.rows,
+  matchingRows: () => view.filteredRows,
+  getId: (group: IndividualGroup) => group.key,
+  disabled: readOnly,
+})
+
+// Rows group identical individuals, so the bar counts (and deletes) the
+// individuals inside the selected rows.
+const selectedMembers = computed(() => selection.selectedRows.value.flatMap((g) => g.members))
+const matchingMemberCount = computed(() =>
+  view.filteredRows.reduce((sum, group) => sum + group.members.length, 0),
+)
+
+const bulkDelete = useBulkDelete({
+  noun: ['individual', 'individuals'],
+  getId: (individual: Individual) => individual.id,
+  remove: (individual) => deleteIndividual(individual.id),
+  onRemoved: (ids) => {
+    individuals.value = individuals.value.filter((candidate) => !ids.has(candidate.id))
+    usedIndividualIds.value = new Set([...usedIndividualIds.value].filter((id) => !ids.has(id)))
+  },
+  note: (rows) => {
+    const used = rows.filter((member) => usedIndividualIds.value.has(member.id)).length
+    if (!used) return undefined
+    return `${used} of them ${used > 1 ? 'are' : 'is'} already used in a recorded contact, which will lose its individual.`
+  },
+})
+
+// -- Scenarios of the selected individuals (selection bar) --
+
+const bulkUpdate = useBulkUpdate()
+const bulkToast = useToast()
+
+function replaceIndividuals(updated: Individual[]) {
+  const byId = new Map(updated.map((individual) => [individual.id, individual]))
+  individuals.value = individuals.value.map((individual) => byId.get(individual.id) ?? individual)
+}
+
+async function addSelectedToScenario(scenarioId: string) {
+  const rows = selectedMembers.value.filter((m) => !m.scenarioIds?.includes(scenarioId))
+  replaceIndividuals(
+    await bulkUpdate.run(
+      rows,
+      (m) => updateIndividual(m.id, { scenarioIds: [...(m.scenarioIds ?? []), scenarioId] }),
+      'individuals',
+    ),
+  )
+}
+
+// An individual needs at least one scenario; those that would lose their
+// last one are left as they are.
+async function removeSelectedFromScenario(scenarioId: string) {
+  const having = selectedMembers.value.filter((m) => m.scenarioIds?.includes(scenarioId))
+  const rows = having.filter((m) => (m.scenarioIds ?? []).length > 1)
+  const kept = having.length - rows.length
+  if (kept) {
+    bulkToast.add({
+      color: 'warning',
+      title: `${kept} ${kept === 1 ? 'individual keeps' : 'individuals keep'} this scenario`,
+      description: 'It is their only scenario.',
+    })
+  }
+  if (!rows.length) return
+  replaceIndividuals(
+    await bulkUpdate.run(
+      rows,
+      (m) =>
+        updateIndividual(m.id, {
+          scenarioIds: (m.scenarioIds ?? []).filter((id) => id !== scenarioId),
+        }),
+      'individuals',
+    ),
+  )
+}
+
+const scenarioMenu = computed(() =>
+  scenarioBulkMenu(props.scenarios, addSelectedToScenario, removeSelectedFromScenario),
+)
+
 const columns = computed<TableColumn<IndividualGroup>[]>(() => [
+  ...selection.columns.value,
   expandColumn(),
   { id: 'index', header: '#', meta: { class: { td: 'w-12' } } },
   { id: 'count', header: 'Count', meta: { class: { td: 'w-20' } } },
@@ -178,7 +266,7 @@ const columns = computed<TableColumn<IndividualGroup>[]>(() => [
   { id: 'age', accessorKey: 'age', header: sortHeader('Age') },
   { id: 'shedding', header: sortHeader('DNA shedding propensity') },
   { id: 'scenarioNames', accessorKey: 'scenarioNames', header: sortHeader('Scenario') },
-  ...(readOnly.value ? [] : [{ id: 'actions', header: '', meta: { class: { td: 'w-24' } } }]),
+  ...(readOnly.value ? [] : [{ id: 'actions', header: '', meta: { class: { td: 'w-12' } } }]),
 ])
 
 const memberColumns = computed<TableColumn<Individual>[]>(() => [
@@ -640,6 +728,7 @@ async function saveMemberField(member: Individual, patch: Partial<Individual>) {
             :variant="editMode ? 'solid' : 'outline'"
             @click="toggleEditMode()"
           />
+          <SelectModeButton v-if="!readOnly" v-model="selection.active.value" />
           <TableFilterDrawer :active-count="view.activeFilterCount" @reset="view.resetFilters()">
             <UFormField label="Sex">
               <UInput v-model="view.filters.sex" placeholder="Search by sex" class="w-full" />
@@ -707,25 +796,15 @@ async function saveMemberField(member: Individual, patch: Partial<Individual>) {
             ><ScenarioBadges :names="groupScenarioNames(row.original)"
           /></template>
           <template #actions-cell="{ row: { original: data } }">
-            <span class="flex items-center justify-end gap-1">
+            <UDropdownMenu :items="menuItems(data)" :content="{ align: 'end' }">
               <UButton
-                icon="i-lucide-pencil"
+                icon="i-lucide-more-vertical"
                 color="neutral"
                 variant="ghost"
                 square
-                aria-label="Edit group"
-                @click="openEditGroupDialog(data)"
+                aria-label="Individual options"
               />
-              <UDropdownMenu :items="menuItems(data)" :content="{ align: 'end' }">
-                <UButton
-                  icon="i-lucide-more-vertical"
-                  color="neutral"
-                  variant="ghost"
-                  square
-                  aria-label="Individual options"
-                />
-              </UDropdownMenu>
-            </span>
+            </UDropdownMenu>
           </template>
 
           <template #expanded="{ row: { original: group } }">
@@ -861,6 +940,39 @@ async function saveMemberField(member: Individual, patch: Partial<Individual>) {
         v-model:page-size="view.pageSize"
         :total="view.total"
       />
+      <SelectionActionBar
+        :active="selection.active.value"
+        :count="selectedMembers.length"
+        :total="matchingMemberCount"
+        :all-selected="selection.allSelected.value"
+        :noun="['individual', 'individuals']"
+        @select-all="selection.selectAll"
+        @clear="selection.clear"
+        @done="selection.active.value = false"
+      >
+        <UDropdownMenu :items="scenarioMenu" :content="{ align: 'center', side: 'top' }">
+          <UButton
+            label="Scenarios"
+            icon="i-lucide-layers"
+            trailing-icon="i-lucide-chevron-up"
+            color="neutral"
+            variant="soft"
+            size="sm"
+            :disabled="!selectedMembers.length"
+            :loading="bulkUpdate.running.value"
+          />
+        </UDropdownMenu>
+        <UButton
+          label="Delete"
+          icon="i-lucide-trash-2"
+          color="error"
+          variant="soft"
+          size="sm"
+          :loading="bulkDelete.deleting.value"
+          :disabled="!selectedMembers.length"
+          @click="bulkDelete.confirmDelete(selectedMembers)"
+        />
+      </SelectionActionBar>
     </div>
 
     <UModal

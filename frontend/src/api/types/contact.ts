@@ -36,6 +36,12 @@ export interface ConditionDuringContactInput {
 export interface Contact {
   id: string
   contactTemplateId?: string | null
+  // In the order of the template's surfaces. Missing in study versions
+  // published before a side could hold several surfaces; read them with
+  // contactSideSurfaces.
+  donorSurfaces?: Surface[]
+  recipientSurfaces?: Surface[]
+  // The first surface of each side, standing for the side's individual or item.
   donorSurfaceId?: string | null
   donorSurface?: Surface | null
   recipientSurfaceId?: string | null
@@ -61,8 +67,9 @@ export interface Contact {
 
 export interface ContactInput {
   contactTemplateId?: string
-  donorSurfaceId?: string | null
-  recipientSurfaceId?: string | null
+  // Each list replaces that side's surfaces; leave it out to keep them.
+  donorSurfaceIds?: string[]
+  recipientSurfaceIds?: string[]
   name?: string | null
   previousContactId?: string | null
   duration?: number | null

@@ -39,8 +39,12 @@ from app.core.permissions import (
     study_ids_of_sample,
     study_ids_of_surface,
 )
-from app.models.contact import Contact
-from app.models.contact_template import ContactTemplate, scenario_contact_template
+from app.models.contact import Contact, ContactSurface
+from app.models.contact_template import (
+    ContactTemplate,
+    ContactTemplateSurfaceTemplate,
+    scenario_contact_template,
+)
 from app.models.laboratory import Laboratory
 from app.models.persistence import Persistence
 from app.models.result import Result
@@ -167,11 +171,8 @@ async def studies_of_contact_template(db: AsyncSession, template_id: UUID) -> se
 
 
 async def studies_of_surface_template(db: AsyncSession, surface_template_id: UUID) -> set:
-    templates = select(ContactTemplate.id).where(
-        or_(
-            ContactTemplate.donor_surface_template_id == surface_template_id,
-            ContactTemplate.recipient_surface_template_id == surface_template_id,
-        )
+    templates = select(ContactTemplateSurfaceTemplate.contact_template_id).where(
+        ContactTemplateSurfaceTemplate.surface_template_id == surface_template_id
     )
     ids = await _ids(db, _studies_of_scenarios(_scenarios_of_contact_templates(templates)))
     surfaces = (
@@ -204,9 +205,7 @@ async def studies_of_surface(db: AsyncSession, surface_id: UUID) -> set:
     ids = await study_ids_of_surface(db, surface_id)
     contacts = (
         await db.execute(
-            select(Contact.id).where(
-                or_(Contact.donor_surface_id == surface_id, Contact.recipient_surface_id == surface_id)
-            )
+            select(ContactSurface.contact_id).where(ContactSurface.surface_id == surface_id)
         )
     ).scalars()
     for contact_id in contacts:

@@ -15,6 +15,7 @@ import {
   templateName,
   surfaceInstanceIcon,
   surfaceInstanceDetail,
+  contactSurfaces,
 } from '@/components/data/contactTemplateLabel'
 import { useIndividualOptions } from '@/components/scenarios/individualOptions'
 import { useConfirm } from '@/composables/useConfirm'
@@ -42,6 +43,10 @@ import { useTableView } from '@/composables/useTableView'
 import { expandColumn } from '@/composables/tableColumns'
 import TableFilterDrawer from '@/components/ui/TableFilterDrawer.vue'
 import TablePagination from '@/components/ui/TablePagination.vue'
+import SelectionActionBar from '@/components/ui/SelectionActionBar.vue'
+import SelectModeButton from '@/components/ui/SelectModeButton.vue'
+import { useRowSelection } from '@/composables/useRowSelection'
+import { useBulkDelete } from '@/composables/useBulkDelete'
 import TableLoadingSkeleton from '@/components/ui/TableLoadingSkeleton.vue'
 
 const confirm = useConfirm()
@@ -335,8 +340,7 @@ const surfaceScenarios = computed<Record<string, string[]>>(() => {
   const map: Record<string, Set<string>> = {}
   for (const contact of contacts.value) {
     const names = contactScenarioNames(contact)
-    for (const surface of [contact.donorSurface, contact.recipientSurface]) {
-      if (!surface) continue
+    for (const surface of contactSurfaces(contact)) {
       for (const name of names) (map[surface.id] ??= new Set()).add(name)
     }
   }
@@ -731,7 +735,31 @@ const contactView = useTableView(contactGroups, {
   filters: { scenario: { field: 'scenarioNames' } },
 })
 
+const contactSelection = useRowSelection({
+  pageRows: () => contactView.rows,
+  matchingRows: () => contactView.filteredRows,
+  getId: (group: ContactGroup) => group.key,
+  disabled: readOnly,
+})
+
+// Rows group batch-created contacts, so the bar counts (and deletes) the
+// contacts inside the selected rows.
+const selectedContacts = computed(() =>
+  contactSelection.selectedRows.value.flatMap((group) => group.members),
+)
+const matchingContactCount = computed(() =>
+  contactView.filteredRows.reduce((sum, group) => sum + group.members.length, 0),
+)
+
+const bulkDeleteContacts = useBulkDelete({
+  noun: ['contact', 'contacts'],
+  getId: (contact: Contact) => contact.id,
+  remove: (contact) => deleteContact(contact.id),
+  onRemoved: (ids) => (contacts.value = contacts.value.filter((c) => !ids.has(c.id))),
+})
+
 const groupColumns = computed<TableColumn<ContactGroup>[]>(() => [
+  ...contactSelection.columns.value,
   expandColumn(),
   { id: 'template', header: 'Contact template' },
   { id: 'donor', header: 'Donor' },
@@ -1066,6 +1094,7 @@ watch(
                     :disabled="!visibleContacts.length"
                     @click="editingNames = !editingNames"
                   />
+                  <SelectModeButton v-if="!readOnly" v-model="contactSelection.active.value" />
                   <TableFilterDrawer
                     :active-count="contactView.activeFilterCount"
                     @reset="contactView.resetFilters()"
@@ -1269,6 +1298,27 @@ watch(
                 v-model:page-size="contactView.pageSize"
                 :total="contactView.total"
               />
+              <SelectionActionBar
+                :active="contactSelection.active.value"
+                :count="selectedContacts.length"
+                :total="matchingContactCount"
+                :all-selected="contactSelection.allSelected.value"
+                :noun="['contact', 'contacts']"
+                @select-all="contactSelection.selectAll"
+                @clear="contactSelection.clear"
+                @done="contactSelection.active.value = false"
+              >
+                <UButton
+                  label="Delete"
+                  icon="i-lucide-trash-2"
+                  color="error"
+                  variant="soft"
+                  size="sm"
+                  :loading="bulkDeleteContacts.deleting.value"
+                  :disabled="!selectedContacts.length"
+                  @click="bulkDeleteContacts.confirmDelete(selectedContacts)"
+                />
+              </SelectionActionBar>
             </div>
 
             <ContactInstanceDialog

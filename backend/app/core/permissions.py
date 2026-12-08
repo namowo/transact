@@ -211,24 +211,22 @@ async def study_ids_of_surface_template(
 
     The item a surface template references is deliberately not considered:
     items are a shared catalog, and referencing one doesn't change it."""
-    from sqlalchemy import or_
 
-    from app.models.contact_template import ContactTemplate, scenario_contact_template
+    from app.models.contact_template import (
+        ContactTemplateSurfaceTemplate,
+        scenario_contact_template,
+    )
 
     if surface_template_id is None:
         return set()
     result = await db.execute(
         select(scenario_contact_template.c.scenario_id)
         .join(
-            ContactTemplate,
-            ContactTemplate.id == scenario_contact_template.c.contact_template_id,
+            ContactTemplateSurfaceTemplate,
+            ContactTemplateSurfaceTemplate.contact_template_id
+            == scenario_contact_template.c.contact_template_id,
         )
-        .where(
-            or_(
-                ContactTemplate.donor_surface_template_id == surface_template_id,
-                ContactTemplate.recipient_surface_template_id == surface_template_id,
-            )
-        )
+        .where(ContactTemplateSurfaceTemplate.surface_template_id == surface_template_id)
     )
     return await study_ids_of_scenarios(db, result.scalars())
 
@@ -285,8 +283,9 @@ async def study_ids_of_contact(db: AsyncSession, contact_id: Optional[UUID]) -> 
     contact = await db.get(Contact, contact_id)
     if contact is None:
         return set()
-    ids = await study_ids_of_surface(db, contact.donor_surface_id)
-    ids |= await study_ids_of_surface(db, contact.recipient_surface_id)
+    ids = set()
+    for link in contact.surface_links:
+        ids |= await study_ids_of_surface(db, link.surface_id)
     result = await db.execute(select(Sample.study_id).where(Sample.contact_id == contact_id))
     ids |= set(result.scalars())
     return ids
