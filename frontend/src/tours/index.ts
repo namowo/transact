@@ -311,7 +311,7 @@ const newStudy: TourDefinition = {
       onClose: 'add-scenario',
       title: 'Contact templates',
       description:
-        'Each contact template describes one planned contact: the donor and recipient surface, its duration, pressure, friction, contact area and the activity. Add one for every contact of the scenario.',
+        'Each contact template describes one planned contact: the donor and recipient with the surfaces touched, its duration, pressure, friction, contact area and the activity. Mark the surfaces you plan to sample as To be sampled. Add one for every contact of the scenario.',
     },
     {
       id: 'scenario-chain',
@@ -565,7 +565,7 @@ const dataEntryTour: TourDefinition = {
       onClose: 'samples-csv',
       title: 'Add samples',
       description:
-        "First pick the surfaces, the sampling and extraction method and an optional name template such as 'Sample {##}'. Then adjust each name and enter the elution volume and area.",
+        "First pick the surfaces ('Select planned surfaces' picks the ones marked To be sampled in the contact templates), the sampling and extraction method and an optional name template such as 'Sample {##}'. Then adjust each name and enter the elution volume and area.",
       hint: 'Work through both steps and save, or "Cancel" to skip.',
       waitFor: { disappears: target('sample-dialog') },
     },

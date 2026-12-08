@@ -1,74 +1,74 @@
 import { createSurface } from '@/api/surfaces'
-import type { Surface, SurfaceTemplate } from '@/api/types'
+import type { ContactTemplateSurfaceTemplate, Surface, SurfaceTemplate } from '@/api/types'
 
-// Fills in a SurfaceTemplate slot with a real Individual or Item to produce
-// an actual Surface. By default each actual Contact gets its own
-// freshly-created Surface row per slot, but setting existingSurfaceId
-// reuses a Surface already created for an earlier Contact instead - needed
-// to chain contacts (e.g. the item surface a donor touched is the same one
-// later touched by a recipient).
+// Fills in one of a side's SurfaceTemplates to produce an actual Surface.
+// By default each actual Contact gets its own freshly-created Surface, but
+// setting existingSurfaceId reuses a Surface already created for an earlier
+// Contact instead - needed to chain contacts (e.g. the item surface a donor
+// touched is the same one later touched by a recipient).
 export interface SurfaceInstanceDraft {
-  individualId: string | null
   conditionOfItemPartCategoryId: string | null
   existingSurfaceId: string | null
 }
 
+// One side of an actual contact: the individual (for an individual side)
+// and one SurfaceInstanceDraft per surface of the template's side, by position.
+export interface SideInstanceDraft {
+  individualId: string | null
+  surfaces: SurfaceInstanceDraft[]
+}
+
 export function emptySurfaceInstanceDraft(): SurfaceInstanceDraft {
-  return {
-    individualId: null,
-    conditionOfItemPartCategoryId: null,
-    existingSurfaceId: null,
-  }
+  return { conditionOfItemPartCategoryId: null, existingSurfaceId: null }
 }
 
-function isBlankDraft(draft: SurfaceInstanceDraft): boolean {
-  return (
-    draft.individualId === null &&
-    draft.conditionOfItemPartCategoryId === null &&
-    draft.existingSurfaceId === null
-  )
+export function emptySideInstanceDraft(): SideInstanceDraft {
+  return { individualId: null, surfaces: [] }
 }
 
-// Creates a Surface instantiating the given template, or returns the
-// existing one the draft points to when reusing a prior Contact's surface.
-// Returns null when the template itself is missing or the draft is entirely
-// blank, so an unused slot doesn't produce a stray Surface row.
-export async function saveSurfaceInstanceDraft(
+// The draft for the template's surface at `index`, created on first use.
+export function surfaceInstanceDraftAt(
+  side: SideInstanceDraft,
+  index: number,
+): SurfaceInstanceDraft {
+  while (side.surfaces.length <= index) side.surfaces.push(emptySurfaceInstanceDraft())
+  return side.surfaces[index]!
+}
+
+function createSurfaceInstance(
+  template: SurfaceTemplate,
+  individualId: string | null,
   draft: SurfaceInstanceDraft,
-  template: SurfaceTemplate | null,
-  existingSurfaces?: Surface[],
-): Promise<Surface | null> {
-  if (!template || isBlankDraft(draft)) return null
-  if (draft.existingSurfaceId) {
-    return existingSurfaces?.find((s) => s.id === draft.existingSurfaceId) ?? null
-  }
-  return createSurfaceInstance(draft, template)
-}
-
-// Like saveSurfaceInstanceDraft, but always creates/returns a Surface when a
-// template is given, even if the draft has no overrides. Needed for an
-// item-side slot that other Surfaces (e.g. a batch of individuals) need to
-// reference - unlike the single-pair flow, skipping creation here would
-// leave those contacts with no surface on that side at all.
-export async function createRequiredSurfaceInstance(
-  draft: SurfaceInstanceDraft,
-  template: SurfaceTemplate | null,
-  existingSurfaces?: Surface[],
-): Promise<Surface | null> {
-  if (!template) return null
-  if (draft.existingSurfaceId) {
-    return existingSurfaces?.find((s) => s.id === draft.existingSurfaceId) ?? null
-  }
-  return createSurfaceInstance(draft, template)
-}
-
-function createSurfaceInstance(draft: SurfaceInstanceDraft, template: SurfaceTemplate): Promise<Surface> {
+): Promise<Surface> {
   const isIndividual = !template.itemId
   return createSurface({
     surfaceTemplateId: template.id,
-    individualId: isIndividual ? draft.individualId : null,
-    conditionOfItemPartCategoryId: isIndividual
-      ? null
-      : draft.conditionOfItemPartCategoryId,
+    individualId: isIndividual ? individualId : null,
+    conditionOfItemPartCategoryId: isIndividual ? null : draft.conditionOfItemPartCategoryId,
   })
+}
+
+// Creates (or reuses) the actual Surfaces of one side, in the order of the
+// template's surfaces. An item surface is always produced - the item is
+// implied by the template - whereas an individual surface only once an
+// individual has been picked, so an intentionally-unused side stays empty.
+export async function saveSideInstanceDraft(
+  draft: SideInstanceDraft,
+  links: ContactTemplateSurfaceTemplate[],
+  existingSurfaces: Surface[] = [],
+): Promise<Surface[]> {
+  const surfaces: Surface[] = []
+  for (const [index, link] of links.entries()) {
+    const template = link.surfaceTemplate
+    if (!template) continue
+    const slot = draft.surfaces[index] ?? emptySurfaceInstanceDraft()
+    if (slot.existingSurfaceId) {
+      const existing = existingSurfaces.find((s) => s.id === slot.existingSurfaceId)
+      if (existing) surfaces.push(existing)
+      continue
+    }
+    if (!template.itemId && !draft.individualId) continue
+    surfaces.push(await createSurfaceInstance(template, draft.individualId, slot))
+  }
+  return surfaces
 }

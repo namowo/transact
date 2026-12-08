@@ -3,7 +3,11 @@ import { computed, ref } from 'vue'
 import type { ChainSlot, ContactTemplateDraft } from './contactTemplateDraft'
 
 const props = defineProps<{ drafts: ContactTemplateDraft[] }>()
-const emit = defineEmits<{ move: [payload: { uid: string; slot: ChainSlot }] }>()
+const emit = defineEmits<{
+  move: [payload: { uid: string; slot: ChainSlot }]
+  // A template was clicked: the host opens its card.
+  select: [uid: string]
+}>()
 
 interface Item {
   uid: string
@@ -16,11 +20,17 @@ const items = computed<Item[]>(() =>
 const byUid = computed(() => new Map(items.value.map((i) => [i.uid, i])))
 
 const chains = computed<Item[][]>(() => {
-  const successor = new Map(props.drafts.filter((d) => d.followsUid).map((d) => [d.followsUid!, d.uid]))
+  const successor = new Map(
+    props.drafts.filter((d) => d.followsUid).map((d) => [d.followsUid!, d.uid]),
+  )
   const heads = props.drafts.filter((d) => !d.followsUid && successor.has(d.uid))
   return heads.map((head) => {
     const chain: Item[] = []
-    for (let uid: string | undefined = head.uid; uid && !chain.some((c) => c.uid === uid); uid = successor.get(uid)) {
+    for (
+      let uid: string | undefined = head.uid;
+      uid && !chain.some((c) => c.uid === uid);
+      uid = successor.get(uid)
+    ) {
       chain.push(byUid.value.get(uid)!)
     }
     return chain
@@ -57,19 +67,20 @@ function onDrop(slot: ChainSlot) {
     <div>
       <h4 class="font-medium text-sm">Contact chain</h4>
       <p class="text-xs text-muted">
-        Drag a contact template into a gap to place it in a chain. Drag it back to "Not chained" to remove it.
+        Drag a contact template into a gap to place it in a chain. Drag it back to "Not chained" to
+        remove it. Click a contact template to open it below.
       </p>
     </div>
 
-    <div
-      v-for="chain in chains"
-      :key="chain[0]!.uid"
-      class="flex flex-wrap items-center gap-1"
-    >
+    <div v-for="chain in chains" :key="chain[0]!.uid" class="flex flex-wrap items-center gap-1">
       <div
         :class="[
           'h-8 rounded-md border-2 border-dashed transition-all',
-          hover === `start:${chain[0]!.uid}` ? 'w-10 border-primary' : dragging ? 'w-6 border-default' : 'w-1 border-transparent',
+          hover === `start:${chain[0]!.uid}`
+            ? 'w-10 border-primary'
+            : dragging
+              ? 'w-6 border-default'
+              : 'w-1 border-transparent',
         ]"
         @dragover.prevent="hover = `start:${chain[0]!.uid}`"
         @dragleave="hover = null"
@@ -87,17 +98,26 @@ function onDrop(slot: ChainSlot) {
           icon="i-lucide-grip-vertical"
           @dragstart="onDragStart($event, item.uid)"
           @dragend="onDragEnd"
+          @click="emit('select', item.uid)"
         />
         <div
           :class="[
             'h-8 flex items-center justify-center rounded-md border-2 border-dashed transition-all',
-            hover === `after:${item.uid}` ? 'w-10 border-primary' : dragging ? 'w-8 border-default' : 'w-6 border-transparent',
+            hover === `after:${item.uid}`
+              ? 'w-10 border-primary'
+              : dragging
+                ? 'w-8 border-default'
+                : 'w-6 border-transparent',
           ]"
           @dragover.prevent="hover = `after:${item.uid}`"
           @dragleave="hover = null"
           @drop.prevent="onDrop({ kind: 'after', uid: item.uid })"
         >
-          <UIcon v-if="!dragging && index < chain.length - 1" name="i-lucide-arrow-right" class="text-dimmed" />
+          <UIcon
+            v-if="!dragging && index < chain.length - 1"
+            name="i-lucide-arrow-right"
+            class="text-dimmed"
+          />
         </div>
       </template>
     </div>
@@ -126,6 +146,7 @@ function onDrop(slot: ChainSlot) {
             icon="i-lucide-grip-vertical"
             @dragstart="onDragStart($event, item.uid)"
             @dragend="onDragEnd"
+            @click="emit('select', item.uid)"
           />
           <div
             v-if="dragging && dragging !== item.uid"

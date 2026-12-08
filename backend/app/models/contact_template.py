@@ -2,7 +2,7 @@ import uuid
 from typing import Optional
 from datetime import timedelta
 
-from sqlalchemy import ForeignKey, Table, Column
+from sqlalchemy import CheckConstraint, Column, ForeignKey, String, Table
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -22,6 +22,35 @@ scenario_contact_template = Table(
         primary_key=True,
     ),
 )
+
+
+SURFACE_SIDES = ("donor", "recipient")
+
+
+class ContactTemplateSurfaceTemplate(Base):
+    """One surface template on the donor or recipient side of a contact template."""
+
+    __tablename__ = "contact_template_surface_template"
+    __table_args__ = (
+        CheckConstraint("side IN ('donor', 'recipient')", name="ck_contact_template_surface_side"),
+    )
+
+    contact_template_id: Mapped[uuid.UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("contact_template.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    surface_template_id: Mapped[uuid.UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("surface_template.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    side: Mapped[str] = mapped_column(String(16))
+    position: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Planned for sampling: marks which surfaces samples will be taken from,
+    # so recording samples can preselect them.
+    sampled: Mapped[bool] = mapped_column(default=False, server_default="false")
+    surface_template: Mapped["SurfaceTemplate"] = relationship(lazy="selectin")
 
 
 class ContactTemplate(Base):
@@ -45,19 +74,14 @@ class ContactTemplate(Base):
         secondary=scenario_contact_template,
         back_populates="contact_templates",
     )
-    donor_surface_template_id: Mapped[Optional[uuid.UUID]] = mapped_column(
-        PGUUID(as_uuid=True),
-        ForeignKey("surface_template.id", ondelete="SET NULL")
-    )
-    donor_surface_template: Mapped[Optional["SurfaceTemplate"]] = relationship(
-        lazy="selectin", foreign_keys=[donor_surface_template_id]
-    )
-    recipient_surface_template_id: Mapped[Optional[uuid.UUID]] = mapped_column(
-        PGUUID(as_uuid=True),
-        ForeignKey("surface_template.id", ondelete="SET NULL")
-    )
-    recipient_surface_template: Mapped[Optional["SurfaceTemplate"]] = relationship(
-        lazy="selectin", foreign_keys=[recipient_surface_template_id]
+    # The surfaces touched on each side, in order. A side is one individual or
+    # item; several entries mean the contact touches several of its surfaces
+    # (e.g. palm and fingers). Each entry also records whether that surface is
+    # planned to be sampled.
+    surface_template_links: Mapped[list["ContactTemplateSurfaceTemplate"]] = relationship(
+        lazy="selectin",
+        cascade="all, delete-orphan",
+        order_by="(ContactTemplateSurfaceTemplate.side, ContactTemplateSurfaceTemplate.position)",
     )
     duration: Mapped[Optional[timedelta]]
     pressure_estimate_id: Mapped[Optional[uuid.UUID]] = mapped_column(
@@ -97,6 +121,43 @@ class ContactTemplate(Base):
         cascade="all, delete-orphan",
         foreign_keys="Contact.contact_template_id",
     )
+
+    def _side_links(self, side: str) -> list["ContactTemplateSurfaceTemplate"]:
+        return sorted(
+            (link for link in self.surface_template_links if link.side == side),
+            key=lambda link: link.position,
+        )
+
+    @property
+    def donor_surface_templates(self) -> list["ContactTemplateSurfaceTemplate"]:
+        return self._side_links("donor")
+
+    @property
+    def recipient_surface_templates(self) -> list["ContactTemplateSurfaceTemplate"]:
+        return self._side_links("recipient")
+
+    # The first surface of a side. All surfaces of a side belong to the same
+    # individual or item, so this stands for the side's object wherever only
+    # that matters (labels, which item, which individual).
+    @property
+    def donor_surface_template(self) -> Optional["SurfaceTemplate"]:
+        links = self.donor_surface_templates
+        return links[0].surface_template if links else None
+
+    @property
+    def donor_surface_template_id(self) -> Optional[uuid.UUID]:
+        links = self.donor_surface_templates
+        return links[0].surface_template_id if links else None
+
+    @property
+    def recipient_surface_template(self) -> Optional["SurfaceTemplate"]:
+        links = self.recipient_surface_templates
+        return links[0].surface_template if links else None
+
+    @property
+    def recipient_surface_template_id(self) -> Optional[uuid.UUID]:
+        links = self.recipient_surface_templates
+        return links[0].surface_template_id if links else None
 
 
 from app.models.surface_template import SurfaceTemplate

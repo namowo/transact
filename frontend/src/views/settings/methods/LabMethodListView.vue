@@ -1,15 +1,18 @@
 <script setup lang="ts">
+import { useConfirm } from '@/composables/useConfirm'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getLabMethodConfig, pcrMethodLabel } from '@/data/labMethods'
 import { useAuthStore } from '@/stores/auth'
 import LabMethodFormModal from './LabMethodFormModal.vue'
-import type { TableColumn } from '@nuxt/ui'
+import type { ContextMenuItem, TableColumn, TableRow } from '@nuxt/ui'
 import { manualSorting, useTableView } from '@/composables/useTableView'
 import { sortHeader } from '@/composables/tableColumns'
 import TableFilterDrawer from '@/components/ui/TableFilterDrawer.vue'
 import TablePagination from '@/components/ui/TablePagination.vue'
 import TableLoadingSkeleton from '@/components/ui/TableLoadingSkeleton.vue'
+
+const confirm = useConfirm()
 
 const props = defineProps<{ methodKey: string }>()
 
@@ -67,7 +70,7 @@ const columns = computed<TableColumn<MethodRow>[]>(() => [
     id: key,
     header: sortHeader(columnLabel(key)),
   })),
-  { id: 'actions', header: '', meta: { class: { td: 'w-36' } } },
+  { id: 'actions', header: '', meta: { class: { td: 'w-12' } } },
 ])
 
 // The open modal (and which row it's editing) is kept in the `entry` query
@@ -154,13 +157,35 @@ function openDuplicate(row: MethodRow) {
 
 async function deleteRow(row: MethodRow) {
   if (!config.value) return
-  if (!window.confirm('Delete this entry? This cannot be undone.')) return
+  if (!(await confirm.askDelete('this entry', 'Delete entry'))) return
   try {
     await config.value.api.delete(row.id)
     items.value = items.value.filter((item) => item.id !== row.id)
   } catch {
     loadError.value = 'Could not delete this entry. Please try again.'
   }
+}
+
+// -- Row menu (the ⋮ button and right-click) --
+
+function menuItems(row: MethodRow): ContextMenuItem[] {
+  return [
+    { label: 'Edit', icon: 'i-lucide-pencil', onSelect: () => openEdit(row) },
+    { label: 'Duplicate', icon: 'i-lucide-copy', onSelect: () => openDuplicate(row) },
+    {
+      label: 'Delete',
+      icon: 'i-lucide-trash-2',
+      color: 'error',
+      onSelect: () => void deleteRow(row),
+    },
+  ]
+}
+
+// The right-clicked row's menu.
+const contextMenuItems = ref<ContextMenuItem[]>([])
+
+function onRowContextMenu(_event: Event, row: TableRow<MethodRow>) {
+  contextMenuItems.value = auth.canManageMethods ? menuItems(row.original) : []
 }
 
 function columnValue(row: MethodRow, key: string) {
@@ -211,48 +236,44 @@ function columnValue(row: MethodRow, key: string) {
         </TableFilterDrawer>
       </div>
 
-      <UTable
-        v-model:sorting="view.sorting"
-        :sorting-options="manualSorting"
-        :data="view.rows"
-        :columns="columns"
-        :loading="loading"
-        :get-row-id="(row: MethodRow) => row.id"
-        empty="No entries found."
-      >
-        <template #loading>
-          <TableLoadingSkeleton />
-        </template>
-        <template v-for="colKey in config.listColumns" :key="colKey" #[`${colKey}-cell`]="{ row }">
-          {{ columnValue(row.original, colKey) }}
-        </template>
-        <template #actions-cell="{ row }">
-          <div v-if="auth.canManageMethods" class="flex gap-1 justify-end">
-            <UButton
-              icon="i-lucide-pencil"
-              variant="ghost"
-              square
-              aria-label="Edit"
-              @click="openEdit(row.original)"
-            />
-            <UButton
-              icon="i-lucide-copy"
-              variant="ghost"
-              square
-              aria-label="Duplicate"
-              @click="openDuplicate(row.original)"
-            />
-            <UButton
-              icon="i-lucide-trash-2"
-              variant="ghost"
-              square
-              color="error"
-              aria-label="Delete"
-              @click="deleteRow(row.original)"
-            />
-          </div>
-        </template>
-      </UTable>
+      <UContextMenu :items="contextMenuItems" :disabled="!auth.canManageMethods">
+        <UTable
+          v-model:sorting="view.sorting"
+          :sorting-options="manualSorting"
+          :data="view.rows"
+          :columns="columns"
+          :loading="loading"
+          :get-row-id="(row: MethodRow) => row.id"
+          empty="No entries found."
+          :on-contextmenu="onRowContextMenu"
+        >
+          <template #loading>
+            <TableLoadingSkeleton />
+          </template>
+          <template
+            v-for="colKey in config.listColumns"
+            :key="colKey"
+            #[`${colKey}-cell`]="{ row }"
+          >
+            {{ columnValue(row.original, colKey) }}
+          </template>
+          <template #actions-cell="{ row }">
+            <UDropdownMenu
+              v-if="auth.canManageMethods"
+              :items="menuItems(row.original)"
+              :content="{ align: 'end' }"
+            >
+              <UButton
+                icon="i-lucide-more-vertical"
+                color="neutral"
+                variant="ghost"
+                square
+                aria-label="Entry options"
+              />
+            </UDropdownMenu>
+          </template>
+        </UTable>
+      </UContextMenu>
       <TablePagination
         v-model:page="view.page"
         v-model:page-size="view.pageSize"

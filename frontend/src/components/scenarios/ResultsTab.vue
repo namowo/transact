@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useConfirm } from '@/composables/useConfirm'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useForm } from 'vee-validate'
 import * as yup from 'yup'
@@ -45,6 +46,12 @@ import { expandColumn, sortHeader } from '@/composables/tableColumns'
 import TableFilterDrawer from '@/components/ui/TableFilterDrawer.vue'
 import TablePagination from '@/components/ui/TablePagination.vue'
 import TableLoadingSkeleton from '@/components/ui/TableLoadingSkeleton.vue'
+import SelectionActionBar from '@/components/ui/SelectionActionBar.vue'
+import SelectModeButton from '@/components/ui/SelectModeButton.vue'
+import { useRowSelection } from '@/composables/useRowSelection'
+import { useBulkDelete } from '@/composables/useBulkDelete'
+
+const confirm = useConfirm()
 
 const props = defineProps<{
   samples: Sample[]
@@ -590,7 +597,22 @@ const view = useTableView(resultRows, {
   sorting,
 })
 
+const selection = useRowSelection({
+  pageRows: () => view.rows,
+  matchingRows: () => view.filteredRows,
+  getId: (result: ResultRow) => result.id,
+  disabled: readOnly,
+})
+
+const bulkDelete = useBulkDelete({
+  noun: ['result', 'results'],
+  getId: (result: Result) => result.id,
+  remove: (result) => resultApi.delete(result.id),
+  onRemoved: (ids) => (allResults.value = allResults.value.filter((r) => !ids.has(r.id))),
+})
+
 const columns = computed<TableColumn<ResultRow>[]>(() => [
+  ...selection.columns.value,
   expandColumn(),
   { id: 'sampleLabel', accessorKey: 'sampleLabel', header: sortHeader('Sample', { multi: true }) },
   { id: 'sampleName', accessorKey: 'sampleName', header: sortHeader('Name', { multi: true }) },
@@ -848,7 +870,7 @@ const submitForm = handleSubmit(async (formValues) => {
 })
 
 async function deleteRow(row: Result) {
-  if (!window.confirm('Delete this result? This cannot be undone.')) return
+  if (!(await confirm.askDelete('this result', 'Delete result'))) return
   try {
     await resultApi.delete(row.id)
     allResults.value = allResults.value.filter((item) => item.id !== row.id)
@@ -980,7 +1002,7 @@ function resultInputOf(result: Result): ResultInput {
 }
 
 async function deletePcr(result: Result, pcr: PCR) {
-  if (!window.confirm('Delete this genotyping result? This cannot be undone.')) return
+  if (!(await confirm.askDelete('this genotyping result', 'Delete genotyping result'))) return
   try {
     const nextPcrs = result.pcrs.filter((p) => p.id !== pcr.id).map(pcrInputOf)
     const updated = await resultApi.update(result.id, { ...resultInputOf(result), pcrs: nextPcrs })
@@ -1087,6 +1109,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
             placeholder="Keyword Search"
             class="w-full sm:w-64"
           />
+          <SelectModeButton v-if="!readOnly" v-model="selection.active.value" />
           <TableFilterDrawer :active-count="view.activeFilterCount" @reset="view.resetFilters()">
             <UFormField label="Scenario">
               <UInput
@@ -1250,6 +1273,27 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
         v-model:page-size="view.pageSize"
         :total="view.total"
       />
+      <SelectionActionBar
+        :active="selection.active.value"
+        :count="selection.count.value"
+        :total="selection.total.value"
+        :all-selected="selection.allSelected.value"
+        :noun="['result', 'results']"
+        @select-all="selection.selectAll"
+        @clear="selection.clear"
+        @done="selection.active.value = false"
+      >
+        <UButton
+          label="Delete"
+          icon="i-lucide-trash-2"
+          color="error"
+          variant="soft"
+          size="sm"
+          :loading="bulkDelete.deleting.value"
+          :disabled="!selection.count.value"
+          @click="bulkDelete.confirmDelete(selection.selectedRows.value)"
+        />
+      </SelectionActionBar>
     </div>
 
     <UModal

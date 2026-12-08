@@ -8,9 +8,16 @@ import {
   saveContactInstanceDraft,
   saveContactInstanceBatch,
 } from './contactInstanceDraft'
-import { templateName, surfaceLabel, surfaceIcon, surfaceDetail } from './contactTemplateLabel'
+import {
+  templateName,
+  surfaceLabel,
+  surfaceIcon,
+  surfaceDetail,
+  templateSideLinks,
+  contactSurfaces,
+} from './contactTemplateLabel'
 import type { ContactInstanceDraft } from './contactInstanceDraft'
-import type { Contact, ContactTemplate, Scenario, Surface } from '@/api/types'
+import type { Contact, ContactSide, ContactTemplate, Scenario, Surface } from '@/api/types'
 import { usePagination } from '@/composables/useTableView'
 import TablePagination from '@/components/ui/TablePagination.vue'
 
@@ -108,7 +115,7 @@ function continueWithScenario() {
 // sense when exactly one side of the template is an individual slot and the
 // other is an item slot. If both sides are individuals, each pairing has to
 // be picked by hand; if both are items, there's nothing to batch over.
-function individualSideOf(template: ContactTemplate): 'donor' | 'recipient' | null {
+function individualSideOf(template: ContactTemplate): ContactSide | null {
   const donorIsIndividual = !template.donorSurfaceTemplate?.itemId
   const recipientIsIndividual = !template.recipientSurfaceTemplate?.itemId
   if (donorIsIndividual && !recipientIsIndividual) return 'donor'
@@ -155,7 +162,7 @@ const individualSide = computed(() =>
   selectedTemplate.value ? individualSideOf(selectedTemplate.value) : null,
 )
 
-const itemSide = computed<'donor' | 'recipient' | null>(() =>
+const itemSide = computed<ContactSide | null>(() =>
   individualSide.value === 'donor'
     ? 'recipient'
     : individualSide.value === 'recipient'
@@ -163,18 +170,16 @@ const itemSide = computed<'donor' | 'recipient' | null>(() =>
       : null,
 )
 
-const itemSurfaceTemplate = computed(() => {
-  if (!selectedTemplate.value || !itemSide.value) return null
-  return itemSide.value === 'donor'
-    ? (selectedTemplate.value.donorSurfaceTemplate ?? null)
-    : (selectedTemplate.value.recipientSurfaceTemplate ?? null)
-})
+const itemSideLinks = computed(() =>
+  selectedTemplate.value && itemSide.value
+    ? templateSideLinks(selectedTemplate.value, itemSide.value)
+    : [],
+)
 
-const itemSurfaceDraft = computed({
-  get: () => (itemSide.value === 'donor' ? draft.value.donorSurface : draft.value.recipientSurface),
+const itemSideDraft = computed({
+  get: () => draft.value[itemSide.value ?? 'donor'],
   set: (value) => {
-    if (itemSide.value === 'donor') draft.value.donorSurface = value
-    else draft.value.recipientSurface = value
+    if (itemSide.value) draft.value[itemSide.value] = value
   },
 })
 
@@ -183,8 +188,7 @@ const itemSurfaceDraft = computed({
 const allExistingSurfaces = computed<Surface[]>(() => {
   const byId = new Map<string, Surface>()
   for (const contact of scopedContacts.value) {
-    if (contact.donorSurface) byId.set(contact.donorSurface.id, contact.donorSurface)
-    if (contact.recipientSurface) byId.set(contact.recipientSurface.id, contact.recipientSurface)
+    for (const surface of contactSurfaces(contact)) byId.set(surface.id, surface)
   }
   return [...byId.values()]
 })
@@ -198,11 +202,13 @@ function existingSurfacesFor(template: { itemId?: string | null } | null | undef
   return allExistingSurfaces.value.filter((s) => !!s.surfaceTemplate?.itemId === wantsItem)
 }
 
+const donorLinks = computed(() => templateSideLinks(selectedTemplate.value, 'donor'))
+const recipientLinks = computed(() => templateSideLinks(selectedTemplate.value, 'recipient'))
 const donorExistingSurfaces = computed(() =>
-  existingSurfacesFor(selectedTemplate.value?.donorSurfaceTemplate),
+  existingSurfacesFor(donorLinks.value[0]?.surfaceTemplate),
 )
 const recipientExistingSurfaces = computed(() =>
-  existingSurfacesFor(selectedTemplate.value?.recipientSurfaceTemplate),
+  existingSurfacesFor(recipientLinks.value[0]?.surfaceTemplate),
 )
 // Actual contacts of the template this one follows, offered as predecessor.
 const predecessorContacts = computed<Contact[]>(() => {
@@ -381,10 +387,10 @@ async function save() {
 
         <template v-else-if="selectedTemplate && individualSide">
           <SurfaceInstanceForm
-            v-model="itemSurfaceDraft"
+            v-model="itemSideDraft"
             :study-id="props.studyId"
             :label="itemSide === 'donor' ? 'Donor' : 'Recipient'"
-            :template="itemSurfaceTemplate"
+            :links="itemSideLinks"
             :existing-surfaces="itemExistingSurfaces"
             :scenario-id="chosenScenarioId"
           />
@@ -409,18 +415,18 @@ async function save() {
 
         <template v-else-if="selectedTemplate">
           <SurfaceInstanceForm
-            v-model="draft.donorSurface"
+            v-model="draft.donor"
             :study-id="props.studyId"
             label="Donor"
-            :template="selectedTemplate.donorSurfaceTemplate ?? null"
+            :links="donorLinks"
             :existing-surfaces="donorExistingSurfaces"
             :scenario-id="chosenScenarioId"
           />
           <SurfaceInstanceForm
-            v-model="draft.recipientSurface"
+            v-model="draft.recipient"
             :study-id="props.studyId"
             label="Recipient"
-            :template="selectedTemplate.recipientSurfaceTemplate ?? null"
+            :links="recipientLinks"
             :existing-surfaces="recipientExistingSurfaces"
             :scenario-id="chosenScenarioId"
           />

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useConfirm } from '@/composables/useConfirm'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useForm } from 'vee-validate'
 import * as yup from 'yup'
@@ -10,7 +11,12 @@ import { sortRows, useTableSort } from '@/composables/useTableSort'
 import TableSortHint from '@/components/data/TableSortHint.vue'
 import { downloadTextFile, parseCsv, parseNumber, toCsv, type DecimalSeparator } from './csv'
 import { useToast } from '@nuxt/ui/composables'
-import { templateName } from './contactTemplateLabel'
+import {
+  templateName,
+  contactSurfaces,
+  contactSideSurfaces,
+  isPlannedSampleSurface,
+} from './contactTemplateLabel'
 import {
   surfaceLabel,
   sampleSetLabel,
@@ -31,12 +37,19 @@ import type {
   ExtractionMethod,
   Surface,
 } from '@/api/types'
-import type { TableColumn } from '@nuxt/ui'
+import type { ContextMenuItem, DropdownMenuItem, TableColumn, TableRow } from '@nuxt/ui'
 import { manualSorting, useTableView } from '@/composables/useTableView'
 import { sortHeader } from '@/composables/tableColumns'
 import TableFilterDrawer from '@/components/ui/TableFilterDrawer.vue'
 import TablePagination from '@/components/ui/TablePagination.vue'
 import TableLoadingSkeleton from '@/components/ui/TableLoadingSkeleton.vue'
+import SelectionActionBar from '@/components/ui/SelectionActionBar.vue'
+import SelectModeButton from '@/components/ui/SelectModeButton.vue'
+import { useRowSelection } from '@/composables/useRowSelection'
+import { useBulkDelete } from '@/composables/useBulkDelete'
+import { useBulkUpdate } from '@/composables/useBulkUpdate'
+
+const confirm = useConfirm()
 
 const props = defineProps<{
   studyId: string
@@ -60,14 +73,17 @@ const auth = useAuthStore()
 const studySurfaces = computed<Surface[]>(() => {
   const bySurfaceId = new Map<string, Surface>()
   for (const contact of props.contacts) {
-    if (contact.donorSurface) bySurfaceId.set(contact.donorSurface.id, contact.donorSurface)
-    if (contact.recipientSurface)
-      bySurfaceId.set(contact.recipientSurface.id, contact.recipientSurface)
+    for (const surface of contactSurfaces(contact)) bySurfaceId.set(surface.id, surface)
   }
   return Array.from(bySurfaceId.values())
 })
 
 const studySurfaceIds = computed(() => new Set(studySurfaces.value.map((s) => s.id)))
+
+// Contact surfaces that already have a sample, as SurfaceMultiSelect keys.
+const sampledKeys = computed(
+  () => new Set(allSamples.value.map((sample) => `${sample.contactId}|${sample.surfaceId}`)),
+)
 
 const allSamples = ref<Sample[]>([])
 const loading = ref(false)
@@ -159,39 +175,99 @@ const view = useTableView(orderedSamples, {
   sorting,
 })
 
-const EXTRACTION = 'extractionMethod.extractionProtocol'
+const selection = useRowSelection({
+  pageRows: () => view.rows,
+  matchingRows: () => view.filteredRows,
+  getId: (sample: SampleRow) => sample.id,
+  disabled: readOnly,
+})
+
+// Text cells may wrap; Nuxt UI keeps table cells on one line by default,
+// which made long contact labels push the table wider than the screen.
+const WRAP = 'whitespace-normal min-w-28 max-w-64'
+
+// Columns the user can hide, remembered in this browser.
+const HIDEABLE_COLUMNS: { id: string; label: string }[] = [
+  { id: 'contactLabel', label: 'Taken from' },
+  { id: 'sampleSetLabel', label: 'Sample set' },
+  { id: 'name', label: 'Name' },
+  { id: 'scenarioNames', label: 'Scenario' },
+  { id: 'samplingMethodLabel', label: 'Methods' },
+  { id: 'elutionVolume', label: 'Elution volume' },
+  { id: 'area', label: 'Area' },
+]
+const COLUMN_VISIBILITY_KEY = 'transact.samples.columnVisibility'
+
+function loadColumnVisibility(): Record<string, boolean> {
+  try {
+    return JSON.parse(localStorage.getItem(COLUMN_VISIBILITY_KEY) ?? '{}')
+  } catch {
+    return {}
+  }
+}
+
+const columnVisibility = ref<Record<string, boolean>>(loadColumnVisibility())
+watch(
+  columnVisibility,
+  (value) => {
+    try {
+      localStorage.setItem(COLUMN_VISIBILITY_KEY, JSON.stringify(value))
+    } catch {
+      // Storage unavailable: the choice just isn't remembered.
+    }
+  },
+  { deep: true },
+)
+
+const columnMenuItems = computed<DropdownMenuItem[]>(() =>
+  HIDEABLE_COLUMNS.map(({ id, label }) => ({
+    label,
+    type: 'checkbox' as const,
+    checked: columnVisibility.value[id] !== false,
+    onUpdateChecked: (checked: boolean) => {
+      columnVisibility.value = { ...columnVisibility.value, [id]: checked }
+    },
+    // Keep the menu open to toggle several columns.
+    onSelect: (event: Event) => event.preventDefault(),
+  })),
+)
+const hiddenColumnCount = computed(
+  () => HIDEABLE_COLUMNS.filter(({ id }) => columnVisibility.value[id] === false).length,
+)
 
 const columns = computed<TableColumn<SampleRow>[]>(() => [
+  ...selection.columns.value,
   {
+    // Contact and surface in one column (two lines) to keep the table narrow.
     id: 'contactLabel',
     accessorKey: 'contactLabel',
-    header: sortHeader('Contact', { multi: true }),
-  },
-  {
-    id: 'surfaceLabel',
-    accessorKey: 'surfaceLabel',
-    header: sortHeader('Surface', { multi: true }),
+    header: sortHeader('Taken from', { multi: true }),
+    meta: { class: { td: WRAP } },
   },
   {
     id: 'sampleSetLabel',
     accessorKey: 'sampleSetLabel',
     header: sortHeader('Sample set', { multi: true }),
+    meta: { class: { td: WRAP } },
   },
-  { id: 'name', accessorKey: 'name', header: sortHeader('Name', { multi: true }) },
+  {
+    id: 'name',
+    accessorKey: 'name',
+    header: sortHeader('Name', { multi: true }),
+    meta: { class: { td: WRAP } },
+  },
   {
     id: 'scenarioNames',
     accessorKey: 'scenarioNames',
     header: sortHeader('Scenario', { multi: true }),
+    meta: { class: { td: WRAP } },
   },
   {
+    // Sampling and extraction method in one column (two lines).
     id: 'samplingMethodLabel',
     accessorKey: 'samplingMethodLabel',
-    header: sortHeader('Sampling method', { multi: true }),
-  },
-  {
-    id: EXTRACTION,
-    accessorFn: (row) => row.extractionMethod?.extractionProtocol,
-    header: sortHeader('Extraction method', { multi: true }),
+    header: sortHeader('Methods', { multi: true }),
+    meta: { class: { td: WRAP } },
   },
   {
     id: 'elutionVolume',
@@ -199,7 +275,7 @@ const columns = computed<TableColumn<SampleRow>[]>(() => [
     header: sortHeader('Elution volume', { multi: true }),
   },
   { id: 'area', accessorKey: 'area', header: sortHeader('Area', { multi: true }) },
-  ...(readOnly.value ? [] : [{ id: 'actions', header: '', meta: { class: { td: 'w-24' } } }]),
+  ...(readOnly.value ? [] : [{ id: 'actions', header: '', meta: { class: { td: 'w-12' } } }]),
 ])
 
 const detailColumns: TableColumn<DetailRow>[] = [
@@ -265,7 +341,7 @@ const [extractionMethodId] = defineField('extractionMethodId')
 const [elutionVolume] = defineField('elutionVolume')
 const [area] = defineField('area')
 
-// Create mode: the selected contact sides ("<contact id>|<side>"), one sample each.
+// Create mode: the selected contact surfaces ("<contact id>|<surface id>"), one sample each.
 const surfaceIds = ref<string[]>([])
 
 function contactLabelFor(contactId: string | null | undefined): string {
@@ -360,6 +436,27 @@ const step = ref<1 | 2>(1)
 const editingId = ref<string | null>(null)
 const submitting = ref(false)
 const submitError = ref('')
+
+// Surfaces marked "To be sampled" in their contact template that have no
+// sample yet, as selection keys for the create dialog.
+const plannedSampleKeys = computed(() =>
+  props.contacts.flatMap((contact) => {
+    const template = props.contactTemplates.find((t) => t.id === contact.contactTemplateId)
+    return (['donor', 'recipient'] as const).flatMap((side) =>
+      contactSideSurfaces(contact, side)
+        .filter((surface) => isPlannedSampleSurface(contact, template, side, surface.id))
+        .map((surface) => `${contact.id}|${surface.id}`)
+        .filter((key) => !sampledKeys.value.has(key)),
+    )
+  }),
+)
+
+// The create dialog with every planned, not yet sampled surface ticked.
+async function openPlannedSamplesDialog() {
+  const keys = plannedSampleKeys.value
+  await openCreateDialog()
+  surfaceIds.value = [...keys]
+}
 
 async function openCreateDialog() {
   editingId.value = null
@@ -477,8 +574,9 @@ function goToDetailsStep(formValues: SampleInput) {
   const existing = new Map(detailRows.value.map((row) => [row.key, row]))
   const rows: DetailRow[] = []
   surfaceIds.value.forEach((key) => {
-    const [contactId, side] = key.split('|') as [string, 'donorSurface' | 'recipientSurface']
-    const surface = props.contacts.find((contact) => contact.id === contactId)?.[side]
+    const [contactId, surfaceId] = key.split('|') as [string, string]
+    const contact = props.contacts.find((c) => c.id === contactId)
+    const surface = contact && contactSurfaces(contact).find((s) => s.id === surfaceId)
     if (!surface) return
     rows.push(
       existing.get(key) ?? {
@@ -595,8 +693,10 @@ function sampleScenarioNames(sample: Sample): string[] {
   return props.surfaceScenarios[sample.surfaceId ?? ''] ?? []
 }
 
-function downloadCsv() {
-  const rows = orderedSamples.value.map((sample) => [
+// `selected`: export only these rows (from the selection bar), without
+// continuing to the upload step of the round trip.
+function downloadCsv(selected?: SampleRow[]) {
+  const rows = (selected ?? orderedSamples.value).map((sample) => [
     sample.id,
     sampleScenarioNames(sample).join('; '),
     contactLabelFor(sample.contactId),
@@ -610,6 +710,7 @@ function downloadCsv() {
   const prefix = props.exportName ? `${props.exportName}_` : ''
   // CSV files always use a point as decimal separator, whatever the profile's number format.
   downloadTextFile(`${prefix}samples_${date}.csv`, toCsv([CSV_HEADER, ...rows]))
+  if (selected) return
   // The next step of the round trip: edit the file, then upload it here.
   openImportDialog()
 }
@@ -818,13 +919,87 @@ const numberOrNull = (value: number | null | undefined) =>
   value == null || Number.isNaN(value) ? null : value
 
 async function deleteRow(row: Sample) {
-  if (!window.confirm('Delete this sample? This cannot be undone.')) return
+  if (!(await confirm.askDelete('this sample', 'Delete sample'))) return
   try {
     await sampleApi.delete(row.id)
     allSamples.value = allSamples.value.filter((item) => item.id !== row.id)
   } catch {
     loadError.value = 'Could not delete this sample. Please try again.'
   }
+}
+
+const bulkDelete = useBulkDelete({
+  noun: ['sample', 'samples'],
+  getId: (sample: Sample) => sample.id,
+  remove: (sample) => sampleApi.delete(sample.id),
+  onRemoved: (ids) => (allSamples.value = allSamples.value.filter((s) => !ids.has(s.id))),
+  note: 'Results recorded for them are kept but no longer linked to a sample.',
+})
+
+// -- Bulk edit (selection bar) --
+// Sets the filled-in fields on every selected sample; fields left empty are
+// not changed.
+
+const bulkUpdate = useBulkUpdate()
+const bulkEditOpen = ref(false)
+const bulkSampleSetId = ref<string | null>(null)
+const bulkSamplingMethodId = ref<string | null>(null)
+const bulkExtractionMethodId = ref<string | null>(null)
+const bulkEditElutionVolume = ref<number | null>(null)
+const bulkAreaValue = ref<number | null>(null)
+
+function openBulkEdit() {
+  bulkSampleSetId.value = null
+  bulkSamplingMethodId.value = null
+  bulkExtractionMethodId.value = null
+  bulkEditElutionVolume.value = null
+  bulkAreaValue.value = null
+  bulkEditOpen.value = true
+}
+
+const bulkPatch = computed<Partial<SampleInput>>(() => {
+  const patch: Partial<SampleInput> = {}
+  if (bulkSampleSetId.value) patch.sampleSetId = bulkSampleSetId.value
+  if (bulkSamplingMethodId.value) patch.samplingMethodId = bulkSamplingMethodId.value
+  if (bulkExtractionMethodId.value) patch.extractionMethodId = bulkExtractionMethodId.value
+  const volume = numberOrNull(bulkEditElutionVolume.value)
+  if (volume != null) patch.elutionVolume = volume
+  const area = numberOrNull(bulkAreaValue.value)
+  if (area != null) patch.area = area
+  return patch
+})
+
+async function applyBulkEdit() {
+  const patch = bulkPatch.value
+  const updated = await bulkUpdate.run(
+    selection.selectedRows.value,
+    (sample) => sampleApi.update(sample.id, patch),
+    'samples',
+  )
+  const byId = new Map(updated.map((sample) => [sample.id, sample]))
+  allSamples.value = allSamples.value.map((sample) => byId.get(sample.id) ?? sample)
+  bulkEditOpen.value = false
+}
+
+// -- Row menu (the ⋮ button and right-click) --
+
+function menuItems(sample: Sample): ContextMenuItem[] {
+  return [
+    { label: 'Edit', icon: 'i-lucide-pencil', onSelect: () => openEditDialog(sample) },
+    {
+      label: 'Delete',
+      icon: 'i-lucide-trash-2',
+      color: 'error',
+      onSelect: () => void deleteRow(sample),
+    },
+  ]
+}
+
+// The right-clicked row's menu.
+const contextMenuItems = ref<ContextMenuItem[]>([])
+
+function onRowContextMenu(_event: Event, row: TableRow<SampleRow>) {
+  contextMenuItems.value = readOnly.value ? [] : menuItems(row.original)
 }
 
 async function createSampleSet(name: string) {
@@ -857,15 +1032,23 @@ function onSampleSetCreated(created: { id: string; name?: string | null }) {
       <p class="text-sm text-surface-500 dark:text-surface-400">
         Samples recovered from this study's actual contacts' surfaces.
       </p>
-      <UButton
-        v-if="!readOnly"
-        data-tour="add-sample"
-        label="Add sample"
-        icon="i-lucide-plus"
-        variant="outline"
-        :disabled="!studySurfaces.length"
-        @click="openCreateDialog"
-      />
+      <div class="flex flex-wrap items-center gap-2">
+        <UButton
+          v-if="!readOnly && plannedSampleKeys.length"
+          :label="`Add planned samples (${plannedSampleKeys.length})`"
+          icon="i-lucide-test-tube"
+          @click="openPlannedSamplesDialog"
+        />
+        <UButton
+          v-if="!readOnly"
+          data-tour="add-sample"
+          label="Add sample"
+          icon="i-lucide-plus"
+          variant="outline"
+          :disabled="!studySurfaces.length"
+          @click="openCreateDialog"
+        />
+      </div>
     </div>
 
     <UAlert
@@ -933,6 +1116,15 @@ function onSampleSetCreated(created: { id: string; name?: string | null }) {
             placeholder="Keyword Search"
             class="w-full sm:w-64"
           />
+          <UDropdownMenu :items="columnMenuItems" :content="{ align: 'end' }">
+            <UButton
+              :label="hiddenColumnCount ? `Columns (${hiddenColumnCount} hidden)` : 'Columns'"
+              icon="i-lucide-columns-3"
+              color="neutral"
+              variant="outline"
+            />
+          </UDropdownMenu>
+          <SelectModeButton v-if="!readOnly" v-model="selection.active.value" />
           <TableFilterDrawer :active-count="view.activeFilterCount" @reset="view.resetFilters()">
             <UFormField label="Scenario">
               <UInput
@@ -971,102 +1163,209 @@ function onSampleSetCreated(created: { id: string; name?: string | null }) {
       />
 
       <template v-else>
-        <UTable
-          v-model:sorting="view.sorting"
-          :sorting-options="manualSorting"
-          :data="view.rows"
-          :columns="columns"
-          :loading="loading"
-          :get-row-id="(sample: SampleRow) => sample.id"
-        >
-          <template #loading>
-            <TableLoadingSkeleton />
-          </template>
+        <UContextMenu :items="contextMenuItems" :disabled="readOnly">
+          <UTable
+            v-model:sorting="view.sorting"
+            :sorting-options="manualSorting"
+            :data="view.rows"
+            :columns="columns"
+            :loading="loading"
+            v-model:column-visibility="columnVisibility"
+            :get-row-id="(sample: SampleRow) => sample.id"
+            :on-contextmenu="onRowContextMenu"
+          >
+            <template #loading>
+              <TableLoadingSkeleton />
+            </template>
 
-          <template #sampleSetLabel-cell="{ row }">{{
-            row.original.sampleSetLabel ?? '—'
-          }}</template>
-          <template #name-cell="{ row: { original: data } }">
-            <UInput
-              v-if="editMode"
-              :model-value="data.name ?? ''"
-              placeholder="Optional"
-              class="w-full"
-              @change="
-                (event: Event) =>
-                  saveSampleField(data, {
-                    name: (event.target as HTMLInputElement).value.trim() || null,
-                  })
-              "
-            />
-            <template v-else>{{ data.name || '—' }}</template>
-          </template>
-          <template #scenarioNames-cell="{ row }"
-            ><ScenarioBadges :names="sampleScenarioNames(row.original)"
-          /></template>
-          <template #[`${EXTRACTION}-cell`]="{ row }">{{
-            extractionMethodLabel(row.original.extractionMethod)
-          }}</template>
-          <template #elutionVolume-cell="{ row: { original: data } }">
-            <UInputNumber
-              :min="0"
-              :step="0.1"
-              :step-snapping="false"
-              :format-options="{ maximumFractionDigits: 6 }"
-              v-if="editMode"
-              :model-value="data.elutionVolume ?? undefined"
-              orientation="vertical"
-              class="w-full min-w-32"
-              @update:model-value="
-                (value: number | null) =>
-                  saveSampleField(data, { elutionVolume: numberOrNull(value) })
-              "
-            />
-            <template v-else>{{
-              data.elutionVolume != null ? auth.formatNumber(data.elutionVolume) : '—'
+            <template #sampleSetLabel-cell="{ row }">{{
+              row.original.sampleSetLabel ?? '—'
             }}</template>
-          </template>
-          <template #area-cell="{ row: { original: data } }">
-            <UInputNumber
-              :min="0"
-              :step="0.1"
-              :step-snapping="false"
-              :format-options="{ maximumFractionDigits: 6 }"
-              v-if="editMode"
-              :model-value="data.area ?? undefined"
-              orientation="vertical"
-              class="w-full min-w-32"
-              @update:model-value="
-                (value: number | null) => saveSampleField(data, { area: numberOrNull(value) })
-              "
-            />
-            <template v-else>{{ data.area != null ? auth.formatNumber(data.area) : '—' }}</template>
-          </template>
-          <template #actions-cell="{ row: { original: data } }">
-            <div class="flex gap-1 justify-end">
-              <UButton
-                icon="i-lucide-pencil"
-                variant="ghost"
-                square
-                aria-label="Edit"
-                @click="openEditDialog(data)"
+            <template #name-cell="{ row: { original: data } }">
+              <UInput
+                v-if="editMode"
+                :model-value="data.name ?? ''"
+                placeholder="Optional"
+                class="w-full"
+                @change="
+                  (event: Event) =>
+                    saveSampleField(data, {
+                      name: (event.target as HTMLInputElement).value.trim() || null,
+                    })
+                "
               />
-              <UButton
-                icon="i-lucide-trash-2"
-                variant="ghost"
-                square
-                color="error"
-                aria-label="Delete"
-                @click="deleteRow(data)"
+              <template v-else>{{ data.name || '—' }}</template>
+            </template>
+            <template #scenarioNames-cell="{ row }"
+              ><ScenarioBadges :names="sampleScenarioNames(row.original)"
+            /></template>
+            <template #contactLabel-cell="{ row: { original: data } }">
+              <div class="flex flex-col">
+                <span>{{ data.contactLabel }}</span>
+                <span class="text-muted">{{ data.surfaceLabel }}</span>
+              </div>
+            </template>
+            <template #samplingMethodLabel-cell="{ row: { original: data } }">
+              <div class="flex flex-col">
+                <span>{{ data.samplingMethodLabel }}</span>
+                <span class="text-muted">{{ extractionMethodLabel(data.extractionMethod) }}</span>
+              </div>
+            </template>
+            <template #elutionVolume-cell="{ row: { original: data } }">
+              <UInputNumber
+                :min="0"
+                :step="0.1"
+                :step-snapping="false"
+                :format-options="{ maximumFractionDigits: 6 }"
+                v-if="editMode"
+                :model-value="data.elutionVolume ?? undefined"
+                orientation="vertical"
+                class="w-full min-w-32"
+                @update:model-value="
+                  (value: number | null) =>
+                    saveSampleField(data, { elutionVolume: numberOrNull(value) })
+                "
               />
-            </div>
-          </template>
-        </UTable>
+              <template v-else>{{
+                data.elutionVolume != null ? auth.formatNumber(data.elutionVolume) : '—'
+              }}</template>
+            </template>
+            <template #area-cell="{ row: { original: data } }">
+              <UInputNumber
+                :min="0"
+                :step="0.1"
+                :step-snapping="false"
+                :format-options="{ maximumFractionDigits: 6 }"
+                v-if="editMode"
+                :model-value="data.area ?? undefined"
+                orientation="vertical"
+                class="w-full min-w-32"
+                @update:model-value="
+                  (value: number | null) => saveSampleField(data, { area: numberOrNull(value) })
+                "
+              />
+              <template v-else>{{
+                data.area != null ? auth.formatNumber(data.area) : '—'
+              }}</template>
+            </template>
+            <template #actions-cell="{ row: { original: data } }">
+              <UDropdownMenu :items="menuItems(data)" :content="{ align: 'end' }">
+                <UButton
+                  icon="i-lucide-more-vertical"
+                  color="neutral"
+                  variant="ghost"
+                  square
+                  aria-label="Sample options"
+                />
+              </UDropdownMenu>
+            </template>
+          </UTable>
+        </UContextMenu>
         <TablePagination
           v-model:page="view.page"
           v-model:page-size="view.pageSize"
           :total="view.total"
         />
+        <SelectionActionBar
+          :active="selection.active.value"
+          :count="selection.count.value"
+          :total="selection.total.value"
+          :all-selected="selection.allSelected.value"
+          :noun="['sample', 'samples']"
+          @select-all="selection.selectAll"
+          @clear="selection.clear"
+          @done="selection.active.value = false"
+        >
+          <UButton
+            label="Edit"
+            icon="i-lucide-pencil"
+            color="neutral"
+            variant="soft"
+            size="sm"
+            :disabled="!selection.count.value"
+            @click="openBulkEdit"
+          />
+          <UButton
+            label="Export CSV"
+            icon="i-lucide-download"
+            color="neutral"
+            variant="soft"
+            size="sm"
+            :disabled="!selection.count.value"
+            @click="downloadCsv(selection.selectedRows.value)"
+          />
+          <UButton
+            label="Delete"
+            icon="i-lucide-trash-2"
+            color="error"
+            variant="soft"
+            size="sm"
+            :loading="bulkDelete.deleting.value"
+            :disabled="!selection.count.value"
+            @click="bulkDelete.confirmDelete(selection.selectedRows.value)"
+          />
+        </SelectionActionBar>
+        <UModal
+          v-model:open="bulkEditOpen"
+          :title="`Edit ${selection.count.value} ${selection.count.value === 1 ? 'sample' : 'samples'}`"
+          description="Fill in what should change; fields left empty stay as they are on each sample."
+          :ui="{ footer: 'justify-end' }"
+        >
+          <template #body>
+            <div class="flex flex-col gap-4">
+              <UFormField label="Sample set">
+                <InlineCreatableSelect
+                  v-model="bulkSampleSetId"
+                  :options="sampleSets.map((s) => ({ id: s.id, name: sampleSetLabel(s) }))"
+                  :create="createSampleSet"
+                  @created="onSampleSetCreated"
+                />
+              </UFormField>
+              <EntitySelect
+                v-model="bulkSamplingMethodId"
+                label="Sampling method"
+                :options="samplingMethods"
+                :option-label="samplingMethodLabel"
+              />
+              <EntitySelect
+                v-model="bulkExtractionMethodId"
+                label="Extraction method"
+                :options="extractionMethods"
+                :option-label="extractionMethodLabel"
+              />
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <UFormField label="Elution volume (µL)">
+                  <UInputNumber
+                    v-model="bulkEditElutionVolume"
+                    :min="0"
+                    :step="0.1"
+                    :step-snapping="false"
+                    class="w-full"
+                  />
+                </UFormField>
+                <UFormField label="Area (cm²)">
+                  <UInputNumber
+                    v-model="bulkAreaValue"
+                    :min="0"
+                    :step="0.1"
+                    :step-snapping="false"
+                    class="w-full"
+                  />
+                </UFormField>
+              </div>
+            </div>
+          </template>
+          <template #footer>
+            <UButton label="Cancel" color="neutral" variant="ghost" @click="bulkEditOpen = false" />
+            <UButton
+              label="Apply"
+              icon="i-lucide-check"
+              :loading="bulkUpdate.running.value"
+              :disabled="!Object.keys(bulkPatch).length"
+              @click="applyBulkEdit"
+            />
+          </template>
+        </UModal>
       </template>
     </div>
 
@@ -1094,6 +1393,7 @@ function onSampleSetCreated(created: { id: string; name?: string | null }) {
               :contacts="props.contacts"
               :contact-templates="contactTemplates"
               :scenarios="scenarios"
+              :sampled-keys="sampledKeys"
             />
           </UFormField>
           <template v-else>

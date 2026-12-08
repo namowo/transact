@@ -49,7 +49,7 @@ from app.models.ce_device import CEDevice
 from app.models.ce_method import CEMethod
 from app.models.condition_during_contact import ConditionDuringContact
 from app.models.condition_of_item_part_category import ConditionOfItemPartCategory
-from app.models.contact import Contact
+from app.models.contact import Contact, ContactSurface
 from app.models.contact_template import ContactTemplate, scenario_contact_template
 from app.models.determination_of_shedding_propensity_category import (
     DeterminationOfSheddingPropensityCategory,
@@ -626,6 +626,24 @@ def contact_fields(co, cot, group: str = "Contact") -> list[Field]:
     ]
 
 
+def _side_surface_id(contact_id, side: str, prefer=None) -> ColumnElement:
+    """One surface of a contact's donor or recipient side: `prefer` when it
+    is on that side (a sample's own surface), otherwise the side's first."""
+    cs = aliased(ContactSurface)
+    order = [cs.position]
+    if prefer is not None:
+        order.insert(0, case((cs.surface_id == prefer, 0), else_=1))
+    return (
+        select(cs.surface_id)
+        .where(cs.contact_id == contact_id, cs.side == side)
+        .order_by(*order)
+        .limit(1)
+        # Correlate to the contact even when nested in another subquery.
+        .correlate_except(cs)
+        .scalar_subquery()
+    )
+
+
 def _surface_table(
     label: str, description: str, surface_id_expr, prefix: str, *, requires: tuple[str, ...] = ()
 ) -> tuple[Table, list[Field]]:
@@ -679,18 +697,21 @@ def _sample_context(from_, sm) -> _SampleContext:
     )
     donor_table, donor_fields = _surface_table(
         "Donor surface",
-        "The surface DNA was transferred from in the sample's contact.",
-        co.donor_surface_id,
+        "The surface DNA was transferred from in the sample's contact. When the "
+        "contact touched several donor surfaces: the sampled one, otherwise the first.",
+        _side_surface_id(co.id, "donor", prefer=sm.surface_id),
         "donor_surface",
         requires=("Contact",),
     )
     recipient_table, recipient_fields = _surface_table(
         "Recipient surface",
-        "The surface DNA was transferred to in the sample's contact.",
-        co.recipient_surface_id,
+        "The surface DNA was transferred to in the sample's contact. When the "
+        "contact touched several recipient surfaces: the sampled one, otherwise the first.",
+        _side_surface_id(co.id, "recipient", prefer=sm.surface_id),
         "recipient_surface",
         requires=("Contact",),
     )
+    role_link = aliased(ContactSurface)
     tables = [
         table("Sample", "The sample the row belongs to.", required=True),
         table("Study", "The study the data comes from.", required=True),
@@ -810,10 +831,11 @@ def _sample_context(from_, sm) -> _SampleContext:
             "Sampled surface role",
             "Contact",
             "category",
-            case(
-                (co.recipient_surface_id == sm.surface_id, "recipient"),
-                (co.donor_surface_id == sm.surface_id, "donor"),
-            ),
+            select(role_link.side)
+            .where(role_link.contact_id == co.id, role_link.surface_id == sm.surface_id)
+            .limit(1)
+            .correlate_except(role_link)
+            .scalar_subquery(),
             description="Whether the sample was taken from the donor or the recipient surface of its contact.",
         ),
         *sampled_fields,
@@ -1103,18 +1125,24 @@ def _contacts_dataset() -> Dataset:
         .scalar_subquery()
     )
     study_id = func.coalesce(
-        _surface_study(co.donor_surface_id),
-        _surface_study(co.recipient_surface_id),
+        _surface_study(_side_surface_id(co.id, "donor")),
+        _surface_study(_side_surface_id(co.id, "recipient")),
         sample_study,
         scenario_study,
     )
     base = outerjoin(co, cot, cot.id == co.contact_template_id).join(st, st.id == study_id)
 
     donor_table, donor_fields = _surface_table(
-        "Donor surface", "The surface DNA was transferred from.", co.donor_surface_id, "donor_surface"
+        "Donor surface",
+        "The surface DNA was transferred from (the first, when several were touched).",
+        _side_surface_id(co.id, "donor"),
+        "donor_surface",
     )
     recipient_table, recipient_fields = _surface_table(
-        "Recipient surface", "The surface DNA was transferred to.", co.recipient_surface_id, "recipient_surface"
+        "Recipient surface",
+        "The surface DNA was transferred to (the first, when several were touched).",
+        _side_surface_id(co.id, "recipient"),
+        "recipient_surface",
     )
     samples_taken = (
         select(func.count(sample_alias.id)).where(sample_alias.contact_id == co.id).scalar_subquery()

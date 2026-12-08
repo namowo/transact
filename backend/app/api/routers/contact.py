@@ -21,6 +21,14 @@ from app.schemas.contact import (
 router = APIRouter()
 
 
+async def _studies_of_surfaces(db: AsyncSession, obj_in) -> set:
+    """The studies owning any surface the request puts on the contact."""
+    ids = set()
+    for surface_id in obj_in.all_surface_ids():
+        ids |= await P.study_ids_of_surface(db, surface_id)
+    return ids
+
+
 @router.get("", response_model=List[ReadSchema])
 async def get_all(
     study_id: Optional[UUID] = None,
@@ -60,7 +68,7 @@ async def create(
     db: AsyncSession = Depends(get_async_session),
     user: User = Depends(current_data_editor),
 ):
-    await P.assert_can_edit_studies(db, user, await P.study_ids_of_surface(db, obj_in.donor_surface_id) | await P.study_ids_of_surface(db, obj_in.recipient_surface_id))
+    await P.assert_can_edit_studies(db, user, await _studies_of_surfaces(db, obj_in))
     return await crud.create(db, obj_in)
 
 
@@ -75,7 +83,7 @@ async def update(
     user: User = Depends(current_data_editor),
 ):
     await P.assert_can_edit_studies(
-        db, user, (await P.study_ids_of_contact(db, id)) | (await P.study_ids_of_surface(db, obj_in.donor_surface_id) | await P.study_ids_of_surface(db, obj_in.recipient_surface_id))
+        db, user, (await P.study_ids_of_contact(db, id)) | await _studies_of_surfaces(db, obj_in)
     )
     return await crud.update(db, id, obj_in)
 

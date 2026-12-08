@@ -11,8 +11,8 @@ from openpyxl import load_workbook
 
 from app.core.security import create_access_token
 from app.models.condition_during_contact import ConditionDuringContact
-from app.models.contact import Contact
-from app.models.contact_template import ContactTemplate
+from app.models.contact import Contact, ContactSurface
+from app.models.contact_template import ContactTemplate, ContactTemplateSurfaceTemplate
 from app.models.geographic_location_category import GeographicLocationCategory
 from app.models.individual import Individual
 from app.models.item import Item
@@ -102,8 +102,12 @@ async def _seed_study(
         contact_template = ContactTemplate(
             name=f"{title} grip",
             duration=timedelta(seconds=10),
-            donor_surface_template_id=hand.id,
-            recipient_surface_template_id=blade.id,
+            surface_template_links=[
+                ContactTemplateSurfaceTemplate(surface_template_id=hand.id, side="donor"),
+                ContactTemplateSurfaceTemplate(
+                    surface_template_id=blade.id, side="recipient", sampled=True
+                ),
+            ],
         )
         db.add(contact_template)
         await db.flush()
@@ -136,8 +140,10 @@ async def _seed_study(
 
     contact = Contact(
         contact_template_id=contact_template.id,
-        donor_surface_id=donor.id,
-        recipient_surface_id=recipient.id,
+        surface_links=[
+            ContactSurface(surface_id=donor.id, side="donor"),
+            ContactSurface(surface_id=recipient.id, side="recipient"),
+        ],
         duration=contact_duration,
         condition_during_contact_id=condition.id,
     )

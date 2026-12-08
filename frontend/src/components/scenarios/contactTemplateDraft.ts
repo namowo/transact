@@ -2,11 +2,85 @@ import { createContactTemplate, updateContactTemplate } from '@/api/contactTempl
 import { createConditionDuringContact, updateConditionDuringContact } from '@/api/contacts'
 import {
   emptySurfaceTemplateDraft,
+  inferSurfaceTemplateKind,
   saveSurfaceTemplateDraft,
   surfaceTemplateDraftFromSurfaceTemplate,
 } from './surfaceTemplateDraft'
-import type { SurfaceTemplateDraft } from './surfaceTemplateDraft'
-import type { ContactTemplate } from '@/api/types'
+import type { SurfaceKind, SurfaceTemplateDraft } from './surfaceTemplateDraft'
+import { templateSideLinks } from '@/components/data/contactTemplateLabel'
+import type { ContactSide, ContactTemplate, ContactTemplateSurfaceTemplateInput } from '@/api/types'
+
+// One surface of a side: its fields and whether samples are planned there.
+export interface SurfaceSlotDraft {
+  // Stable client-side identity for rendering.
+  key: string
+  // The saved SurfaceTemplate, if any.
+  id: string | null
+  surface: SurfaceTemplateDraft
+  sampled: boolean
+}
+
+// The donor or recipient side of a contact template: one individual or item,
+// touched on one or more of its surfaces.
+export interface ContactSideDraft {
+  kind: SurfaceKind | null
+  // The item, for an item side.
+  itemId: string | null
+  surfaces: SurfaceSlotDraft[]
+  // False until the user sets a "To be sampled" switch on this side; until then the
+  // marks follow the chain (see defaultSampled).
+  sampledTouched: boolean
+}
+
+export function emptySurfaceSlotDraft(sampled = false): SurfaceSlotDraft {
+  return { key: crypto.randomUUID(), id: null, surface: emptySurfaceTemplateDraft(), sampled }
+}
+
+export function emptyContactSideDraft(): ContactSideDraft {
+  return { kind: null, itemId: null, surfaces: [emptySurfaceSlotDraft()], sampledTouched: false }
+}
+
+function contactSideDraftFromTemplate(
+  template: ContactTemplate,
+  side: ContactSide,
+): ContactSideDraft {
+  const links = templateSideLinks(template, side)
+  if (!links.length) return emptyContactSideDraft()
+  const templates = links.map((link) => link.surfaceTemplate)
+  return {
+    kind: templates.map(inferSurfaceTemplateKind).find((kind) => kind !== null) ?? null,
+    itemId: templates.find((t) => t?.itemId)?.itemId ?? null,
+    surfaces: links.map((link) => ({
+      key: link.surfaceTemplateId,
+      id: link.surfaceTemplateId,
+      surface: surfaceTemplateDraftFromSurfaceTemplate(link.surfaceTemplate),
+      sampled: link.sampled,
+    })),
+    // Saved marks are kept as they are.
+    sampledTouched: true,
+  }
+}
+
+// Samples are usually taken at the end of a contact chain: there, the
+// recipient's surfaces are marked by default.
+export function defaultSampled(side: ContactSide, chainEnd: boolean): boolean {
+  return side === 'recipient' && chainEnd
+}
+
+// Whether no other draft follows this one, i.e. it ends its chain (a draft
+// outside any chain ends its own).
+export function isContactTemplateChainEnd(drafts: ContactTemplateDraft[], uid: string): boolean {
+  return !drafts.some((draft) => draft.followsUid === uid)
+}
+
+// Points the "To be sampled" marks of sides the user hasn't touched at the default.
+export function applyDefaultSampling(draft: ContactTemplateDraft, chainEnd: boolean) {
+  for (const side of ['donor', 'recipient'] as const) {
+    const sideDraft = draft[side]
+    if (sideDraft.sampledTouched) continue
+    for (const slot of sideDraft.surfaces) slot.sampled = defaultSampled(side, chainEnd)
+  }
+}
 
 export interface ContactTemplateDraft {
   id: string | null
@@ -17,10 +91,8 @@ export interface ContactTemplateDraft {
   // uid of the draft this one directly follows in the chain.
   followsUid: string | null
   name: string | null
-  donorSurfaceTemplate: SurfaceTemplateDraft
-  donorSurfaceTemplateId: string | null
-  recipientSurfaceTemplate: SurfaceTemplateDraft
-  recipientSurfaceTemplateId: string | null
+  donor: ContactSideDraft
+  recipient: ContactSideDraft
   // Seconds.
   duration: number | null
   pressureEstimateId: string | null
@@ -41,10 +113,8 @@ export function emptyContactTemplateDraft(): ContactTemplateDraft {
     uid: crypto.randomUUID(),
     followsUid: null,
     name: null,
-    donorSurfaceTemplate: emptySurfaceTemplateDraft(),
-    donorSurfaceTemplateId: null,
-    recipientSurfaceTemplate: emptySurfaceTemplateDraft(),
-    recipientSurfaceTemplateId: null,
+    donor: emptyContactSideDraft(),
+    recipient: emptyContactSideDraft(),
     duration: null,
     pressureEstimateId: null,
     frictionAppliedEstimateId: null,
@@ -67,12 +137,8 @@ export function contactTemplateDraftFromContactTemplate(
     uid: template.id,
     followsUid: template.previousContactTemplateId ?? null,
     name: template.name ?? null,
-    donorSurfaceTemplate: surfaceTemplateDraftFromSurfaceTemplate(template.donorSurfaceTemplate),
-    donorSurfaceTemplateId: template.donorSurfaceTemplateId ?? null,
-    recipientSurfaceTemplate: surfaceTemplateDraftFromSurfaceTemplate(
-      template.recipientSurfaceTemplate,
-    ),
-    recipientSurfaceTemplateId: template.recipientSurfaceTemplateId ?? null,
+    donor: contactSideDraftFromTemplate(template, 'donor'),
+    recipient: contactSideDraftFromTemplate(template, 'recipient'),
     duration: template.duration ?? null,
     pressureEstimateId: template.pressureEstimateId ?? null,
     frictionAppliedEstimateId: template.frictionAppliedEstimateId ?? null,
@@ -100,9 +166,24 @@ export function cloneContactTemplateDraftForDuplication(
     id: null,
     uid: crypto.randomUUID(),
     followsUid: null,
-    donorSurfaceTemplateId: null,
-    recipientSurfaceTemplateId: null,
+    donor: cloneContactSideDraft(draft.donor),
+    recipient: cloneContactSideDraft(draft.recipient),
     conditionDuringContactId: null,
+  }
+}
+
+function cloneContactSideDraft(side: ContactSideDraft): ContactSideDraft {
+  return {
+    ...side,
+    surfaces: side.surfaces.map((slot) => ({
+      ...slot,
+      key: crypto.randomUUID(),
+      id: null,
+      surface: {
+        ...slot.surface,
+        sourceOfDnaCategoryIds: [...slot.surface.sourceOfDnaCategoryIds],
+      },
+    })),
   }
 }
 
@@ -172,7 +253,7 @@ export function unlinkContactTemplateDraft(drafts: ContactTemplateDraft[], uid: 
 }
 
 export function isBlankContactTemplateDraft(draft: ContactTemplateDraft): boolean {
-  return draft.donorSurfaceTemplate.kind === null && draft.recipientSurfaceTemplate.kind === null
+  return draft.donor.kind === null && draft.recipient.kind === null
 }
 
 function hasConditionData(draft: ContactTemplateDraft): boolean {
@@ -184,6 +265,19 @@ function hasConditionData(draft: ContactTemplateDraft): boolean {
   )
 }
 
+// Saves a side's SurfaceTemplates, returning the links to send. Surfaces
+// left entirely empty are skipped.
+async function saveContactSideDraft(
+  side: ContactSideDraft,
+): Promise<ContactTemplateSurfaceTemplateInput[]> {
+  const links: ContactTemplateSurfaceTemplateInput[] = []
+  for (const slot of side.surfaces) {
+    const id = await saveSurfaceTemplateDraft(slot.surface, side.kind, side.itemId, slot.id)
+    if (id) links.push({ surfaceTemplateId: id, sampled: slot.sampled })
+  }
+  return links
+}
+
 // Persists the ContactTemplate (and its donor/recipient SurfaceTemplates),
 // linking it to the given scenario. Returns the saved ContactTemplate's id.
 // The chain link is not written here, since the predecessor may not be saved
@@ -192,14 +286,8 @@ export async function saveContactTemplateDraft(
   draft: ContactTemplateDraft,
   scenarioId: string,
 ): Promise<string> {
-  const donorSurfaceTemplateId = await saveSurfaceTemplateDraft(
-    draft.donorSurfaceTemplate,
-    draft.donorSurfaceTemplateId,
-  )
-  const recipientSurfaceTemplateId = await saveSurfaceTemplateDraft(
-    draft.recipientSurfaceTemplate,
-    draft.recipientSurfaceTemplateId,
-  )
+  const donorSurfaceTemplates = await saveContactSideDraft(draft.donor)
+  const recipientSurfaceTemplates = await saveContactSideDraft(draft.recipient)
 
   let conditionDuringContactId = draft.conditionDuringContactId
   if (hasConditionData(draft)) {
@@ -216,8 +304,8 @@ export async function saveContactTemplateDraft(
 
   const payload = {
     name: draft.name || null,
-    donorSurfaceTemplateId,
-    recipientSurfaceTemplateId,
+    donorSurfaceTemplates,
+    recipientSurfaceTemplates,
     duration: draft.duration,
     pressureEstimateId: draft.pressureEstimateId,
     frictionAppliedEstimateId: draft.frictionAppliedEstimateId,
@@ -244,8 +332,91 @@ export async function saveContactTemplateChain(
   await Promise.all(
     drafts.map((draft, i) =>
       updateContactTemplate(savedIds[i]!, {
-        previousContactTemplateId: draft.followsUid ? (idByUid.get(draft.followsUid) ?? null) : null,
+        previousContactTemplateId: draft.followsUid
+          ? (idByUid.get(draft.followsUid) ?? null)
+          : null,
       }),
     ),
   )
+}
+
+// A side as autosaved before a side could hold several surfaces: one surface
+// draft carrying the kind and item itself, plus the saved template's id.
+interface LegacySurfaceTemplateDraft extends SurfaceTemplateDraft {
+  kind?: SurfaceKind | null
+  itemId?: string | null
+}
+
+function upgradeLegacySide(
+  surface: LegacySurfaceTemplateDraft | undefined,
+  id: string | null | undefined,
+): ContactSideDraft {
+  if (!surface) return emptyContactSideDraft()
+  const { kind = null, itemId = null, ...fields } = surface
+  return {
+    kind,
+    itemId,
+    surfaces: [
+      {
+        key: id ?? crypto.randomUUID(),
+        id: id ?? null,
+        surface: { ...emptySurfaceTemplateDraft(), ...fields },
+        sampled: false,
+      },
+    ],
+    // Saved sides keep their stored marks; new ones follow the chain.
+    sampledTouched: !!id,
+  }
+}
+
+// Brings a draft restored from local storage up to the current shape. Drafts
+// autosaved before a side could hold several surfaces have
+// donorSurfaceTemplate / recipientSurfaceTemplate instead of donor / recipient.
+export function upgradeContactTemplateDraft(draft: ContactTemplateDraft): ContactTemplateDraft {
+  const legacy = draft as ContactTemplateDraft & {
+    donorSurfaceTemplate?: LegacySurfaceTemplateDraft
+    donorSurfaceTemplateId?: string | null
+    recipientSurfaceTemplate?: LegacySurfaceTemplateDraft
+    recipientSurfaceTemplateId?: string | null
+  }
+  if (!draft.donor)
+    draft.donor = upgradeLegacySide(legacy.donorSurfaceTemplate, legacy.donorSurfaceTemplateId)
+  if (!draft.recipient) {
+    draft.recipient = upgradeLegacySide(
+      legacy.recipientSurfaceTemplate,
+      legacy.recipientSurfaceTemplateId,
+    )
+  }
+  delete legacy.donorSurfaceTemplate
+  delete legacy.donorSurfaceTemplateId
+  delete legacy.recipientSurfaceTemplate
+  delete legacy.recipientSurfaceTemplateId
+  return draft
+}
+
+// Where a draft sits in its chain: 1-based step and the chain's length, or
+// null for a draft outside any chain.
+export function contactTemplateChainPosition(
+  drafts: ContactTemplateDraft[],
+  uid: string,
+): { step: number; length: number } | null {
+  const byUid = new Map(drafts.map((d) => [d.uid, d]))
+  const successorOf = new Map(drafts.filter((d) => d.followsUid).map((d) => [d.followsUid!, d.uid]))
+  let head = byUid.get(uid)
+  const seen = new Set<string>()
+  while (head?.followsUid && byUid.has(head.followsUid) && !seen.has(head.uid)) {
+    seen.add(head.uid)
+    head = byUid.get(head.followsUid)
+  }
+  if (!head) return null
+  const chain: string[] = []
+  for (
+    let next: string | undefined = head.uid;
+    next && !chain.includes(next);
+    next = successorOf.get(next)
+  ) {
+    chain.push(next)
+  }
+  if (chain.length < 2) return null
+  return { step: chain.indexOf(uid) + 1, length: chain.length }
 }

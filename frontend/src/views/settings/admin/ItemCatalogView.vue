@@ -121,7 +121,7 @@ const subcategoryView = useTableView(selectedCategorySubcategories, {
 const subcategoryColumns: TableColumn<ItemSubcategory>[] = [
   expandColumn(),
   { id: 'name', accessorKey: 'name', header: sortHeader('Name') },
-  { id: 'actions', header: '', meta: { class: { td: 'w-24' } } },
+  { id: 'actions', header: '', meta: { class: { td: 'w-12' } } },
 ]
 
 const partView = useTableView(selectedCategoryParts, {
@@ -132,7 +132,7 @@ const partView = useTableView(selectedCategoryParts, {
 const partColumns: TableColumn<ItemPartsCategory>[] = [
   { id: 'name', accessorKey: 'name', header: sortHeader('Name') },
   { id: 'description', accessorKey: 'description', header: sortHeader('Description') },
-  { id: 'actions', header: '', meta: { class: { td: 'w-24' } } },
+  { id: 'actions', header: '', meta: { class: { td: 'w-12' } } },
 ]
 
 const categoryTabItems = computed<TabsItem[]>(() => [
@@ -595,24 +595,31 @@ function confirmDeleteItem(item: Item) {
                   <TableLoadingSkeleton />
                 </template>
                 <template #actions-cell="{ row: { original: data } }">
-                  <div class="flex justify-end gap-1">
+                  <UDropdownMenu
+                    :items="[
+                      {
+                        label: 'Rename',
+                        icon: 'i-lucide-pencil',
+                        onSelect: () => openRenameDialog('subcategory', data),
+                      },
+                      {
+                        label: 'Delete',
+                        icon: 'i-lucide-trash-2',
+                        color: 'error',
+                        onSelect: () => confirmDeleteSubcategory(data),
+                      },
+                    ]"
+                    :content="{ align: 'end' }"
+                  >
                     <UButton
-                      icon="i-lucide-pencil"
-                      variant="ghost"
+                      icon="i-lucide-more-vertical"
                       color="neutral"
-                      size="sm"
-                      aria-label="Edit subcategory"
-                      @click="openRenameDialog('subcategory', data)"
-                    />
-                    <UButton
-                      icon="i-lucide-trash-2"
                       variant="ghost"
-                      color="error"
                       size="sm"
-                      aria-label="Delete subcategory"
-                      @click="confirmDeleteSubcategory(data)"
+                      square
+                      aria-label="Subcategory options"
                     />
-                  </div>
+                  </UDropdownMenu>
                 </template>
                 <template #expanded="{ row: { original: data } }">
                   <div class="flex flex-col gap-4 px-4 py-3">
@@ -749,24 +756,31 @@ function confirmDeleteItem(item: Item) {
                   row.original.description ?? '—'
                 }}</template>
                 <template #actions-cell="{ row: { original: data } }">
-                  <div class="flex justify-end gap-1">
+                  <UDropdownMenu
+                    :items="[
+                      {
+                        label: 'Rename',
+                        icon: 'i-lucide-pencil',
+                        onSelect: () => openRenameDialog('part', data),
+                      },
+                      {
+                        label: 'Delete',
+                        icon: 'i-lucide-trash-2',
+                        color: 'error',
+                        onSelect: () => confirmDeletePart(data),
+                      },
+                    ]"
+                    :content="{ align: 'end' }"
+                  >
                     <UButton
-                      icon="i-lucide-pencil"
-                      variant="ghost"
+                      icon="i-lucide-more-vertical"
                       color="neutral"
-                      size="sm"
-                      aria-label="Edit item part"
-                      @click="openRenameDialog('part', data)"
-                    />
-                    <UButton
-                      icon="i-lucide-trash-2"
                       variant="ghost"
-                      color="error"
                       size="sm"
-                      aria-label="Delete item part"
-                      @click="confirmDeletePart(data)"
+                      square
+                      aria-label="Item part options"
                     />
-                  </div>
+                  </UDropdownMenu>
                 </template>
               </UTable>
               <TablePagination

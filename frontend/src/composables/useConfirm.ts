@@ -33,5 +33,29 @@ export function useConfirm() {
       })
   }
 
-  return { require }
+  // The same modal as a promise: true when confirmed. A replacement for the
+  // browser's window.confirm in async handlers.
+  async function ask(options: Omit<ConfirmRequireOptions, 'accept' | 'reject'>) {
+    const confirmed = await modal.open({
+      title: options.header,
+      message: options.message,
+      confirmLabel: options.acceptLabel,
+      cancelLabel: options.rejectLabel,
+      confirmColor: options.acceptColor,
+    }).result
+    return !!confirmed
+  }
+
+  // Asks before deleting something, with the usual wording and colors.
+  function askDelete(what: string, header = 'Delete') {
+    return ask({
+      header,
+      message: `Delete ${what}? This cannot be undone.`,
+      acceptLabel: 'Delete',
+      acceptColor: 'error',
+      rejectLabel: 'Cancel',
+    })
+  }
+
+  return { require, ask, askDelete }
 }

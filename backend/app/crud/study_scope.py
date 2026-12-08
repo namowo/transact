@@ -11,7 +11,7 @@ from uuid import UUID
 
 from sqlalchemy import or_, select
 
-from app.models.contact import Contact
+from app.models.contact import Contact, ContactSurface
 from app.models.contact_template import scenario_contact_template
 from app.models.individual import Individual
 from app.models.sample import Sample
@@ -43,19 +43,20 @@ def contact_in_study(study_id: UUID):
     individual_surfaces = _individual_surface_ids_of_study(study_id)
     return or_(
         Contact.contact_template_id.in_(contact_template_ids_of_study(study_id)),
-        Contact.donor_surface_id.in_(individual_surfaces),
-        Contact.recipient_surface_id.in_(individual_surfaces),
+        Contact.id.in_(
+            select(ContactSurface.contact_id).where(
+                ContactSurface.surface_id.in_(individual_surfaces)
+            )
+        ),
     )
 
 
 def _contact_surface_ids_of_study(study_id: UUID):
     templates = contact_template_ids_of_study(study_id)
-    return select(Contact.donor_surface_id).where(
-        Contact.contact_template_id.in_(templates)
-    ).union(
-        select(Contact.recipient_surface_id).where(
-            Contact.contact_template_id.in_(templates)
-        )
+    return (
+        select(ContactSurface.surface_id)
+        .join(Contact, Contact.id == ContactSurface.contact_id)
+        .where(Contact.contact_template_id.in_(templates))
     )
 
 

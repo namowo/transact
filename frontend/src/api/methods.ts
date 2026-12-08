@@ -44,7 +44,8 @@ export function methodApi<TRead, TInput>(basePath: string) {
     list: (params?: Record<string, string>) =>
       apiClient.get<TRead[]>(basePath, { params }).then((r) => r.data),
     create: (payload: TInput) => apiClient.post<TRead>(basePath, payload).then((r) => r.data),
-    update: (id: string, payload: TInput) =>
+    // PATCH: only the fields sent change.
+    update: (id: string, payload: Partial<TInput>) =>
       apiClient.patch<TRead>(`${basePath}/${id}`, payload).then((r) => r.data),
     delete: (id: string) => apiClient.delete(`${basePath}/${id}`).then(() => undefined),
   }
@@ -74,14 +75,10 @@ export const swabMethodApi = methodApi<SwabMethod, SwabMethodInput>('/swab-metho
 export const tapeMethodApi = methodApi<TapeMethod, TapeMethodInput>('/tape-methods')
 export const vacuumMethodApi = methodApi<VacuumMethod, VacuumMethodInput>('/vacuum-methods')
 export const cuttingMethodApi = methodApi<CuttingMethod, CuttingMethodInput>('/cutting-methods')
-export const scrapingMethodApi = methodApi<ScrapingMethod, ScrapingMethodInput>(
-  '/scraping-methods',
-)
+export const scrapingMethodApi = methodApi<ScrapingMethod, ScrapingMethodInput>('/scraping-methods')
 export const pickingMethodApi = methodApi<PickingMethod, PickingMethodInput>('/picking-methods')
 
-export const samplingMethodApi = methodApi<SamplingMethod, SamplingMethodInput>(
-  '/sampling-methods',
-)
+export const samplingMethodApi = methodApi<SamplingMethod, SamplingMethodInput>('/sampling-methods')
 
 export const sampleApi = methodApi<Sample, SampleInput>('/samples')
 export const sampleSetApi = methodApi<SampleSet, SampleSetInput>('/sample-sets')

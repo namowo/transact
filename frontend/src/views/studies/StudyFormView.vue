@@ -769,7 +769,7 @@ function confirmDeleteStudy() {
         class="bg-transparent!"
       />
       <div v-if="visitedSteps.has('1')" v-show="activeStep === '1'">
-        <form class="flex flex-col gap-4 max-w-2xl" @submit.prevent="onSubmit">
+        <form class="flex flex-col gap-4 w-full max-w-2xl mx-auto" @submit.prevent="onSubmit">
           <fieldset :disabled="readOnly" class="contents">
             <UFormField
               v-if="canPickLaboratory"
@@ -978,7 +978,7 @@ function confirmDeleteStudy() {
         </form>
 
         <template v-if="editingId !== null && !viewOnly">
-          <div class="max-w-2xl pt-16">
+          <div class="w-full max-w-2xl mx-auto pt-16">
             <div class="flex items-center gap-2 mb-3">
               <UIcon name="i-lucide-triangle-alert" class="text-error size-4" />
               <h2 class="text-sm font-semibold text-error">Danger zone</h2>

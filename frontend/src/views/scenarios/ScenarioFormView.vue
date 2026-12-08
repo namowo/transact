@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useFieldArray, useForm } from 'vee-validate'
 import * as yup from 'yup'
@@ -33,6 +33,8 @@ import {
   contactTemplateDraftFromContactTemplate,
   emptyContactTemplateDraft,
   isBlankContactTemplateDraft,
+  isContactTemplateChainEnd,
+  contactTemplateChainPosition,
   saveContactTemplateDraft,
 } from '@/components/scenarios/contactTemplateDraft'
 import type { ChainSlot, ContactTemplateDraft } from '@/components/scenarios/contactTemplateDraft'
@@ -318,6 +320,18 @@ function removePersistence(index: number) {
   collapsedPersistencies.value.splice(index, 1)
 }
 
+// Opens a contact template's card (from the chain overview) and scrolls to it.
+function openContactTemplate(uid: string) {
+  const index = contactTemplateFields.value.findIndex((f) => f.value.uid === uid)
+  if (index === -1) return
+  collapsedContactTemplates.value[index] = false
+  void nextTick(() =>
+    document
+      .getElementById(`contact-template-${uid}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+  )
+}
+
 function addContactTemplate() {
   collapsedContactTemplates.value = collapsedContactTemplates.value.map(() => true)
   pushContactTemplate(emptyContactTemplateDraft())
@@ -593,6 +607,12 @@ function onCancel() {
 
         <template #3>
           <div class="flex flex-col gap-4">
+            <ContactTemplateChainEditor
+              v-if="contactTemplateFields.length > 0"
+              :drafts="contactTemplateFields.map((f) => f.value)"
+              @move="moveInChain"
+              @select="openContactTemplate"
+            />
             <ContactTemplateCard
               v-for="(contactTemplateField, index) in contactTemplateFields"
               :key="contactTemplateField.key"
@@ -600,7 +620,20 @@ function onCancel() {
               :errors="errors"
               :index="index"
               :collapsed="collapsedContactTemplates[index]"
+              :id="`contact-template-${contactTemplateField.value.uid}`"
               :removable="contactTemplateFields.length > 1"
+              :chain-position="
+                contactTemplateChainPosition(
+                  contactTemplateFields.map((f) => f.value),
+                  contactTemplateField.value.uid,
+                )
+              "
+              :chain-end="
+                isContactTemplateChainEnd(
+                  contactTemplateFields.map((f) => f.value),
+                  contactTemplateField.value.uid,
+                )
+              "
               @update:collapsed="collapsedContactTemplates[index] = $event"
               @remove="removeContactTemplate(index)"
               @duplicate="duplicateContactTemplate(index)"
@@ -612,12 +645,6 @@ function onCancel() {
               variant="outline"
               class="self-start"
               @click="addContactTemplate"
-            />
-
-            <ContactTemplateChainEditor
-              v-if="contactTemplateFields.length > 0"
-              :drafts="contactTemplateFields.map((f) => f.value)"
-              @move="moveInChain"
             />
 
             <div class="flex justify-start mt-2">

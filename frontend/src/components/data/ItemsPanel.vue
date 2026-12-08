@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useToast } from '@nuxt/ui/composables'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useForm } from 'vee-validate'
 import * as yup from 'yup'
@@ -15,6 +16,12 @@ import { sortHeader } from '@/composables/tableColumns'
 import TableFilterDrawer from '@/components/ui/TableFilterDrawer.vue'
 import TablePagination from '@/components/ui/TablePagination.vue'
 import TableLoadingSkeleton from '@/components/ui/TableLoadingSkeleton.vue'
+import SelectionActionBar from '@/components/ui/SelectionActionBar.vue'
+import SelectModeButton from '@/components/ui/SelectModeButton.vue'
+import { useRowSelection } from '@/composables/useRowSelection'
+import { useBulkDelete } from '@/composables/useBulkDelete'
+import { useBulkUpdate } from '@/composables/useBulkUpdate'
+import { scenarioBulkMenu } from './scenarioBulkMenu'
 
 const props = defineProps<{
   studyId: string
@@ -284,7 +291,84 @@ const view = useTableView(itemRows, {
   sortAccessors: { category: 'itemCategory.name', subcategory: 'itemSubcategory.name' },
 })
 
+const selection = useRowSelection({
+  pageRows: () => view.rows,
+  matchingRows: () => view.filteredRows,
+  getId: (item: ItemRow) => item.id,
+  disabled: readOnly,
+})
+
+// Like removeItem, for several items: those other studies also use are only
+// taken out of this study, the rest are deleted.
+const bulkRemove = useBulkDelete({
+  noun: ['item', 'items'],
+  getId: (item: Item) => item.id,
+  remove: async (item) => {
+    if (itemUsedByOtherStudies(item)) {
+      const remainingStudyIds = (item.studies ?? [])
+        .map((study) => study.id)
+        .filter((id) => id !== props.studyId)
+      replaceItem(await updateItem(item.id, { studyIds: remainingStudyIds }))
+    } else {
+      await deleteItem(item.id)
+      allItems.value = allItems.value.filter((candidate) => candidate.id !== item.id)
+    }
+  },
+  onRemoved: () => {},
+  acceptLabel: 'Remove',
+  note: 'Items other studies also use stay available there and are only taken out of this study; the others are deleted.',
+})
+
+// -- Scenarios of the selected items (selection bar) --
+
+const bulkUpdate = useBulkUpdate()
+const bulkToast = useToast()
+
+async function addSelectedToScenario(scenarioId: string) {
+  const rows = selection.selectedRows.value.filter(
+    (item) => !item.scenarioIds?.includes(scenarioId),
+  )
+  const updated = await bulkUpdate.run(
+    rows,
+    (item) => updateItem(item.id, { scenarioIds: [...(item.scenarioIds ?? []), scenarioId] }),
+    'items',
+  )
+  updated.forEach(replaceItem)
+}
+
+// An item needs at least one of this study's scenarios; those that would
+// lose their last one are left as they are.
+async function removeSelectedFromScenario(scenarioId: string) {
+  const having = selection.selectedRows.value.filter((item) =>
+    item.scenarioIds?.includes(scenarioId),
+  )
+  const rows = having.filter((item) => studyScenarioIdsOf(item).length > 1)
+  const kept = having.length - rows.length
+  if (kept) {
+    bulkToast.add({
+      color: 'warning',
+      title: `${kept} ${kept === 1 ? 'item keeps' : 'items keep'} this scenario`,
+      description: 'It is their only scenario in this study.',
+    })
+  }
+  if (!rows.length) return
+  const updated = await bulkUpdate.run(
+    rows,
+    (item) =>
+      updateItem(item.id, {
+        scenarioIds: (item.scenarioIds ?? []).filter((id) => id !== scenarioId),
+      }),
+    'items',
+  )
+  updated.forEach(replaceItem)
+}
+
+const scenarioMenu = computed(() =>
+  scenarioBulkMenu(props.scenarios, addSelectedToScenario, removeSelectedFromScenario),
+)
+
 const columns = computed<TableColumn<ItemRow>[]>(() => [
+  ...selection.columns.value,
   { id: 'index', header: '#', meta: { class: { td: 'w-12' } } },
   { id: 'category', header: sortHeader('Category') },
   { id: 'subcategory', header: sortHeader('Subcategory') },
@@ -441,7 +525,7 @@ async function loadItemsFromTemplates() {
           :loading="loadingTemplateItems"
           @click="loadItemsFromTemplates"
         />
-        <UButton label="Add item" icon="i-lucide-search" variant="outline" @click="openPicker" />
+        <UButton label="Add item" icon="i-lucide-plus" variant="outline" @click="openPicker" />
       </div>
     </div>
 
@@ -459,7 +543,7 @@ async function loadItemsFromTemplates() {
           :loading="loadingTemplateItems"
           @click="loadItemsFromTemplates"
         />
-        <UButton label="Add item" icon="i-lucide-search" variant="outline" @click="openPicker" />
+        <UButton label="Add item" icon="i-lucide-plus" variant="outline" @click="openPicker" />
       </div>
     </div>
 
@@ -471,36 +555,39 @@ async function loadItemsFromTemplates() {
           placeholder="Keyword Search"
           class="w-full max-w-sm"
         />
-        <TableFilterDrawer :active-count="view.activeFilterCount" @reset="view.resetFilters()">
-          <UFormField label="Category">
-            <UInput
-              v-model="view.filters.category"
-              placeholder="Search by category"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField label="Subcategory">
-            <UInput
-              v-model="view.filters.subcategory"
-              placeholder="Search by subcategory"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField label="Description">
-            <UInput
-              v-model="view.filters.description"
-              placeholder="Search by description"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField label="Scenario">
-            <UInput
-              v-model="view.filters.scenario"
-              placeholder="Search by scenario"
-              class="w-full"
-            />
-          </UFormField>
-        </TableFilterDrawer>
+        <div class="flex items-center gap-2">
+          <SelectModeButton v-if="!readOnly" v-model="selection.active.value" />
+          <TableFilterDrawer :active-count="view.activeFilterCount" @reset="view.resetFilters()">
+            <UFormField label="Category">
+              <UInput
+                v-model="view.filters.category"
+                placeholder="Search by category"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Subcategory">
+              <UInput
+                v-model="view.filters.subcategory"
+                placeholder="Search by subcategory"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Description">
+              <UInput
+                v-model="view.filters.description"
+                placeholder="Search by description"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Scenario">
+              <UInput
+                v-model="view.filters.scenario"
+                placeholder="Search by scenario"
+                class="w-full"
+              />
+            </UFormField>
+          </TableFilterDrawer>
+        </div>
       </div>
 
       <UContextMenu :items="contextMenuItems" :disabled="readOnly">
@@ -545,6 +632,39 @@ async function loadItemsFromTemplates() {
         v-model:page-size="view.pageSize"
         :total="view.total"
       />
+      <SelectionActionBar
+        :active="selection.active.value"
+        :count="selection.count.value"
+        :total="selection.total.value"
+        :all-selected="selection.allSelected.value"
+        :noun="['item', 'items']"
+        @select-all="selection.selectAll"
+        @clear="selection.clear"
+        @done="selection.active.value = false"
+      >
+        <UDropdownMenu :items="scenarioMenu" :content="{ align: 'center', side: 'top' }">
+          <UButton
+            label="Scenarios"
+            icon="i-lucide-layers"
+            trailing-icon="i-lucide-chevron-up"
+            color="neutral"
+            variant="soft"
+            size="sm"
+            :disabled="!selection.count.value"
+            :loading="bulkUpdate.running.value"
+          />
+        </UDropdownMenu>
+        <UButton
+          label="Remove"
+          icon="i-lucide-trash-2"
+          color="error"
+          variant="soft"
+          size="sm"
+          :loading="bulkRemove.deleting.value"
+          :disabled="!selection.count.value"
+          @click="bulkRemove.confirmDelete(selection.selectedRows.value)"
+        />
+      </SelectionActionBar>
     </div>
 
     <UModal
