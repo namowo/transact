@@ -201,7 +201,8 @@ async function addResultsForAllSamples() {
     toast.add({
       color: 'success',
       title: `Added ${created.length} result${created.length === 1 ? '' : 's'}`,
-      description: 'Enter the DNA concentrations in the table, or use the CSV download and upload.',
+      description:
+        'Enter the DNA concentrations and degradation indices in the table, or use the CSV download and upload.',
     })
   } catch {
     loadError.value = 'Could not add the results. Please try again.'
@@ -213,22 +214,33 @@ async function addResultsForAllSamples() {
 const numberOrNull = (value: number | null | undefined) =>
   value == null || Number.isNaN(value) ? null : value
 
-function resultInputFrom(result: Result, dnaConcentration: number | null): ResultInput {
+function resultInputFrom(
+  result: Result,
+  patch: Pick<ResultInput, 'dnaConcentration'> | Pick<ResultInput, 'degradationIndex'>,
+): ResultInput {
   return {
     sampleId: result.sampleId ?? null,
     quantificationMethodId: result.quantificationMethodId ?? null,
-    dnaConcentration,
+    dnaConcentration: result.dnaConcentration ?? null,
     degradationIndex: result.degradationIndex ?? null,
     inhibitionCategoryId: result.inhibitionCategoryId ?? null,
+    ...patch,
   }
 }
 
-// Edit mode: each DNA concentration is saved as soon as it is committed.
-async function saveConcentration(result: Result, value: number | null | undefined) {
+// Edit mode: each DNA concentration and degradation index is saved as soon
+// as it is committed.
+async function saveResultNumber(
+  result: Result,
+  field: 'dnaConcentration' | 'degradationIndex',
+  value: number | null | undefined,
+) {
   const next = numberOrNull(value)
-  if (next === (result.dnaConcentration ?? null)) return
+  if (next === (result[field] ?? null)) return
   try {
-    const updated = await resultApi.update(result.id, resultInputFrom(result, next))
+    const patch =
+      field === 'dnaConcentration' ? { dnaConcentration: next } : { degradationIndex: next }
+    const updated = await resultApi.update(result.id, resultInputFrom(result, patch))
     allResults.value = allResults.value.map((item) => (item.id === updated.id ? updated : item))
   } catch {
     loadError.value = 'Could not save this change. Please try again.'
@@ -245,18 +257,19 @@ async function saveConcentration(result: Result, value: number | null | undefine
 const CSV_ID = 'id_do_not_edit'
 const CSV_PCR_ID = 'genotyping_id_do_not_edit'
 const CSV_CONCENTRATION = 'dna_concentration_ng_ul'
+const CSV_DEGRADATION = 'degradation_index'
 const CSV_PCR_COLUMNS = {
   sampleInputVolumeInPcr: 'sample_input_volume_in_pcr_ul',
   dnaInputAmountInPcr: 'dna_input_amount_in_pcr_pg',
-  noOfContributors: 'noOfContributors',
-  averageRfu: 'averageRfu',
-  totalNoOfAlleles: 'totalNoOfAlleles',
+  noOfContributors: 'no_of_contributors',
+  averageRfu: 'average_rfu',
+  totalNoOfAlleles: 'total_no_of_alleles',
 } as const
 type PcrNumericField = keyof typeof CSV_PCR_COLUMNS
 const PCR_INTEGER_FIELDS: PcrNumericField[] = ['noOfContributors', 'totalNoOfAlleles']
 const PCR_FIELDS = Object.keys(CSV_PCR_COLUMNS) as PcrNumericField[]
 
-const CSV_EDITABLE_COLUMNS = [CSV_CONCENTRATION, ...Object.values(CSV_PCR_COLUMNS)]
+const CSV_EDITABLE_COLUMNS = [CSV_CONCENTRATION, CSV_DEGRADATION, ...Object.values(CSV_PCR_COLUMNS)]
 const CSV_INFO_COLUMNS = [
   'info_scenario',
   'info_sample_name',
@@ -284,6 +297,7 @@ function buildCsvRows() {
     'info_elution_volume_ul',
     CSV_CONCENTRATION,
     'info_dna_quantity_ng',
+    CSV_DEGRADATION,
     'info_pcr_method',
     ...Object.values(CSV_PCR_COLUMNS),
   ]
@@ -303,6 +317,7 @@ function buildCsvRows() {
       ...base.slice(2),
       result.dnaConcentration,
       result.dnaQuantity,
+      result.degradationIndex,
       pcr?.pcrMethod ? methodLabel(pcr.pcrMethod) : null,
       ...PCR_FIELDS.map((field) => pcr?.[field] ?? null),
     ])
@@ -321,11 +336,12 @@ async function applyCsvImport(table: string[][], decimal: DecimalSeparator) {
   const idCol = header.includes(CSV_ID) ? header.indexOf(CSV_ID) : header.indexOf('id')
   const pcrIdCol = header.indexOf(CSV_PCR_ID)
   const concentrationCol = header.indexOf(CSV_CONCENTRATION)
+  const degradationCol = header.indexOf(CSV_DEGRADATION)
   const pcrCols = Object.fromEntries(
     PCR_FIELDS.map((field) => [field, header.indexOf(CSV_PCR_COLUMNS[field])]),
   ) as Record<PcrNumericField, number>
   const hasPcrCols = PCR_FIELDS.some((field) => pcrCols[field] !== -1)
-  if (idCol === -1 || (concentrationCol === -1 && !hasPcrCols)) {
+  if (idCol === -1 || (concentrationCol === -1 && degradationCol === -1 && !hasPcrCols)) {
     return {
       ok: false,
       title: 'Unrecognized CSV',
@@ -336,10 +352,12 @@ async function applyCsvImport(table: string[][], decimal: DecimalSeparator) {
   const byId = new Map(results.value.map((result) => [result.id, result]))
   const problems: string[] = []
 
-  // Per result: the new concentration and the full list of genotyping results to save.
+  // Per result: the new concentration, degradation index and the full list of
+  // genotyping results to save.
   interface Plan {
     result: Result
     concentration: number | null | undefined
+    degradation: number | null | undefined
     pcrs: PCRInput[]
     pcrsChanged: boolean
     touchedPcrIds: Set<string>
@@ -363,6 +381,7 @@ async function applyCsvImport(table: string[][], decimal: DecimalSeparator) {
       plan = {
         result,
         concentration: undefined,
+        degradation: undefined,
         pcrs: result.pcrs.map(pcrInputOf),
         pcrsChanged: false,
         touchedPcrIds: new Set(),
@@ -384,6 +403,22 @@ async function applyCsvImport(table: string[][], decimal: DecimalSeparator) {
         return
       }
       plan.concentration = concentration
+    }
+
+    // So does the degradation index.
+    const degradation = parse(cells, degradationCol)
+    if (invalid(degradation)) {
+      problems.push(
+        `line ${line}: degradation index ${JSON.stringify(cells[degradationCol])} is not a number of zero or more written with a "${decimal}" decimal separator`,
+      )
+      return
+    }
+    if (degradation !== undefined) {
+      if (plan.degradation !== undefined && plan.degradation !== degradation) {
+        problems.push(`line ${line}: degradation index differs between rows of the same result`)
+        return
+      }
+      plan.degradation = degradation
     }
 
     const values = {} as Record<PcrNumericField, number | null | undefined>
@@ -454,7 +489,9 @@ async function applyCsvImport(table: string[][], decimal: DecimalSeparator) {
     (plan) =>
       plan.pcrsChanged ||
       (plan.concentration !== undefined &&
-        plan.concentration !== (plan.result.dnaConcentration ?? null)),
+        plan.concentration !== (plan.result.dnaConcentration ?? null)) ||
+      (plan.degradation !== undefined &&
+        plan.degradation !== (plan.result.degradationIndex ?? null)),
   )
   const updated = await Promise.all(
     jobs.map((plan) => {
@@ -464,6 +501,10 @@ async function applyCsvImport(table: string[][], decimal: DecimalSeparator) {
           plan.concentration === undefined
             ? (plan.result.dnaConcentration ?? null)
             : plan.concentration,
+        degradationIndex:
+          plan.degradation === undefined
+            ? (plan.result.degradationIndex ?? null)
+            : plan.degradation,
       }
       if (plan.pcrsChanged) input.pcrs = plan.pcrs
       return resultApi.update(plan.result.id, input)
@@ -536,8 +577,7 @@ function methodLabel(
   if ('ceDevice' in method && method.ceDevice?.name) return method.ceDevice.name
   if ('genotypingSoftware' in method && method.genotypingSoftware?.name)
     return method.genotypingSoftware.name
-  if ('determinationOfNoc' in method && method.determinationOfNoc)
-    return method.determinationOfNoc
+  if ('determinationOfNoc' in method && method.determinationOfNoc) return method.determinationOfNoc
   return `#${method.id}`
 }
 
@@ -575,6 +615,7 @@ const columns = computed<TableColumn<ResultRow>[]>(() => [
   },
   {
     id: 'pcrCount',
+    accessorKey: 'pcrCount',
     header: sortHeader('Genotyping results', { multi: true }),
     meta: { class: { td: 'w-32' } },
   },
@@ -585,6 +626,7 @@ const pcrColumns = computed<TableColumn<PCR>[]>(() => [
   { id: 'pcrMethod', header: 'PCR method' },
   { id: 'noOfContributors', accessorKey: 'noOfContributors', header: 'No. of contributors' },
   { id: 'averageRfu', accessorKey: 'averageRfu', header: 'Average RFU' },
+  { id: 'totalNoOfAlleles', accessorKey: 'totalNoOfAlleles', header: 'Total no. of alleles' },
   ...(readOnly.value ? [] : [{ id: 'actions', header: '', meta: { class: { td: 'w-12' } } }]),
 ])
 
@@ -618,10 +660,7 @@ const pcrSchema = yup.object({
     .number()
     .nullable()
     .min(0, 'Sample input volume must be zero or greater.'),
-  dnaInputAmountInPcr: yup
-    .number()
-    .nullable()
-    .min(0, 'DNA input amount must be zero or greater.'),
+  dnaInputAmountInPcr: yup.number().nullable().min(0, 'DNA input amount must be zero or greater.'),
   postPcrTreatmentMethodId: yup.string().nullable().defined(),
   ceMethodId: yup.string().nullable().defined(),
   epgAnalysisMethodId: yup.string().nullable().defined(),
@@ -1075,9 +1114,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
           </template>
           <template #sampleName-cell="{ row }">{{ row.original.sampleName || '—' }}</template>
           <template #scenarioNames-cell="{ row }">
-            <ScenarioBadges
-              :names="surfaceScenarios[row.original.sample?.surfaceId ?? ''] ?? []"
-            />
+            <ScenarioBadges :names="surfaceScenarios[row.original.sample?.surfaceId ?? ''] ?? []" />
           </template>
           <template #dnaConcentration-cell="{ row: { original: data } }">
             <UFieldGroup v-if="editMode" class="w-full min-w-44">
@@ -1089,7 +1126,9 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
                 :format-options="{ maximumFractionDigits: 6 }"
                 orientation="vertical"
                 class="w-full"
-                @update:model-value="(value: number | null) => saveConcentration(data, value)"
+                @update:model-value="
+                  (value: number | null) => saveResultNumber(data, 'dnaConcentration', value)
+                "
               />
               <UBadge color="neutral" variant="outline" size="lg" label="ng/µL" />
             </UFieldGroup>
@@ -1107,7 +1146,31 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
             }}
           </template>
           <template #degradationIndex-cell="{ row: { original: data } }">
-            {{ data.degradationIndex != null ? auth.formatNumber(data.degradationIndex) : '—' }}
+            <UInputNumber
+              v-if="editMode"
+              :model-value="data.degradationIndex ?? undefined"
+              :min="0"
+              :step="0.1"
+              :step-snapping="false"
+              :format-options="{ maximumFractionDigits: 6 }"
+              orientation="vertical"
+              class="w-full min-w-28"
+              @update:model-value="
+                (value: number | null) => saveResultNumber(data, 'degradationIndex', value)
+              "
+            />
+            <template v-else>
+              {{ data.degradationIndex != null ? auth.formatNumber(data.degradationIndex) : '—' }}
+            </template>
+          </template>
+          <template #pcrCount-cell="{ row: { original: data } }">
+            <UBadge
+              v-if="data.pcrCount"
+              color="neutral"
+              variant="subtle"
+              :label="String(data.pcrCount)"
+            />
+            <span v-else>—</span>
           </template>
           <template #actions-cell="{ row }">
             <UDropdownMenu :items="resultMenuItems(row.original)" :content="{ align: 'end' }">
@@ -1148,6 +1211,9 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
                   </template>
                   <template #noOfContributors-cell="{ row }">{{
                     row.original.noOfContributors ?? '—'
+                  }}</template>
+                  <template #totalNoOfAlleles-cell="{ row }">{{
+                    row.original.totalNoOfAlleles ?? '—'
                   }}</template>
                   <template #averageRfu-cell="{ row }">
                     {{
@@ -1441,7 +1507,11 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
                 </UFormField>
                 <UFormField label="DNA input amount in PCR" :help="dnaInputAmountHelp">
                   <p class="py-1.5 text-sm tabular-nums">
-                    {{ dnaInputAmountInPcr != null ? `${auth.formatNumber(dnaInputAmountInPcr)} pg` : '—' }}
+                    {{
+                      dnaInputAmountInPcr != null
+                        ? `${auth.formatNumber(dnaInputAmountInPcr)} pg`
+                        : '—'
+                    }}
                   </p>
                 </UFormField>
                 <UFormField label="No. of contributors" :error="pcrErrors.noOfContributors">
@@ -1656,7 +1726,9 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
             </UFormField>
             <UFormField label="DNA input amount in PCR" :help="dnaInputAmountHelp">
               <p class="py-1.5 text-sm tabular-nums">
-                {{ dnaInputAmountInPcr != null ? `${auth.formatNumber(dnaInputAmountInPcr)} pg` : '—' }}
+                {{
+                  dnaInputAmountInPcr != null ? `${auth.formatNumber(dnaInputAmountInPcr)} pg` : '—'
+                }}
               </p>
             </UFormField>
             <UFormField label="Average RFU" :error="pcrErrors.averageRfu">
