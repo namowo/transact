@@ -3,7 +3,7 @@ import { useConfirm } from '@/composables/useConfirm'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getLabMethodConfig, pcrMethodLabel } from '@/data/labMethods'
-import { useAuthStore } from '@/stores/auth'
+import { useMethodsLaboratory } from '@/composables/useMethodsLaboratory'
 import LabMethodFormModal from './LabMethodFormModal.vue'
 import type { ContextMenuItem, TableColumn, TableRow } from '@nuxt/ui'
 import { manualSorting, useTableView } from '@/composables/useTableView'
@@ -20,8 +20,7 @@ const route = useRoute()
 const router = useRouter()
 
 const config = computed(() => getLabMethodConfig(props.methodKey))
-const auth = useAuthStore()
-const laboratoryId = computed(() => auth.user?.laboratoryId ?? null)
+const { laboratoryId, canManage } = useMethodsLaboratory()
 
 type MethodRow = Record<string, unknown> & { id: string; laboratoryId?: string | null }
 
@@ -118,7 +117,7 @@ function syncModalFromQuery() {
 }
 
 onMounted(load)
-watch(() => props.methodKey, load)
+watch([() => props.methodKey, laboratoryId], load)
 watch(entryQuery, syncModalFromQuery)
 
 const modalVisible = ref(false)
@@ -185,7 +184,7 @@ function menuItems(row: MethodRow): ContextMenuItem[] {
 const contextMenuItems = ref<ContextMenuItem[]>([])
 
 function onRowContextMenu(_event: Event, row: TableRow<MethodRow>) {
-  contextMenuItems.value = auth.canManageMethods ? menuItems(row.original) : []
+  contextMenuItems.value = canManage ? menuItems(row.original) : []
 }
 
 function columnValue(row: MethodRow, key: string) {
@@ -208,7 +207,7 @@ function columnValue(row: MethodRow, key: string) {
         {{ config.label }} methods
       </h1>
       <UButton
-        v-if="auth.canManageMethods"
+        v-if="canManage"
         :label="`Add ${config.entryLabel ?? 'entry'}`"
         icon="i-lucide-plus"
         @click="openCreate"
@@ -236,7 +235,7 @@ function columnValue(row: MethodRow, key: string) {
         </TableFilterDrawer>
       </div>
 
-      <UContextMenu :items="contextMenuItems" :disabled="!auth.canManageMethods">
+      <UContextMenu :items="contextMenuItems" :disabled="!canManage">
         <UTable
           v-model:sorting="view.sorting"
           :sorting-options="manualSorting"
@@ -259,7 +258,7 @@ function columnValue(row: MethodRow, key: string) {
           </template>
           <template #actions-cell="{ row }">
             <UDropdownMenu
-              v-if="auth.canManageMethods"
+              v-if="canManage"
               :items="menuItems(row.original)"
               :content="{ align: 'end' }"
             >

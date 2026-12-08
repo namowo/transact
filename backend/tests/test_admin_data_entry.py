@@ -11,7 +11,7 @@ from app.crud.user_group import get_system_group
 from app.models.laboratory import Laboratory
 from app.models.study import Study
 from app.models.user import User
-from tests.conftest import _make_user
+from tests.conftest import _make_user, make_group
 
 LAB = {
     "laboratory_name": "Prepared Lab",
@@ -178,3 +178,52 @@ async def test_laboratory_manager_can_move_study_to_another_lab(
     )
     assert response.status_code == 200
     assert response.json()["laboratory_id"] == str(prepared_lab.id)
+
+
+@pytest_asyncio.fixture
+async def data_admin(db_session, laboratory) -> User:
+    """Has "Edit data of all laboratories", but doesn't manage methods."""
+    group = await make_group(
+        db_session, "Data admins", [Permission.EDIT_ALL_LABORATORY_DATA]
+    )
+    return await _make_user(
+        db_session, laboratory, email="data-admin@example.com", groups=[group]
+    )
+
+
+@pytest.mark.asyncio
+async def test_admin_acting_for_laboratory_manages_its_methods(
+    client, data_admin, prepared_lab, prepared_lab_admin
+):
+    _login(client, data_admin)
+    response = await client.post(
+        "/api/v1/extraction-methods",
+        json={"laboratory_id": str(prepared_lab.id), "extraction_protocol": "Prepared"},
+    )
+    assert response.status_code == 201
+    method_id = response.json()["id"]
+    response = await client.patch(
+        f"/api/v1/extraction-methods/{method_id}", json={"extraction_protocol": "Renamed"}
+    )
+    assert response.status_code == 200
+
+    # Not the methods everyone shares.
+    response = await client.post(
+        "/api/v1/extraction-methods", json={"extraction_protocol": "Shared"}
+    )
+    assert response.status_code == 403
+
+    # Nor once the laboratory switched admin data entry off.
+    _login(client, prepared_lab_admin)
+    response = await client.put(
+        f"/api/v1/laboratories/{prepared_lab.id}/data-access",
+        json={"allow_admin_data_entry": False},
+    )
+    assert response.status_code == 200
+    _login(client, data_admin)
+    response = await client.patch(
+        f"/api/v1/extraction-methods/{method_id}", json={"extraction_protocol": "Nope"}
+    )
+    assert response.status_code == 403
+    response = await client.delete(f"/api/v1/extraction-methods/{method_id}")
+    assert response.status_code == 403

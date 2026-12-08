@@ -9,7 +9,7 @@ import MultiCategorySelect from '@/components/scenarios/MultiCategorySelect.vue'
 import CheckboxGroupSelect from '@/components/scenarios/CheckboxGroupSelect.vue'
 import DurationValueInput from '@/components/scenarios/DurationValueInput.vue'
 import { getLabMethodConfig, type MethodFieldConfig } from '@/data/labMethods'
-import { useAuthStore } from '@/stores/auth'
+import { useMethodsLaboratory } from '@/composables/useMethodsLaboratory'
 
 let nextRowId = 0
 
@@ -74,8 +74,8 @@ const visible = defineModel<boolean>('visible', { required: true })
 
 const emit = defineEmits<{ saved: [] }>()
 
-const auth = useAuthStore()
-const laboratoryId = computed(() => auth.user?.laboratoryId ?? null)
+// The laboratory picked in Settings → Methods (the user's own by default).
+const { laboratoryId } = useMethodsLaboratory()
 
 const config = computed(() => getLabMethodConfig(props.methodKey))
 const editingId = computed(() => (props.editingRow ? String(props.editingRow.id) : null))

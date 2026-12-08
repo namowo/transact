@@ -205,7 +205,13 @@ current_catalog_editor = require(Permission.EDIT_CATALOG)
 current_catalog_deleter = require(Permission.DELETE_CATALOG)
 # Methods are further restricted per laboratory by
 # app.core.permissions.assert_manages_methods.
-current_method_manager = require(Permission.MANAGE_METHODS, Permission.MANAGE_LAB_METHODS)
+# Which laboratories' methods is further restricted by
+# app.core.permissions.assert_manages_methods.
+current_method_manager = require(
+    Permission.MANAGE_METHODS,
+    Permission.MANAGE_LAB_METHODS,
+    Permission.EDIT_ALL_LABORATORY_DATA,
+)
 current_site_settings_manager = require(Permission.MANAGE_SITE_SETTINGS)
 # Study data is further restricted per study by app.core.permissions.
 current_data_editor = require(

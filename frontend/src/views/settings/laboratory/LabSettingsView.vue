@@ -54,7 +54,7 @@ function toggleAdminDataEntry(allow: boolean) {
         <div class="flex flex-col gap-1">
           <p class="font-medium text-highlighted">Allow platform admins to edit our data</p>
           <p class="text-sm text-muted">
-            Platform admins can prepare studies and enter data on behalf of
+            Platform admins can prepare studies, set up methods and enter data on behalf of
             {{ laboratory.laboratoryName }}, for example before your team takes over. Switch this
             off once you manage your data yourselves. Published studies stay visible to everyone
             either way.

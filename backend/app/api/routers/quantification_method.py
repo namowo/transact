@@ -34,7 +34,7 @@ async def create(
     db: AsyncSession = Depends(get_async_session),
     user: User = Depends(current_method_manager),
 ):
-    assert_manages_methods(user, obj_in.laboratory_id)
+    await assert_manages_methods(db, user, obj_in.laboratory_id)
     return await crud.create(db, obj_in)
 
 
@@ -45,9 +45,9 @@ async def update(
     db: AsyncSession = Depends(get_async_session),
     user: User = Depends(current_method_manager),
 ):
-    assert_manages_methods(user, (await crud.get(db, id)).laboratory_id)
+    await assert_manages_methods(db, user, (await crud.get(db, id)).laboratory_id)
     if "laboratory_id" in obj_in.model_fields_set:
-        assert_manages_methods(user, obj_in.laboratory_id)
+        await assert_manages_methods(db, user, obj_in.laboratory_id)
     return await crud.update(db, id, obj_in)
 
 
@@ -57,5 +57,5 @@ async def delete(
     db: AsyncSession = Depends(get_async_session),
     user: User = Depends(current_method_manager),
 ):
-    assert_manages_methods(user, (await crud.get(db, id)).laboratory_id)
+    await assert_manages_methods(db, user, (await crud.get(db, id)).laboratory_id)
     await crud.delete(db, id)

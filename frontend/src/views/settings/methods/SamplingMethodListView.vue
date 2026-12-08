@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useConfirm } from '@/composables/useConfirm'
 import { computed, onMounted, ref, watch } from 'vue'
-import { useAuthStore } from '@/stores/auth'
+import { useMethodsLaboratory } from '@/composables/useMethodsLaboratory'
 import { samplingMethodApi } from '@/api/methods'
 import { getLabMethodConfig, type MethodFieldConfig } from '@/data/labMethods'
 import type { SamplingMethod } from '@/api/types'
@@ -10,8 +10,7 @@ import TablePagination from '@/components/ui/TablePagination.vue'
 
 const confirm = useConfirm()
 
-const auth = useAuthStore()
-const laboratoryId = computed(() => auth.user?.laboratoryId ?? null)
+const { laboratoryId, canManage } = useMethodsLaboratory()
 
 const items = ref<SamplingMethod[]>([])
 const loading = ref(false)
@@ -116,6 +115,7 @@ async function load() {
 }
 
 onMounted(load)
+watch(laboratoryId, load)
 
 const modalVisible = ref(false)
 const editingRow = ref<SamplingMethod | null>(null)
@@ -155,7 +155,7 @@ async function deleteRow(row: SamplingMethod) {
     <div class="flex items-center justify-between">
       <h1 class="text-2xl font-bold text-surface-900 dark:text-surface-0">Sampling methods</h1>
       <UButton
-        v-if="auth.canManageMethods"
+        v-if="canManage"
         label="Add sampling method"
         icon="i-lucide-plus"
         @click="openCreate"
@@ -206,7 +206,7 @@ async function deleteRow(row: SamplingMethod) {
             </div>
           </div>
 
-          <div v-if="auth.canManageMethods" class="flex gap-1 shrink-0">
+          <div v-if="canManage" class="flex gap-1 shrink-0">
             <UButton
               icon="i-lucide-pencil"
               variant="ghost"

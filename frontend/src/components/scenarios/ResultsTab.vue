@@ -10,6 +10,7 @@ import { surfaceLabel } from '@/components/data/sampleLabel'
 import ScenarioBadges from '@/components/data/ScenarioBadges.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useStudyReadOnly, useStudyVersion } from '@/composables/useStudyAccess'
+import { useStudyMethods } from '@/composables/useStudyMethods'
 import CsvRoundTrip from '@/components/data/CsvRoundTrip.vue'
 import { sortRows, useTableSort } from '@/composables/useTableSort'
 import TableSortHint from '@/components/data/TableSortHint.vue'
@@ -541,21 +542,39 @@ async function load() {
 
 onMounted(load)
 
-const quantificationMethods = ref<QuantificationMethod[]>([])
-const pcrMethods = ref<PCRMethod[]>([])
-const postPcrTreatmentMethods = ref<PostPCRTreatmentMethod[]>([])
-const ceMethods = ref<CEMethod[]>([])
-const epgAnalysisMethods = ref<EPGAnalysisMethod[]>([])
-const epgInterpretationMethods = ref<EPGInterpretationMethod[]>([])
+const allQuantificationMethods = ref<QuantificationMethod[]>([])
+const allPcrMethods = ref<PCRMethod[]>([])
+const allPostPcrTreatmentMethods = ref<PostPCRTreatmentMethod[]>([])
+const allCeMethods = ref<CEMethod[]>([])
+const allEpgAnalysisMethods = ref<EPGAnalysisMethod[]>([])
+const allEpgInterpretationMethods = ref<EPGInterpretationMethod[]>([])
+
+// Only the study's laboratory's methods, plus those its results already use.
+const { ofStudyLaboratory, settingsLink } = useStudyMethods()
+const allPcrs = () => allResults.value.flatMap((result) => result.pcrs ?? [])
+const quantificationMethods = ofStudyLaboratory(allQuantificationMethods, () =>
+  allResults.value.map((result) => result.quantificationMethodId),
+)
+const pcrMethods = ofStudyLaboratory(allPcrMethods, () => allPcrs().map((pcr) => pcr.pcrMethodId))
+const postPcrTreatmentMethods = ofStudyLaboratory(allPostPcrTreatmentMethods, () =>
+  allPcrs().map((pcr) => pcr.postPcrTreatmentMethodId),
+)
+const ceMethods = ofStudyLaboratory(allCeMethods, () => allPcrs().map((pcr) => pcr.ceMethodId))
+const epgAnalysisMethods = ofStudyLaboratory(allEpgAnalysisMethods, () =>
+  allPcrs().map((pcr) => pcr.epgAnalysisMethodId),
+)
+const epgInterpretationMethods = ofStudyLaboratory(allEpgInterpretationMethods, () =>
+  allPcrs().map((pcr) => pcr.epgInterpretationMethodId),
+)
 
 onMounted(async () => {
   ;[
-    quantificationMethods.value,
-    pcrMethods.value,
-    postPcrTreatmentMethods.value,
-    ceMethods.value,
-    epgAnalysisMethods.value,
-    epgInterpretationMethods.value,
+    allQuantificationMethods.value,
+    allPcrMethods.value,
+    allPostPcrTreatmentMethods.value,
+    allCeMethods.value,
+    allEpgAnalysisMethods.value,
+    allEpgInterpretationMethods.value,
   ] = await Promise.all([
     quantificationMethodApi.list(),
     pcrMethodApi.list(),
@@ -1317,7 +1336,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
           >
             No quantification methods yet. Add one under
             <RouterLink
-              :to="{ name: 'settings-methods-quantification' }"
+              :to="settingsLink('settings-methods-quantification')"
               class="underline"
               target="_blank"
             >
@@ -1377,7 +1396,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
               >
                 No quantification methods yet. Add one under
                 <RouterLink
-                  :to="{ name: 'settings-methods-quantification' }"
+                  :to="settingsLink('settings-methods-quantification')"
                   class="underline"
                   target="_blank"
                 >
@@ -1439,7 +1458,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
                   >
                     No PCR methods yet. Add one under
                     <RouterLink
-                      :to="{ name: 'settings-methods-pcr' }"
+                      :to="settingsLink('settings-methods-pcr')"
                       class="underline"
                       target="_blank"
                     >
@@ -1460,7 +1479,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
                   >
                     No post-PCR treatment methods yet. Add one under
                     <RouterLink
-                      :to="{ name: 'settings-methods-post-pcr-treatment' }"
+                      :to="settingsLink('settings-methods-post-pcr-treatment')"
                       class="underline"
                       target="_blank"
                     >
@@ -1483,7 +1502,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
                   >
                     No CE methods yet. Add one under
                     <RouterLink
-                      :to="{ name: 'settings-methods-ce' }"
+                      :to="settingsLink('settings-methods-ce')"
                       class="underline"
                       target="_blank"
                     >
@@ -1504,7 +1523,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
                   >
                     No EPG analysis methods yet. Add one under
                     <RouterLink
-                      :to="{ name: 'settings-methods-epg-analysis' }"
+                      :to="settingsLink('settings-methods-epg-analysis')"
                       class="underline"
                       target="_blank"
                     >
@@ -1525,7 +1544,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
                   >
                     No EPG interpretation methods yet. Add one under
                     <RouterLink
-                      :to="{ name: 'settings-methods-epg-interpretation' }"
+                      :to="settingsLink('settings-methods-epg-interpretation')"
                       class="underline"
                       target="_blank"
                     >
@@ -1680,7 +1699,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
               <p v-if="!pcrMethods.length" class="text-sm text-surface-500 dark:text-surface-400">
                 No PCR methods yet. Add one under
                 <RouterLink
-                  :to="{ name: 'settings-methods-pcr' }"
+                  :to="settingsLink('settings-methods-pcr')"
                   class="underline"
                   target="_blank"
                 >
@@ -1701,7 +1720,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
               >
                 No post-PCR treatment methods yet. Add one under
                 <RouterLink
-                  :to="{ name: 'settings-methods-post-pcr-treatment' }"
+                  :to="settingsLink('settings-methods-post-pcr-treatment')"
                   class="underline"
                   target="_blank"
                 >
@@ -1718,7 +1737,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
               />
               <p v-if="!ceMethods.length" class="text-sm text-surface-500 dark:text-surface-400">
                 No CE methods yet. Add one under
-                <RouterLink :to="{ name: 'settings-methods-ce' }" class="underline" target="_blank">
+                <RouterLink :to="settingsLink('settings-methods-ce')" class="underline" target="_blank">
                   Settings → Methods → CE </RouterLink
                 >.
               </p>
@@ -1736,7 +1755,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
               >
                 No EPG analysis methods yet. Add one under
                 <RouterLink
-                  :to="{ name: 'settings-methods-epg-analysis' }"
+                  :to="settingsLink('settings-methods-epg-analysis')"
                   class="underline"
                   target="_blank"
                 >
@@ -1757,7 +1776,7 @@ function onPcrContextMenu(result: Result, row: TableRow<PCR>) {
               >
                 No EPG interpretation methods yet. Add one under
                 <RouterLink
-                  :to="{ name: 'settings-methods-epg-interpretation' }"
+                  :to="settingsLink('settings-methods-epg-interpretation')"
                   class="underline"
                   target="_blank"
                 >

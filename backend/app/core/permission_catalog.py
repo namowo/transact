@@ -75,9 +75,9 @@ PERMISSIONS: tuple[PermissionInfo, ...] = (
     PermissionInfo(
         Permission.EDIT_ALL_LABORATORY_DATA,
         "Edit data of all laboratories",
-        "Create and edit studies and their data on behalf of any laboratory, "
-        "e.g. to prepare data before the laboratory takes over. A laboratory "
-        "can switch this off for itself.",
+        "Create and edit studies, their data and the laboratory's methods on "
+        "behalf of any laboratory, e.g. to prepare data before the laboratory "
+        "takes over. A laboratory can switch this off for itself.",
         "global",
     ),
     PermissionInfo(
