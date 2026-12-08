@@ -43,6 +43,7 @@ const sheddingPropensityIcons: Record<string, string> = {
   high: 'i-lucide-signal-high',
   intermediate: 'i-lucide-signal-medium',
   low: 'i-lucide-signal-low',
+  'not determined': 'i-lucide-circle-help',
 }
 
 const individuals = ref<Individual[]>([])

@@ -18,6 +18,7 @@ are chosen when uploading the sheet.
 """
 
 from dataclasses import dataclass, field
+from datetime import timedelta
 from io import BytesIO
 from tempfile import SpooledTemporaryFile
 from typing import Any, Callable, Optional
@@ -89,6 +90,11 @@ class _Choices:
         self.labels[id] = label
         self.by_key.setdefault(_key(label), []).append(id)
 
+    def alias(self, id: UUID, label: Optional[str]) -> None:
+        """Also accept `label` on upload, e.g. what older sheets showed."""
+        if label and label.strip() and _key(label) not in self.by_key:
+            self.by_key[_key(label)] = [id]
+
     def names(self) -> list[str]:
         return sorted(set(self.labels.values()), key=str.casefold)
 
@@ -104,6 +110,43 @@ def _named(records, label: Callable[[Any], Optional[str]]) -> _Choices:
         if count:
             text = f"{text} ({str(record.id)[:8]})"
         choices.add(record.id, text)
+    return choices
+
+
+def _duration(value: Optional[timedelta]) -> Optional[str]:
+    if not value:
+        return None
+    seconds = int(value.total_seconds())
+    for unit, size in (("h", 3600), ("min", 60)):
+        if seconds >= size and seconds % size == 0:
+            return f"{seconds // size} {unit}"
+    return f"{seconds} s"
+
+
+def _determination_label(record: DeterminationOfSheddingPropensityCategory) -> Optional[str]:
+    """The shedder test(s) used to determine the shedding propensity, with the reference."""
+    tests = []
+    for entry in record.shedder_tests:
+        name = " ".join((entry.shedder_test.name or "").split())
+        if not name:
+            continue
+        duration = _duration(entry.duration)
+        tests.append(f"{name} ({duration})" if duration else name)
+    authors = record.authors
+    reference = None
+    if authors:
+        reference = authors[0].last_name + (" et al." if len(authors) > 1 else "")
+    if not tests:
+        return record.title or record.doi
+    return ", ".join(tests) + (f" – {reference}" if reference else "")
+
+
+def _determinations(records: list[DeterminationOfSheddingPropensityCategory]) -> _Choices:
+    choices = _named(records, _determination_label)
+    # Sheets downloaded before the shedder test labels showed the title.
+    for record in records:
+        choices.alias(record.id, record.title)
+        choices.alias(record.id, record.doi)
     return choices
 
 
@@ -127,10 +170,7 @@ async def _lookups(db: AsyncSession, study: Study) -> _Lookups:
         sex=_named(await _all(db, Sex), lambda r: r.name),
         dna_shedding=_named(await _all(db, DNASheddingPropensityCategory), lambda r: r.name),
         skin_disease=_named(await _all(db, SkinDiseaseCategory), lambda r: r.name),
-        determination=_named(
-            await _all(db, DeterminationOfSheddingPropensityCategory),
-            lambda r: r.title or r.doi,
-        ),
+        determination=_determinations(await _all(db, DeterminationOfSheddingPropensityCategory)),
         item_category=_named(await _all(db, ItemCategory), lambda r: r.name),
         subcategories=await _all(db, ItemSubcategory),
         scenarios=_named(
@@ -180,13 +220,19 @@ def _dropdown(
     last_row: int,
     *,
     strict: bool = True,
+    warn: Optional[str] = None,
     prompt: Optional[str] = None,
 ) -> None:
     if source is None:
         return
     validation = DataValidation(type="list", formula1=source, allow_blank=True)
     # Non-strict lists also accept a typed value, e.g. a new item category.
-    validation.showErrorMessage = strict
+    validation.showErrorMessage = strict or warn is not None
+    if warn:
+        # Excel asks "Continue?" instead of rejecting the value.
+        validation.errorStyle = "warning"
+        validation.errorTitle = ws.cell(row=1, column=column).value
+        validation.error = warn
     if prompt:
         validation.promptTitle = ws.cell(row=1, column=column).value
         validation.prompt = prompt
@@ -275,7 +321,14 @@ async def build_planning_sheet(db: AsyncSession, study: Study) -> SpooledTempora
     with_scenarios = sources["scen"] is not None
     scenario_header = [SCENARIOS_HEADER] if with_scenarios else []
     scenario_width = [36] if with_scenarios else []
-    scenario_prompt = "Pick one of the study's scenarios."
+    scenario_prompt = (
+        "Pick one of the study's scenarios. For several, type them separated by "
+        f"'{SCENARIO_SEPARATOR}' in the formula bar, e.g. 'A{SCENARIO_SEPARATOR} B'."
+    )
+    scenario_warning = (
+        "This is not a single scenario from the list. That is fine for several scenarios "
+        f"separated by '{SCENARIO_SEPARATOR}' - they are checked when uploading. Keep it?"
+    )
 
     # Individuals
     ws = wb.create_sheet(INDIVIDUALS_SHEET, 1)
@@ -304,8 +357,14 @@ async def build_planning_sheet(db: AsyncSession, study: Study) -> SpooledTempora
     ws.add_data_validation(age)
     _dropdown(ws, sources["dna"], 5, last)
     _dropdown(ws, sources["skin"], 6, last)
-    _dropdown(ws, sources["det"], 7, last)
-    _dropdown(ws, sources["scen"], 8, last, prompt=scenario_prompt)
+    _dropdown(
+        ws,
+        sources["det"],
+        7,
+        last,
+        prompt="Pick the shedder test that was used to determine the shedding propensity.",
+    )
+    _dropdown(ws, sources["scen"], 8, last, warn=scenario_warning, prompt=scenario_prompt)
 
     # Items
     ws = wb.create_sheet(ITEMS_SHEET, 2)
@@ -328,7 +387,7 @@ async def build_planning_sheet(db: AsyncSession, study: Study) -> SpooledTempora
     new_category_prompt = "Pick from the list, or type a new name - it is added when you upload the file."
     _dropdown(ws, sources["cat"], 2, last, strict=False, prompt=new_category_prompt)
     _dropdown(ws, sources["sub"], 3, last, strict=False, prompt=new_category_prompt)
-    _dropdown(ws, sources["scen"], 5, last, prompt=scenario_prompt)
+    _dropdown(ws, sources["scen"], 5, last, warn=scenario_warning, prompt=scenario_prompt)
 
     # Help
     help_ws = wb.create_sheet("How to use", 0)
@@ -339,12 +398,15 @@ async def build_planning_sheet(db: AsyncSession, study: Study) -> SpooledTempora
         "1. While planning, add one row per individual on the Individuals sheet and one row per item on the Items sheet.",
         "2. Pick values from the dropdowns."
         + (
-            " The Scenarios column only offers the study's planned scenarios. Leave it empty "
-            "to choose the scenarios when uploading."
+            " The Scenarios column only offers the study's planned scenarios. For several, "
+            f"type them separated by '{SCENARIO_SEPARATOR}' (e.g. 'A{SCENARIO_SEPARATOR} B') and confirm Excel's warning. "
+            "Leave it empty to choose the scenarios when uploading."
             if with_scenarios
             else " The study has no scenarios yet, so there is no Scenarios column - "
             "you choose the scenarios for these rows when uploading."
         ),
+        "   Use 'not determined' as DNA shedding propensity if it was not tested. "
+        "'Determination of shedding propensity' is the shedder test that was used.",
         "   For items you can also type a new category or subcategory; you are asked to confirm it when uploading.",
         "3. Leave the ID column empty for new rows. Rows with an ID already exist in the repository and are updated.",
         "4. When you add data to the repository, open the study's Data entry step and upload this file "

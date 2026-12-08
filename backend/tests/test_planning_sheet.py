@@ -285,7 +285,10 @@ async def test_scenario_column_only_offers_the_studys_scenarios(superuser_client
     wb = load_workbook(BytesIO(await _download(superuser_client, study)))
     for sheet, column in (("Individuals", "H"), ("Items", "E")):
         assert wb[sheet][f"{column}1"].value == "Scenarios"
-        assert _dropdown_for(wb[sheet], f"{column}2").showErrorMessage
+        dropdown = _dropdown_for(wb[sheet], f"{column}2")
+        assert dropdown.showErrorMessage
+        # Several scenarios ("A; B") are typed in; Excel only warns about them.
+        assert dropdown.errorStyle == "warning"
 
     # A scenario name may contain a comma.
     sheet = _fill(
@@ -340,3 +343,66 @@ async def test_without_scenarios_they_are_chosen_on_upload(superuser_client, db_
         await db_session.execute(select(Individual).where(Individual.study_id == study.id))
     ).scalar_one()
     assert [s.name for s in individual.scenarios] == ["Touch"]
+
+
+@pytest.mark.asyncio
+async def test_shedding_propensity_columns(superuser_client, db_session, study):
+    from datetime import timedelta
+
+    from app.models.author import Author
+    from app.models.determination_of_shedding_propensity_category import (
+        DeterminationOfSheddingPropensityCategory,
+    )
+    from app.models.determination_of_shedding_propensity_category_shedder_test import (
+        DeterminationOfSheddingPropensityCategoryShedderTest,
+    )
+    from app.models.dna_shedding_propensity_category import DNASheddingPropensityCategory
+    from app.models.shedder_test import ShedderTest
+
+    tube = ShedderTest(name="Hold 50-ml plastic tube")
+    not_determined = DNASheddingPropensityCategory(name="not determined")
+    db_session.add_all([tube, not_determined, DNASheddingPropensityCategory(name="high")])
+    await db_session.flush()
+    determination = DeterminationOfSheddingPropensityCategory(
+        title="The propensity of individuals to deposit DNA",
+        authors=[
+            Author(first_name="Alex", last_name="Lowe"),
+            Author(first_name="Peter", last_name="Gill"),
+        ],
+        shedder_tests=[
+            DeterminationOfSheddingPropensityCategoryShedderTest(
+                shedder_test_id=tube.id, duration=timedelta(seconds=10)
+            )
+        ],
+    )
+    db_session.add(determination)
+    await db_session.commit()
+
+    content = await _download(superuser_client, study)
+    wb = load_workbook(BytesIO(content))
+    lists = wb["Lists"]
+    assert "not determined" in [c.value for c in lists["B"][1:]]
+    label = "Hold 50-ml plastic tube (10 s) – Lowe et al."
+    assert lists["D2"].value == label
+    det_dropdown = _dropdown_for(wb["Individuals"], "G2")
+    assert "shedder test" in det_dropdown.prompt
+
+    sheet = _fill(
+        content,
+        individuals=[
+            [None, "P01", None, None, "not determined", None, label, "Handshake"],
+            # Sheets downloaded earlier showed the title.
+            [None, "P02", None, None, "high", None, determination.title, "Handshake"],
+        ],
+    )
+    response = await _upload(superuser_client, study, sheet)
+    assert response.status_code == 200, response.text
+    individuals = {
+        i.name: i
+        for i in (
+            await db_session.execute(select(Individual).where(Individual.study_id == study.id))
+        ).scalars()
+    }
+    assert individuals["P01"].dna_shedding_propensity_category_id == not_determined.id
+    assert individuals["P01"].determination_of_shedding_propensity_category_id == determination.id
+    assert individuals["P02"].determination_of_shedding_propensity_category_id == determination.id
